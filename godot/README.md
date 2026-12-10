@@ -5,11 +5,15 @@ Reconstrução do jogo (hoje TypeScript + Vite + Canvas 2D em `../src`) em
 TypeScript continua sendo a referência comparável até a vertical slice ser
 aprovada; nada em `../src` é alterado pela migração.
 
-## Estado — Sprint 0 (2026-12-10)
+## Estado — Sprint 2 (2026-12-10)
 
-Esqueleto + auditoria completa. Ainda não há gameplay: a cena inicial é um
-marcador de esqueleto, não arte final. O plano por etapas está em
-`docs/ARQUITETURA-GODOT.md`.
+Vertical slice jogável: menu → Cidade em Ruínas (intro no rádio, 3 ondas
+com respiro, VIGIA, loja mínima, pausa, game over) gerada por
+`tools/build_cidade.gd` a partir do grid de `../src/maps.ts` e depois
+editável no editor. Loop provado headless por `tests/slice_test.tscn`
+(17 verificações) + captura de tela conferida (`tests/capture_slice.tscn`).
+Arte de nível ainda é partida de trabalho: pisos/paredes do pack e do
+projeto autoral, HUD funcional sem tema final.
 
 ## Rodar / testar
 

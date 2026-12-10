@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/robot.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "vigia"
+health = 290.0
+speed = 60.0
+damage = 12.0
+radius = 30.0
+can_shoot = true
+shoot_rate = 2.2
+bullet_speed = 320.0
+preferred_range_min = 190.0
+preferred_range_max = 420.0
+sprite = ExtResource("2")
+tint = Color(1.15, 0.85, 0.7, 1)

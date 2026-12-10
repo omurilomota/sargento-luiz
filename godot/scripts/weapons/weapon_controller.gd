@@ -108,6 +108,15 @@ func start_reload() -> void:
 	reloading_changed.emit(true)
 
 
+func refill_all() -> void:
+	for w in weapons:
+		_ammo[_key(w)] = w.magazine_size
+	_reloading = false
+	_reload_left = 0.0
+	reloading_changed.emit(false)
+	_emit_ammo()
+
+
 func switch_to(index: int) -> void:
 	if index < 0 or index >= weapons.size() or index == current_index:
 		return

@@ -53,3 +53,8 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot res://tests/core_test.tscn
+
+      - name: Slice test (vertical slice completa, Sprint 2)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/slice_test.tscn
