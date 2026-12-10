@@ -30,7 +30,8 @@ func _physics_process(delta: float) -> void:
 	if dist > 1.0:
 		body.rotation = to_player.angle()
 
-	if _charge_cooldown <= 0.0 and _charge_left <= 0.0 and dist > 170.0:
+	if _charge_cooldown <= 0.0 and _charge_left <= 0.0 and dist > 170.0 \
+			and not ((data as BossData) != null and not (data as BossData).can_charge):
 		_charge_left = 0.7
 		_charge_cooldown = 5.0
 		telegraphed.emit("O VIGIA AVANÇA — SAIA DA LINHA")
@@ -45,6 +46,8 @@ func _physics_process(delta: float) -> void:
 		_fire_at(player.global_position)
 
 	velocity = _direction_to(player.global_position) * data.speed * multiplicador + _separation()
+	if (data as BossData) != null and (data as BossData).is_static:
+		velocity = Vector2.ZERO
 	move_and_slide()
 
 	if dist <= data.radius + 18.0 and _contact_left <= 0.0:

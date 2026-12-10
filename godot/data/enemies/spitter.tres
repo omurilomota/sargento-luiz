@@ -6,14 +6,14 @@
 [resource]
 script = ExtResource("1")
 display_name = "spitter"
-health = 18.0
-speed = 70.0
-damage = 4.0
-radius = 14.0
+health = 18
+speed = 70
+damage = 4
+radius = 14
 can_shoot = true
 shoot_rate = 1.5
-bullet_speed = 300.0
-preferred_range_min = 170.0
-preferred_range_max = 300.0
+bullet_speed = 300
+preferred_range_min = 180.0
+preferred_range_max = 330.0
+tint = Color(0.353, 0.478, 0.353, 1)
 sprite = ExtResource("2")
-tint = Color(0.6, 0.85, 0.6, 1)

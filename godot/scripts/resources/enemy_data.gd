@@ -14,5 +14,6 @@ extends Resource
 @export var bullet_speed: float = 300.0
 @export var preferred_range_min: float = 0.0 ## atirador recua abaixo disto
 @export var preferred_range_max: float = 0.0 ## atirador avanca acima disto
+@export var hunts_objective: bool = false ## archer do Castelo: ignora o jogador e caça o alvo do protect
 @export var sprite: Texture2D
 @export var tint: Color = Color(1, 1, 1)

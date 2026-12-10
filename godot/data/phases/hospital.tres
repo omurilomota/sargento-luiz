@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Hospital de Campanha"
+map_key = "hospital"
+hazard = "fog"
+objective = "clear"
+objective_target = 0
+waves = 5
+difficulty = 0.76
+enemy_pool = ["res://data/enemies/spitter.tres", "res://data/enemies/tank.tres", "res://data/enemies/slime.tres"]
+boss_path = "res://data/bosses/cirurgiao.tres"
+boss_queue = []

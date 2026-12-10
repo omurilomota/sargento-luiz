@@ -6,9 +6,10 @@
 [resource]
 script = ExtResource("1")
 display_name = "grunt"
-health = 20.0
-speed = 80.0
-damage = 10.0
-radius = 16.0
+health = 20
+speed = 80
+damage = 10
+radius = 16
 can_shoot = false
+tint = Color(0.545, 0.251, 0.251, 1)
 sprite = ExtResource("2")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Refinaria"
+map_key = "refinaria"
+hazard = "lava"
+objective = "collect"
+objective_target = 4
+waves = 6
+difficulty = 0.78
+enemy_pool = ["res://data/enemies/runner.tres", "res://data/enemies/lavaSlime.tres", "res://data/enemies/robot.tres"]
+boss_path = "res://data/bosses/torre.tres"
+boss_queue = []

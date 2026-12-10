@@ -31,6 +31,18 @@ func _ready() -> void:
 		"car":
 			max_health = 99999.0
 			prop_radius = 34.0
+		"nest":
+			max_health = 60.0
+			prop_radius = 28.0
+		"rocket":
+			max_health = 300.0
+			prop_radius = 30.0
+		"tree":
+			max_health = 99999.0
+			prop_radius = 20.0
+		"fuel":
+			max_health = 99999.0
+			prop_radius = 28.0
 		_:
 			max_health = 20.0
 			prop_radius = 26.0
@@ -48,13 +60,21 @@ func _process(delta: float) -> void:
 
 
 func take_damage(amount: float, from_faction: int = 0) -> void:
-	if _dead or from_faction != 1:
+	if _dead:
 		return
-	if kind == "car":
-		# Cobertura permanente: a bala morre, o carro fica (florescente
-		# de uma faísca só, sem apagar o blocker — o bug do playtest).
+	# Regras por kind (contratos do TS): combustivel e intocavel (a fase
+	# nao pode ficar impossivel); foguete so toma dano de inimigo (o tiro
+	# do jogador nao fere a propria protecao); carro/arvore sao cobertura
+	# permanente — a bala morre, o blocker fica.
+	if kind == "fuel":
+		return
+	if kind == "rocket" and from_faction != 2:
+		return
+	if kind == "car" or kind == "tree":
 		_flash_left = 0.06
 		body.modulate = Color(1.8, 1.5, 1.2)
+		return
+	if from_faction != 1 and not (kind == "rocket" and from_faction == 2):
 		return
 	health -= amount
 	_flash_left = 0.09

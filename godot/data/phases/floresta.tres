@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Floresta"
+map_key = "floresta"
+hazard = "fog"
+objective = "clear"
+objective_target = 0
+waves = 4
+difficulty = 0.75
+enemy_pool = ["res://data/enemies/grunt.tres", "res://data/enemies/runner.tres", "res://data/enemies/spitter.tres", "res://data/enemies/mutante.tres"]
+boss_path = "res://data/bosses/alphaWolf.tres"
+boss_queue = []

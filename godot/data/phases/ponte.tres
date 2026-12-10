@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Ponte"
+map_key = "ponte"
+hazard = "lowGravity"
+objective = "reach"
+objective_target = 0
+waves = 5
+difficulty = 0.94
+enemy_pool = ["res://data/enemies/bat.tres", "res://data/enemies/spitter.tres", "res://data/enemies/crystal.tres"]
+boss_path = "res://data/bosses/gargula.tres"
+boss_queue = []

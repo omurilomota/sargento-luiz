@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Vulcão"
+map_key = "vulcao"
+hazard = "lava"
+objective = "reach"
+objective_target = 0
+waves = 7
+difficulty = 0.74
+enemy_pool = ["res://data/enemies/fireElemental.tres", "res://data/enemies/lavaSlime.tres", "res://data/enemies/magmaGolem.tres", "res://data/enemies/inferno.tres"]
+boss_path = "res://data/bosses/infernoPrime.tres"
+boss_queue = []

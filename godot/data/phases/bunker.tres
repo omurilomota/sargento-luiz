@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "NÚCLEO-CENTRAL"
+map_key = "bunker"
+hazard = "none"
+objective = "clear"
+objective_target = 0
+waves = 8
+difficulty = 0.93
+enemy_pool = ["res://data/enemies/grunt.tres", "res://data/enemies/runner.tres", "res://data/enemies/tank.tres", "res://data/enemies/robot.tres"]
+boss_path = "res://data/bosses/nucleo.tres"
+boss_queue = ["res://data/bosses/infernoPrime.tres", "res://data/bosses/reiMutante.tres", "res://data/bosses/mothership.tres", "res://data/bosses/nucleo.tres"]
