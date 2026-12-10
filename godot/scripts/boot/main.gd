@@ -1,8 +1,11 @@
-extends Node
-## Cena de abertura do esqueleto (Sprint 0). Menu, boot e estados entram
-## no Sprint 2 com a vertical slice — aqui só a prova de que o projeto
-## abre headless e no editor.
+extends Control
+## Menu inicial da reconstrucao. A fatia jogavel e a Cidade em Ruinas;
+## as demais fases entram no parity (Sprint 3) como botoes/selecao.
+
+const SLICE_SCENE := "res://scenes/levels/cidade_ruinas.tscn"
 
 
 func _ready() -> void:
-	print("SARGENTO LUIZ (Godot) — esqueleto Sprint 0")
+	$VBox/PlayButton.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file(SLICE_SCENE))
+	$VBox/QuitButton.pressed.connect(func() -> void: get_tree().quit())

@@ -28,6 +28,8 @@ func _ready() -> void:
 	for i in range(1, 10):
 		_add_key("weapon_%d" % i, KEY_1 + (i - 1))
 	_add_mouse("shoot", MOUSE_BUTTON_LEFT)
+	_add_key("advance", KEY_ENTER)
+	_add_key("advance", KEY_KP_ENTER)
 
 
 func _add_key(action: StringName, key: Key) -> void:
