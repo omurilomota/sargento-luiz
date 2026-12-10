@@ -1,0 +1,9 @@
+class_name BossData
+extends EnemyData
+## EnemyData + comportamento de chefao. is_static = estrutura que nao se
+## move (TORRE, TRANSFORMADOR, NUCLEO): atira em leque plantado. can_charge
+## liga a investida telegrafada do executor (boss.gd).
+
+@export var is_static: bool = false
+@export var can_charge: bool = true
+@export var enrage_below: float = 0.4

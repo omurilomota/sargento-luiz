@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Porto"
+map_key = "porto"
+hazard = "fog"
+objective = "destroy"
+objective_target = 3
+waves = 7
+difficulty = 0.92
+enemy_pool = ["res://data/enemies/slime.tres", "res://data/enemies/ufo.tres", "res://data/enemies/fireElemental.tres", "res://data/enemies/tank.tres"]
+boss_path = "res://data/bosses/capitao.tres"
+boss_queue = []

@@ -44,3 +44,19 @@ text = "Jogar — Cidade em Ruinas"
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 text = "Sair"
+
+[node name="PhaseGrid" type="GridContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -260.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 4

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Pátio de Trens"
+map_key = "trens"
+hazard = "electric"
+objective = "destroy"
+objective_target = 3
+waves = 5
+difficulty = 0.93
+enemy_pool = ["res://data/enemies/robot.tres", "res://data/enemies/drone.tres", "res://data/enemies/mutante.tres"]
+boss_path = "res://data/bosses/maquinista.tres"
+boss_queue = []

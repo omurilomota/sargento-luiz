@@ -9,3 +9,35 @@ func _ready() -> void:
 	$VBox/PlayButton.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file(SLICE_SCENE))
 	$VBox/QuitButton.pressed.connect(func() -> void: get_tree().quit())
+	_popular_fases()
+
+
+const FASES: Array = [
+	["Cidade em Ruinas", "cidade_ruinas"],
+	["Rodovia", "rodovia"],
+	["Floresta", "floresta"],
+	["Hospital", "hospital"],
+	["Caverna", "caverna"],
+	["Fabrica", "fabrica"],
+	["Patio de Trens", "trens"],
+	["Ponte", "ponte"],
+	["Pantano", "pantano"],
+	["Refinaria", "refinaria"],
+	["Subestacao", "subestacao"],
+	["Vulcao", "vulcao"],
+	["Porto", "porto"],
+	["Castelo", "castelo"],
+	["Espaco", "espaco"],
+	["NUCLEO-CENTRAL", "bunker"],
+]
+
+
+func _popular_fases() -> void:
+	var grade: GridContainer = $PhaseGrid
+	for fase in FASES:
+		var b := Button.new()
+		b.text = fase[0]
+		b.custom_minimum_size = Vector2(190, 34)
+		var cena := "res://scenes/levels/%s.tscn" % fase[1]
+		b.pressed.connect(func() -> void: get_tree().change_scene_to_file(cena))
+		grade.add_child(b)

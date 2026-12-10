@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/zombie.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "crystalQueen"
+health = 550
+speed = 45
+damage = 30
+radius = 46
+can_shoot = true
+shoot_rate = 2.4
+bullet_speed = 260
+preferred_range_min = 180.0
+preferred_range_max = 330.0
+tint = Color(0.376, 0.502, 0.565, 1)
+is_static = false
+can_charge = true
+sprite = ExtResource("2")

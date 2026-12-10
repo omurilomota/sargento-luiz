@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/zombie.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "infernoPrime"
+health = 830
+speed = 62
+damage = 40
+radius = 48
+can_shoot = true
+shoot_rate = 1.4
+bullet_speed = 340
+preferred_range_min = 180.0
+preferred_range_max = 330.0
+tint = Color(0.769, 0.416, 0.227, 1)
+is_static = false
+can_charge = true
+sprite = ExtResource("2")

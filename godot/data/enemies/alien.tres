@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/zombie.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "alien"
+health = 20
+speed = 110
+damage = 8
+radius = 14
+can_shoot = true
+shoot_rate = 1
+bullet_speed = 400
+preferred_range_min = 180.0
+preferred_range_max = 330.0
+tint = Color(0.353, 0.478, 0.353, 1)
+sprite = ExtResource("2")

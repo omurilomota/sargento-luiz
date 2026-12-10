@@ -58,3 +58,8 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot res://tests/slice_test.tscn
+
+      - name: Parity test (15 fases restantes, Sprint 3)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/parity_test.tscn

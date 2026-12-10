@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhaseData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/phase_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+phase_name = "Pântano"
+map_key = "pantano"
+hazard = "mud"
+objective = "clear"
+objective_target = 0
+waves = 6
+difficulty = 1.15
+enemy_pool = ["res://data/enemies/grunt.tres", "res://data/enemies/slime.tres", "res://data/enemies/mosquito.tres", "res://data/enemies/frog.tres"]
+boss_path = "res://data/bosses/leviathan.tres"
+boss_queue = []

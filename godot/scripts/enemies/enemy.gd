@@ -35,6 +35,14 @@ func _ready() -> void:
 	_shoot_left = randf_range(0.4, data.shoot_rate) if data.can_shoot else 0.0
 
 
+func _target_node() -> Node2D:
+	if data != null and data.hunts_objective:
+		var objetivo := get_tree().get_first_node_in_group("objective_target") as Node2D
+		if objetivo != null:
+			return objetivo
+	return get_tree().get_first_node_in_group("player") as Node2D
+
+
 func _physics_process(delta: float) -> void:
 	if dead or data == null:
 		return
@@ -43,7 +51,7 @@ func _physics_process(delta: float) -> void:
 		body.modulate = data.tint
 	_contact_left = maxf(0.0, _contact_left - delta)
 
-	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var player := _target_node()
 	if player == null:
 		velocity = Vector2.ZERO
 		return
@@ -77,7 +85,11 @@ func _physics_process(delta: float) -> void:
 
 func _direction_to(target: Vector2) -> Vector2:
 	var level := get_tree().get_first_node_in_group("level")
-	if level != null and level.has_method("flow_direction"):
+	if level == null:
+		return (target - global_position).normalized()
+	if data != null and data.hunts_objective and level.has_method("flow_direction_to"):
+		return level.call("flow_direction_to", global_position, target)
+	if level.has_method("flow_direction"):
 		return level.call("flow_direction", global_position, target)
 	return (target - global_position).normalized()
 
