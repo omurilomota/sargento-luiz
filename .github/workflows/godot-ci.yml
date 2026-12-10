@@ -1,0 +1,50 @@
+# CI do Godot — esqueleto da migracao (Sprint 0).
+#
+# Roda em paralelo ao CI TypeScript (ci.yml), que esta intocado: este
+# workflow so dispara quando algo em godot/ muda. Versao pinada — a
+# mesma do projeto local (godot/project.godot) e do headless de
+# desenvolvimento. Importa o projeto e roda o smoke test; suites de
+# sistemas (GUT) entram a partir do Sprint 1 (godot/docs/TESTES.md).
+name: Godot CI
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-ci.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-ci.yml"
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  import-e-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Godot ${{ env.GODOT_VERSION }} (linux)
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" --version
+
+      - name: Importar o projeto (headless)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot --import
+
+      - name: Smoke test (projeto abre, cena inicial carrega)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot --script res://tests/smoke_test.gd
