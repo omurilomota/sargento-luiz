@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "Sniper"
+damage = 50
+shoot_rate = 1.2
+bullet_speed = 1000
+bullet_count = 1
+spread = 0.000
+magazine_size = 4
+reload_time = 2.5
+price = 200
+pierce = true
+pose = "silencer"

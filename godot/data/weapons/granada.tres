@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "Granada"
+damage = 42
+shoot_rate = 1.4
+bullet_speed = 350
+bullet_count = 1
+spread = 0.000
+magazine_size = 3
+reload_time = 2.5
+price = 250
+explosive = true
+explosion_radius = 110
+pose = "hold"

@@ -9,6 +9,9 @@ func _ready() -> void:
 	$VBox/PlayButton.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file(SLICE_SCENE))
 	$VBox/QuitButton.pressed.connect(func() -> void: get_tree().quit())
+	var save_node := get_node_or_null("/root/SaveSystem")
+	var fechadas := int(save_node.call("cleared_count")) if save_node != null else 0
+	$VBox/Subtitle.text = "Reconstrucao em Godot 4 — progresso salvo: %d/16 fases" % fechadas
 	_popular_fases()
 
 

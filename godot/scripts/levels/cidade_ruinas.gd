@@ -55,6 +55,7 @@ func _ready() -> void:
 
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
+	player.skills_changed.connect(hud.set_skills)
 	player.controller.ammo_changed.connect(hud.set_ammo)
 	hud.heal_requested.connect(buy_heal)
 	hud.refill_requested.connect(buy_refill)
@@ -200,6 +201,9 @@ func _on_enemy_died(enemy: Node) -> void:
 func _win_slice() -> void:
 	_ending = true
 	state = "shop"
+	var save_node := get_node_or_null("/root/SaveSystem")
+	if save_node != null:
+		save_node.call("record_phase_cleared", "cidade")
 	# A fase fecha na queda do chefe: o resto do campo cai junto.
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()

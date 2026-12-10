@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/levels/phase_level.gd" id="1_qkqcw"]
 [ext_resource type="Resource" path="res://data/phases/pantano.tres" id="2_y46qp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/piso_pedra2_00.png" id="3_vbqt8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/piso_terra2_00.png" id="3_vbqt8"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tiles/parede_terra_00.png" id="4_u6cgx"]
 [ext_resource type="PackedScene" path="res://scenes/objects/prop.tscn" id="5_r5sf2"]
 [ext_resource type="Script" path="res://scripts/objects/prop.gd" id="6_v0avo"]
@@ -50,492 +50,492 @@ border_color = Color(0.62, 0.5, 0.31, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5qome"]
 bg_color = Color(0.48, 0.6, 0.42, 1)
 
-[node name="Phase_pantano" type="Node2D" unique_id=1690522605 groups=["level"]]
+[node name="Phase_pantano" type="Node2D" unique_id=1608110149 groups=["level"]]
 script = ExtResource("1_qkqcw")
 phase = ExtResource("2_y46qp")
 hazard_cells = Array[Vector2i]([Vector2i(8, 5), Vector2i(9, 5), Vector2i(10, 5), Vector2i(11, 5), Vector2i(12, 5), Vector2i(13, 5), Vector2i(14, 5), Vector2i(18, 5), Vector2i(19, 5), Vector2i(20, 5), Vector2i(21, 5), Vector2i(22, 5), Vector2i(23, 5), Vector2i(10, 9), Vector2i(11, 9), Vector2i(12, 9), Vector2i(13, 9), Vector2i(14, 9), Vector2i(15, 9), Vector2i(16, 9), Vector2i(6, 13), Vector2i(7, 13), Vector2i(8, 13), Vector2i(9, 13), Vector2i(10, 13), Vector2i(11, 13), Vector2i(12, 13), Vector2i(18, 13), Vector2i(19, 13), Vector2i(20, 13), Vector2i(21, 13), Vector2i(22, 13), Vector2i(6, 17), Vector2i(7, 17), Vector2i(8, 17), Vector2i(9, 17), Vector2i(10, 17), Vector2i(11, 17), Vector2i(12, 17)])
 
-[node name="Walls" type="TileMapLayer" parent="." unique_id=115151775]
+[node name="Walls" type="TileMapLayer" parent="." unique_id=951548744]
 tile_map_data = PackedByteArray("AAAAAAAAAQAAAAAAAAABAAAAAQAAAAAAAAACAAAAAQAAAAAAAAADAAAAAQAAAAAAAAAEAAAAAQAAAAAAAAAFAAAAAQAAAAAAAAAGAAAAAQAAAAAAAAAHAAAAAQAAAAAAAAAIAAAAAQAAAAAAAAAJAAAAAQAAAAAAAAAKAAAAAQAAAAAAAAALAAAAAQAAAAAAAAAMAAAAAQAAAAAAAAANAAAAAQAAAAAAAAAOAAAAAQAAAAAAAAAPAAAAAQAAAAAAAAAQAAAAAQAAAAAAAAARAAAAAQAAAAAAAAASAAAAAQAAAAAAAAATAAAAAQAAAAAAAAAUAAAAAQAAAAAAAAAVAAAAAQAAAAAAAAAWAAAAAQAAAAAAAAAXAAAAAQAAAAAAAAAYAAAAAQAAAAAAAAAZAAAAAQAAAAAAAAAaAAAAAQAAAAAAAAAbAAAAAQAAAAAAAAAcAAAAAQAAAAAAAAAdAAAAAQAAAAAAAAAAAAEAAQAAAAAAAAABAAEAAAAAAAAAAAACAAEAAAAAAAAAAAADAAEAAAAAAAAAAAAEAAEAAAAAAAAAAAAFAAEAAAAAAAAAAAAGAAEAAAAAAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAAAAAAAAAAJAAEAAAAAAAAAAAAKAAEAAAAAAAAAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAAAAAANAAEAAAAAAAAAAAAOAAEAAAAAAAAAAAAPAAEAAAAAAAAAAAAQAAEAAAAAAAAAAAARAAEAAAAAAAAAAAASAAEAAAAAAAAAAAATAAEAAAAAAAAAAAAUAAEAAAAAAAAAAAAVAAEAAAAAAAAAAAAWAAEAAAAAAAAAAAAXAAEAAAAAAAAAAAAYAAEAAAAAAAAAAAAZAAEAAAAAAAAAAAAaAAEAAAAAAAAAAAAbAAEAAAAAAAAAAAAcAAEAAAAAAAAAAAAdAAEAAQAAAAAAAAAAAAIAAQAAAAAAAAABAAIAAAAAAAAAAAACAAIAAAAAAAAAAAADAAIAAQAAAAAAAAAEAAIAAQAAAAAAAAAFAAIAAQAAAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAAAAAAAAAAIAAIAAQAAAAAAAAAJAAIAAQAAAAAAAAAKAAIAAQAAAAAAAAALAAIAAAAAAAAAAAAMAAIAAAAAAAAAAAANAAIAAAAAAAAAAAAOAAIAAAAAAAAAAAAPAAIAAAAAAAAAAAAQAAIAAAAAAAAAAAARAAIAAAAAAAAAAAASAAIAAAAAAAAAAAATAAIAAQAAAAAAAAAUAAIAAQAAAAAAAAAVAAIAAQAAAAAAAAAWAAIAAAAAAAAAAAAXAAIAAAAAAAAAAAAYAAIAAQAAAAAAAAAZAAIAAQAAAAAAAAAaAAIAAQAAAAAAAAAbAAIAAAAAAAAAAAAcAAIAAAAAAAAAAAAdAAIAAQAAAAAAAAAAAAMAAQAAAAAAAAABAAMAAAAAAAAAAAACAAMAAAAAAAAAAAADAAMAAQAAAAAAAAAEAAMAAQAAAAAAAAAFAAMAAQAAAAAAAAAGAAMAAAAAAAAAAAAHAAMAAAAAAAAAAAAIAAMAAQAAAAAAAAAJAAMAAQAAAAAAAAAKAAMAAQAAAAAAAAALAAMAAAAAAAAAAAAMAAMAAAAAAAAAAAANAAMAAAAAAAAAAAAOAAMAAAAAAAAAAAAPAAMAAAAAAAAAAAAQAAMAAAAAAAAAAAARAAMAAAAAAAAAAAASAAMAAAAAAAAAAAATAAMAAQAAAAAAAAAUAAMAAQAAAAAAAAAVAAMAAQAAAAAAAAAWAAMAAAAAAAAAAAAXAAMAAAAAAAAAAAAYAAMAAQAAAAAAAAAZAAMAAQAAAAAAAAAaAAMAAQAAAAAAAAAbAAMAAAAAAAAAAAAcAAMAAAAAAAAAAAAdAAMAAQAAAAAAAAAAAAQAAQAAAAAAAAABAAQAAAAAAAAAAAACAAQAAAAAAAAAAAADAAQAAQAAAAAAAAAEAAQAAQAAAAAAAAAFAAQAAQAAAAAAAAAGAAQAAAAAAAAAAAAHAAQAAAAAAAAAAAAIAAQAAQAAAAAAAAAJAAQAAQAAAAAAAAAKAAQAAQAAAAAAAAALAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAAAAAAPAAQAAAAAAAAAAAAQAAQAAAAAAAAAAAARAAQAAAAAAAAAAAASAAQAAAAAAAAAAAATAAQAAQAAAAAAAAAUAAQAAQAAAAAAAAAVAAQAAQAAAAAAAAAWAAQAAAAAAAAAAAAXAAQAAAAAAAAAAAAYAAQAAQAAAAAAAAAZAAQAAQAAAAAAAAAaAAQAAQAAAAAAAAAbAAQAAAAAAAAAAAAcAAQAAAAAAAAAAAAdAAQAAQAAAAAAAAAAAAUAAQAAAAAAAAABAAUAAAAAAAAAAAACAAUAAAAAAAAAAAADAAUAAAAAAAAAAAAEAAUAAAAAAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAHAAUAAAAAAAAAAAAIAAUAAAAAAAAAAAAJAAUAAAAAAAAAAAAKAAUAAAAAAAAAAAALAAUAAAAAAAAAAAAMAAUAAAAAAAAAAAANAAUAAAAAAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAAAAAAAAAAQAAUAAAAAAAAAAAARAAUAAAAAAAAAAAASAAUAAAAAAAAAAAATAAUAAAAAAAAAAAAUAAUAAAAAAAAAAAAVAAUAAAAAAAAAAAAWAAUAAAAAAAAAAAAXAAUAAAAAAAAAAAAYAAUAAAAAAAAAAAAZAAUAAAAAAAAAAAAaAAUAAAAAAAAAAAAbAAUAAAAAAAAAAAAcAAUAAAAAAAAAAAAdAAUAAQAAAAAAAAAAAAYAAQAAAAAAAAABAAYAAAAAAAAAAAACAAYAAAAAAAAAAAADAAYAAAAAAAAAAAAEAAYAAAAAAAAAAAAFAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAAAAAAAAAAIAAYAAAAAAAAAAAAJAAYAAAAAAAAAAAAKAAYAAAAAAAAAAAALAAYAAAAAAAAAAAAMAAYAAAAAAAAAAAANAAYAAAAAAAAAAAAOAAYAAAAAAAAAAAAPAAYAAAAAAAAAAAAQAAYAAAAAAAAAAAARAAYAAAAAAAAAAAASAAYAAAAAAAAAAAATAAYAAAAAAAAAAAAUAAYAAAAAAAAAAAAVAAYAAAAAAAAAAAAWAAYAAAAAAAAAAAAXAAYAAAAAAAAAAAAYAAYAAAAAAAAAAAAZAAYAAAAAAAAAAAAaAAYAAAAAAAAAAAAbAAYAAAAAAAAAAAAcAAYAAAAAAAAAAAAdAAYAAQAAAAAAAAAAAAcAAQAAAAAAAAABAAcAAAAAAAAAAAACAAcAAAAAAAAAAAADAAcAAAAAAAAAAAAEAAcAAAAAAAAAAAAFAAcAAQAAAAAAAAAGAAcAAQAAAAAAAAAHAAcAAQAAAAAAAAAIAAcAAAAAAAAAAAAJAAcAAAAAAAAAAAAKAAcAAAAAAAAAAAALAAcAAAAAAAAAAAAMAAcAAQAAAAAAAAANAAcAAQAAAAAAAAAOAAcAAQAAAAAAAAAPAAcAAAAAAAAAAAAQAAcAAAAAAAAAAAARAAcAAAAAAAAAAAASAAcAAAAAAAAAAAATAAcAAAAAAAAAAAAUAAcAAAAAAAAAAAAVAAcAAQAAAAAAAAAWAAcAAQAAAAAAAAAXAAcAAQAAAAAAAAAYAAcAAAAAAAAAAAAZAAcAAAAAAAAAAAAaAAcAAAAAAAAAAAAbAAcAAAAAAAAAAAAcAAcAAAAAAAAAAAAdAAcAAQAAAAAAAAAAAAgAAQAAAAAAAAABAAgAAAAAAAAAAAACAAgAAAAAAAAAAAADAAgAAAAAAAAAAAAEAAgAAAAAAAAAAAAFAAgAAQAAAAAAAAAGAAgAAQAAAAAAAAAHAAgAAQAAAAAAAAAIAAgAAAAAAAAAAAAJAAgAAAAAAAAAAAAKAAgAAAAAAAAAAAALAAgAAAAAAAAAAAAMAAgAAQAAAAAAAAANAAgAAQAAAAAAAAAOAAgAAQAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAATAAgAAAAAAAAAAAAUAAgAAAAAAAAAAAAVAAgAAQAAAAAAAAAWAAgAAQAAAAAAAAAXAAgAAQAAAAAAAAAYAAgAAAAAAAAAAAAZAAgAAAAAAAAAAAAaAAgAAAAAAAAAAAAbAAgAAAAAAAAAAAAcAAgAAAAAAAAAAAAdAAgAAQAAAAAAAAAAAAkAAQAAAAAAAAABAAkAAAAAAAAAAAACAAkAAAAAAAAAAAADAAkAAAAAAAAAAAAEAAkAAAAAAAAAAAAFAAkAAQAAAAAAAAAGAAkAAQAAAAAAAAAHAAkAAQAAAAAAAAAIAAkAAAAAAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAAAAAAAAAALAAkAAAAAAAAAAAAMAAkAAAAAAAAAAAANAAkAAAAAAAAAAAAOAAkAAAAAAAAAAAAPAAkAAAAAAAAAAAAQAAkAAAAAAAAAAAARAAkAAAAAAAAAAAASAAkAAAAAAAAAAAATAAkAAAAAAAAAAAAUAAkAAAAAAAAAAAAVAAkAAQAAAAAAAAAWAAkAAQAAAAAAAAAXAAkAAQAAAAAAAAAYAAkAAAAAAAAAAAAZAAkAAAAAAAAAAAAaAAkAAAAAAAAAAAAbAAkAAAAAAAAAAAAcAAkAAAAAAAAAAAAdAAkAAQAAAAAAAAAAAAoAAQAAAAAAAAABAAoAAAAAAAAAAAACAAoAAAAAAAAAAAADAAoAAAAAAAAAAAAEAAoAAAAAAAAAAAAFAAoAAAAAAAAAAAAGAAoAAAAAAAAAAAAHAAoAAAAAAAAAAAAIAAoAAAAAAAAAAAAJAAoAAAAAAAAAAAAKAAoAAAAAAAAAAAALAAoAAAAAAAAAAAAMAAoAAAAAAAAAAAANAAoAAAAAAAAAAAAOAAoAAAAAAAAAAAAPAAoAAAAAAAAAAAAQAAoAAAAAAAAAAAARAAoAAAAAAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAAAAAAUAAoAAAAAAAAAAAAVAAoAAAAAAAAAAAAWAAoAAAAAAAAAAAAXAAoAAAAAAAAAAAAYAAoAAAAAAAAAAAAZAAoAAAAAAAAAAAAaAAoAAAAAAAAAAAAbAAoAAAAAAAAAAAAcAAoAAAAAAAAAAAAdAAoAAQAAAAAAAAAAAAsAAQAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAQAAAAAAAAAEAAsAAQAAAAAAAAAFAAsAAQAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAQAAAAAAAAARAAsAAQAAAAAAAAASAAsAAQAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAWAAsAAAAAAAAAAAAXAAsAAQAAAAAAAAAYAAsAAQAAAAAAAAAZAAsAAQAAAAAAAAAaAAsAAAAAAAAAAAAbAAsAAAAAAAAAAAAcAAsAAAAAAAAAAAAdAAsAAQAAAAAAAAAAAAwAAQAAAAAAAAABAAwAAAAAAAAAAAACAAwAAAAAAAAAAAADAAwAAQAAAAAAAAAEAAwAAQAAAAAAAAAFAAwAAQAAAAAAAAAGAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAIAAwAAAAAAAAAAAAJAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAALAAwAAAAAAAAAAAAMAAwAAAAAAAAAAAANAAwAAAAAAAAAAAAOAAwAAAAAAAAAAAAPAAwAAAAAAAAAAAAQAAwAAQAAAAAAAAARAAwAAQAAAAAAAAASAAwAAQAAAAAAAAATAAwAAAAAAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAQAAAAAAAAAYAAwAAQAAAAAAAAAZAAwAAQAAAAAAAAAaAAwAAAAAAAAAAAAbAAwAAAAAAAAAAAAcAAwAAAAAAAAAAAAdAAwAAQAAAAAAAAAAAA0AAQAAAAAAAAABAA0AAAAAAAAAAAACAA0AAAAAAAAAAAADAA0AAQAAAAAAAAAEAA0AAQAAAAAAAAAFAA0AAQAAAAAAAAAGAA0AAAAAAAAAAAAHAA0AAAAAAAAAAAAIAA0AAAAAAAAAAAAJAA0AAAAAAAAAAAAKAA0AAAAAAAAAAAALAA0AAAAAAAAAAAAMAA0AAAAAAAAAAAANAA0AAAAAAAAAAAAOAA0AAAAAAAAAAAAPAA0AAAAAAAAAAAAQAA0AAQAAAAAAAAARAA0AAQAAAAAAAAASAA0AAAAAAAAAAAATAA0AAAAAAAAAAAAUAA0AAAAAAAAAAAAVAA0AAAAAAAAAAAAWAA0AAAAAAAAAAAAXAA0AAQAAAAAAAAAYAA0AAQAAAAAAAAAZAA0AAQAAAAAAAAAaAA0AAAAAAAAAAAAbAA0AAAAAAAAAAAAcAA0AAAAAAAAAAAAdAA0AAQAAAAAAAAAAAA4AAQAAAAAAAAABAA4AAAAAAAAAAAACAA4AAAAAAAAAAAADAA4AAAAAAAAAAAAEAA4AAAAAAAAAAAAFAA4AAAAAAAAAAAAGAA4AAAAAAAAAAAAHAA4AAAAAAAAAAAAIAA4AAAAAAAAAAAAJAA4AAAAAAAAAAAAKAA4AAAAAAAAAAAALAA4AAAAAAAAAAAAMAA4AAAAAAAAAAAANAA4AAAAAAAAAAAAOAA4AAAAAAAAAAAAPAA4AAAAAAAAAAAAQAA4AAAAAAAAAAAARAA4AAAAAAAAAAAASAA4AAAAAAAAAAAATAA4AAAAAAAAAAAAUAA4AAAAAAAAAAAAVAA4AAAAAAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAAAAAAAAAYAA4AAAAAAAAAAAAZAA4AAAAAAAAAAAAaAA4AAAAAAAAAAAAbAA4AAAAAAAAAAAAcAA4AAAAAAAAAAAAdAA4AAQAAAAAAAAAAAA8AAQAAAAAAAAABAA8AAAAAAAAAAAACAA8AAAAAAAAAAAADAA8AAAAAAAAAAAAEAA8AAAAAAAAAAAAFAA8AAAAAAAAAAAAGAA8AAAAAAAAAAAAHAA8AAQAAAAAAAAAIAA8AAQAAAAAAAAAJAA8AAQAAAAAAAAAKAA8AAAAAAAAAAAALAA8AAAAAAAAAAAAMAA8AAAAAAAAAAAANAA8AAAAAAAAAAAAOAA8AAAAAAAAAAAAPAA8AAAAAAAAAAAAQAA8AAAAAAAAAAAARAA8AAAAAAAAAAAASAA8AAAAAAAAAAAATAA8AAQAAAAAAAAAUAA8AAQAAAAAAAAAVAA8AAQAAAAAAAAAWAA8AAAAAAAAAAAAXAA8AAAAAAAAAAAAYAA8AAAAAAAAAAAAZAA8AAAAAAAAAAAAaAA8AAAAAAAAAAAAbAA8AAAAAAAAAAAAcAA8AAAAAAAAAAAAdAA8AAQAAAAAAAAAAABAAAQAAAAAAAAABABAAAAAAAAAAAAACABAAAAAAAAAAAAADABAAAAAAAAAAAAAEABAAAAAAAAAAAAAFABAAAAAAAAAAAAAGABAAAAAAAAAAAAAHABAAAQAAAAAAAAAIABAAAQAAAAAAAAAJABAAAQAAAAAAAAAKABAAAAAAAAAAAAALABAAAAAAAAAAAAAMABAAAAAAAAAAAAANABAAAAAAAAAAAAAOABAAAAAAAAAAAAAPABAAAAAAAAAAAAAQABAAAAAAAAAAAAARABAAAAAAAAAAAAASABAAAAAAAAAAAAATABAAAQAAAAAAAAAUABAAAQAAAAAAAAAVABAAAQAAAAAAAAAWABAAAAAAAAAAAAAXABAAAAAAAAAAAAAYABAAAAAAAAAAAAAZABAAAAAAAAAAAAAaABAAAAAAAAAAAAAbABAAAAAAAAAAAAAcABAAAAAAAAAAAAAdABAAAQAAAAAAAAAAABEAAQAAAAAAAAABABEAAAAAAAAAAAACABEAAAAAAAAAAAADABEAAAAAAAAAAAAEABEAAAAAAAAAAAAFABEAAAAAAAAAAAAGABEAAAAAAAAAAAAHABEAAAAAAAAAAAAIABEAAAAAAAAAAAAJABEAAAAAAAAAAAAKABEAAAAAAAAAAAALABEAAAAAAAAAAAAMABEAAAAAAAAAAAANABEAAAAAAAAAAAAOABEAAAAAAAAAAAAPABEAAAAAAAAAAAAQABEAAAAAAAAAAAARABEAAAAAAAAAAAASABEAAAAAAAAAAAATABEAAQAAAAAAAAAUABEAAQAAAAAAAAAVABEAAQAAAAAAAAAWABEAAAAAAAAAAAAXABEAAAAAAAAAAAAYABEAAAAAAAAAAAAZABEAAAAAAAAAAAAaABEAAAAAAAAAAAAbABEAAAAAAAAAAAAcABEAAAAAAAAAAAAdABEAAQAAAAAAAAAAABIAAQAAAAAAAAABABIAAAAAAAAAAAACABIAAAAAAAAAAAADABIAAAAAAAAAAAAEABIAAAAAAAAAAAAFABIAAAAAAAAAAAAGABIAAAAAAAAAAAAHABIAAAAAAAAAAAAIABIAAAAAAAAAAAAJABIAAAAAAAAAAAAKABIAAAAAAAAAAAALABIAAAAAAAAAAAAMABIAAAAAAAAAAAANABIAAAAAAAAAAAAOABIAAAAAAAAAAAAPABIAAAAAAAAAAAAQABIAAAAAAAAAAAARABIAAAAAAAAAAAASABIAAAAAAAAAAAATABIAAAAAAAAAAAAUABIAAAAAAAAAAAAVABIAAAAAAAAAAAAWABIAAAAAAAAAAAAXABIAAAAAAAAAAAAYABIAAAAAAAAAAAAZABIAAAAAAAAAAAAaABIAAAAAAAAAAAAbABIAAAAAAAAAAAAcABIAAAAAAAAAAAAdABIAAQAAAAAAAAAAABMAAQAAAAAAAAABABMAAQAAAAAAAAACABMAAQAAAAAAAAADABMAAQAAAAAAAAAEABMAAQAAAAAAAAAFABMAAQAAAAAAAAAGABMAAQAAAAAAAAAHABMAAQAAAAAAAAAIABMAAQAAAAAAAAAJABMAAQAAAAAAAAAKABMAAQAAAAAAAAALABMAAQAAAAAAAAAMABMAAQAAAAAAAAANABMAAQAAAAAAAAAOABMAAQAAAAAAAAAPABMAAQAAAAAAAAAQABMAAQAAAAAAAAARABMAAQAAAAAAAAASABMAAQAAAAAAAAATABMAAQAAAAAAAAAUABMAAQAAAAAAAAAVABMAAQAAAAAAAAAWABMAAQAAAAAAAAAXABMAAQAAAAAAAAAYABMAAQAAAAAAAAAZABMAAQAAAAAAAAAaABMAAQAAAAAAAAAbABMAAQAAAAAAAAAcABMAAQAAAAAAAAAdABMAAQAAAAAAAAA=")
 tile_set = SubResource("TileSet_vponm")
 
-[node name="Props" type="Node2D" parent="." unique_id=65458760]
+[node name="Props" type="Node2D" parent="." unique_id=186466824]
 
-[node name="Prop_tree_15_2" type="StaticBody2D" parent="Props" unique_id=1393473832 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_15_2" type="StaticBody2D" parent="Props" unique_id=1059085664 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(992, 160)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_15_2" unique_id=1288498790]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_15_2" unique_id=437045883]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_15_2" unique_id=1795664222]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_15_2" unique_id=1903483801]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_16_2" type="StaticBody2D" parent="Props" unique_id=1662805079 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_16_2" type="StaticBody2D" parent="Props" unique_id=1727293303 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1056, 160)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_16_2" unique_id=2088478980]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_16_2" unique_id=1939867772]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_16_2" unique_id=481824506]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_16_2" unique_id=2002004925]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_17_2" type="StaticBody2D" parent="Props" unique_id=1966706899 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_17_2" type="StaticBody2D" parent="Props" unique_id=813778087 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1120, 160)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_17_2" unique_id=1368967645]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_17_2" unique_id=499522547]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_17_2" unique_id=274856542]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_17_2" unique_id=662875018]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_8_6" type="StaticBody2D" parent="Props" unique_id=790651070 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_8_6" type="StaticBody2D" parent="Props" unique_id=73828992 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(544, 416)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_8_6" unique_id=810847683]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_8_6" unique_id=431466010]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_8_6" unique_id=1403392830]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_8_6" unique_id=667661823]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_12_6" type="StaticBody2D" parent="Props" unique_id=12619849 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_barrel_12_6" type="StaticBody2D" parent="Props" unique_id=2066619592 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(800, 416)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_12_6" unique_id=1733288555]
+[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_12_6" unique_id=107739188]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("9_g4u3r")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_12_6" unique_id=759102325]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_12_6" unique_id=769483197]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_26_6" type="StaticBody2D" parent="Props" unique_id=1177186061 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_barrel_26_6" type="StaticBody2D" parent="Props" unique_id=415375691 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1696, 416)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_26_6" unique_id=2021927041]
+[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_26_6" unique_id=1945574001]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("9_g4u3r")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_26_6" unique_id=748218188]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_26_6" unique_id=1730398010]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_2_7" type="StaticBody2D" parent="Props" unique_id=659642107 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_2_7" type="StaticBody2D" parent="Props" unique_id=1086318035 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(160, 480)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_2_7" unique_id=262047596]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_2_7" unique_id=1018643345]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_2_7" unique_id=211666770]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_2_7" unique_id=908650380]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_3_7" type="StaticBody2D" parent="Props" unique_id=1314121662 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_3_7" type="StaticBody2D" parent="Props" unique_id=1535895150 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(224, 480)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_7" unique_id=2027780587]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_7" unique_id=392213905]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_7" unique_id=1745440018]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_7" unique_id=1696287753]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_26_7" type="StaticBody2D" parent="Props" unique_id=62208737 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_26_7" type="StaticBody2D" parent="Props" unique_id=260372175 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1696, 480)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_7" unique_id=1068896866]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_7" unique_id=136327761]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_7" unique_id=2070571919]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_7" unique_id=1333250131]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_27_7" type="StaticBody2D" parent="Props" unique_id=2062143384 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_27_7" type="StaticBody2D" parent="Props" unique_id=944020068 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1760, 480)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_27_7" unique_id=1019905610]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_27_7" unique_id=442813985]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_27_7" unique_id=2016614821]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_27_7" unique_id=1620385328]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_3_8" type="StaticBody2D" parent="Props" unique_id=241396844 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_3_8" type="StaticBody2D" parent="Props" unique_id=1234966210 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(224, 544)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_8" unique_id=1266166382]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_8" unique_id=806047411]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_8" unique_id=1181830886]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_8" unique_id=89635252]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_25_8" type="StaticBody2D" parent="Props" unique_id=229039317 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_25_8" type="StaticBody2D" parent="Props" unique_id=341163665 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1632, 544)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_25_8" unique_id=68699235]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_25_8" unique_id=680283770]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_25_8" unique_id=697639015]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_25_8" unique_id=2004643905]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_27_8" type="StaticBody2D" parent="Props" unique_id=10632017 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_27_8" type="StaticBody2D" parent="Props" unique_id=1173907318 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1760, 544)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_27_8" unique_id=2113221813]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_27_8" unique_id=2032695052]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_27_8" unique_id=619864891]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_27_8" unique_id=621855641]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_2_9" type="StaticBody2D" parent="Props" unique_id=320565450 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_barrel_2_9" type="StaticBody2D" parent="Props" unique_id=667240530 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(160, 608)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_2_9" unique_id=56063800]
+[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_2_9" unique_id=1999706771]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("9_g4u3r")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_2_9" unique_id=1911997269]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_2_9" unique_id=1794516094]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_19_11" type="StaticBody2D" parent="Props" unique_id=1466967115 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_19_11" type="StaticBody2D" parent="Props" unique_id=301166523 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1248, 736)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_19_11" unique_id=910648204]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_19_11" unique_id=1690499315]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_19_11" unique_id=1196331781]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_19_11" unique_id=1364459302]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_13_12" type="StaticBody2D" parent="Props" unique_id=1637985065 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_13_12" type="StaticBody2D" parent="Props" unique_id=60980418 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(864, 800)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_13_12" unique_id=1886288014]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_13_12" unique_id=403768578]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_13_12" unique_id=1314246116]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_13_12" unique_id=754882816]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_14_12" type="StaticBody2D" parent="Props" unique_id=1205215927 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_barrel_14_12" type="StaticBody2D" parent="Props" unique_id=47210756 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(928, 800)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_14_12" unique_id=830365616]
+[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_14_12" unique_id=937989603]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("9_g4u3r")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_14_12" unique_id=1952907134]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_14_12" unique_id=1380922049]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_14_14" type="StaticBody2D" parent="Props" unique_id=1592122249 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_14_14" type="StaticBody2D" parent="Props" unique_id=1047198437 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(928, 928)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_14_14" unique_id=946280948]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_14_14" unique_id=1495468364]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_14_14" unique_id=1725466703]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_14_14" unique_id=1417860656]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_27_14" type="StaticBody2D" parent="Props" unique_id=1669730604 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_barrel_27_14" type="StaticBody2D" parent="Props" unique_id=2006869055 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1760, 928)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_27_14" unique_id=2060159240]
+[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_27_14" unique_id=770971950]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("9_g4u3r")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_27_14" unique_id=1386114930]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_27_14" unique_id=1874618007]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_3_15" type="StaticBody2D" parent="Props" unique_id=153808451 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_3_15" type="StaticBody2D" parent="Props" unique_id=2071424448 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(224, 992)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_15" unique_id=1944852644]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_3_15" unique_id=1567792364]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_15" unique_id=1865840639]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_3_15" unique_id=987113577]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_4_15" type="StaticBody2D" parent="Props" unique_id=150301622 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_4_15" type="StaticBody2D" parent="Props" unique_id=1421888411 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(288, 992)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_4_15" unique_id=291787903]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_4_15" unique_id=1572875945]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_4_15" unique_id=1653559188]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_4_15" unique_id=2049144390]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_12_15" type="StaticBody2D" parent="Props" unique_id=1395287982 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_12_15" type="StaticBody2D" parent="Props" unique_id=1258862769 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(800, 992)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_12_15" unique_id=2015847911]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_12_15" unique_id=1830324618]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_12_15" unique_id=373500710]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_12_15" unique_id=952080029]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_13_15" type="StaticBody2D" parent="Props" unique_id=1050514324 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_13_15" type="StaticBody2D" parent="Props" unique_id=1417842973 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(864, 992)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_13_15" unique_id=5556031]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_13_15" unique_id=2128697389]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_13_15" unique_id=1926345462]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_13_15" unique_id=1319121274]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_24_15" type="StaticBody2D" parent="Props" unique_id=1891220686 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_24_15" type="StaticBody2D" parent="Props" unique_id=1488411970 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1568, 992)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_24_15" unique_id=1367120793]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_24_15" unique_id=702008553]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_24_15" unique_id=843424904]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_24_15" unique_id=892647082]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_5_16" type="StaticBody2D" parent="Props" unique_id=391084155 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_5_16" type="StaticBody2D" parent="Props" unique_id=82686579 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(352, 1056)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_5_16" unique_id=1614481381]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_5_16" unique_id=1152456524]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_5_16" unique_id=1983860554]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_5_16" unique_id=1703259740]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_26_16" type="StaticBody2D" parent="Props" unique_id=2092368420 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_26_16" type="StaticBody2D" parent="Props" unique_id=258447704 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1696, 1056)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_16" unique_id=1900760970]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_16" unique_id=816082481]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_16" unique_id=951684356]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_16" unique_id=1851513511]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_27_16" type="StaticBody2D" parent="Props" unique_id=2000243608 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_27_16" type="StaticBody2D" parent="Props" unique_id=370890315 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1760, 1056)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_27_16" unique_id=1170147693]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_27_16" unique_id=1964338717]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_27_16" unique_id=1570251900]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_27_16" unique_id=1140637092]
 shape = SubResource("Circle_1")
 
-[node name="Prop_tree_26_17" type="StaticBody2D" parent="Props" unique_id=2092404202 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_tree_26_17" type="StaticBody2D" parent="Props" unique_id=157606698 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1696, 1120)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 kind = "tree"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_17" unique_id=1617110013]
+[node name="Body" type="Sprite2D" parent="Props/Prop_tree_26_17" unique_id=1149433700]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_6p8me")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_17" unique_id=1078063752]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_tree_26_17" unique_id=210452000]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_9_18" type="StaticBody2D" parent="Props" unique_id=937058896 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_9_18" type="StaticBody2D" parent="Props" unique_id=472098285 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(608, 1184)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_9_18" unique_id=1401611369]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_9_18" unique_id=1231251834]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_9_18" unique_id=1668345848]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_9_18" unique_id=890171994]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_17_18" type="StaticBody2D" parent="Props" unique_id=1401416719 groups=["props"] instance=ExtResource("5_r5sf2")]
+[node name="Prop_crate_17_18" type="StaticBody2D" parent="Props" unique_id=1032112198 groups=["props"] instance=ExtResource("5_r5sf2")]
 position = Vector2(1120, 1184)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("6_v0avo")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_17_18" unique_id=17383586]
+[node name="Body" type="Sprite2D" parent="Props/Prop_crate_17_18" unique_id=1133710270]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_rmppm")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_17_18" unique_id=1813030391]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_17_18" unique_id=170459938]
 shape = SubResource("Circle_1")
 
-[node name="Spawns" type="Node2D" parent="." unique_id=398522652]
+[node name="Spawns" type="Node2D" parent="." unique_id=1828692837]
 
-[node name="Spawn_3_1" type="Marker2D" parent="Spawns" unique_id=103034014]
+[node name="Spawn_3_1" type="Marker2D" parent="Spawns" unique_id=1673179869]
 position = Vector2(224, 96)
 
-[node name="Spawn_26_1" type="Marker2D" parent="Spawns" unique_id=601945808]
+[node name="Spawn_26_1" type="Marker2D" parent="Spawns" unique_id=705134847]
 position = Vector2(1696, 96)
 
-[node name="Spawn_15_6" type="Marker2D" parent="Spawns" unique_id=235798250]
+[node name="Spawn_15_6" type="Marker2D" parent="Spawns" unique_id=274256949]
 position = Vector2(992, 416)
 
-[node name="Spawn_6_10" type="Marker2D" parent="Spawns" unique_id=659600201]
+[node name="Spawn_6_10" type="Marker2D" parent="Spawns" unique_id=1851343445]
 position = Vector2(416, 672)
 
-[node name="Spawn_24_14" type="Marker2D" parent="Spawns" unique_id=86687903]
+[node name="Spawn_24_14" type="Marker2D" parent="Spawns" unique_id=1244045575]
 position = Vector2(1568, 928)
 
-[node name="Spawn_3_17" type="Marker2D" parent="Spawns" unique_id=642031936]
+[node name="Spawn_3_17" type="Marker2D" parent="Spawns" unique_id=463887442]
 position = Vector2(224, 1120)
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=482593229 groups=["player"] instance=ExtResource("10_7g1ju")]
+[node name="Player" type="CharacterBody2D" parent="." unique_id=852000618 groups=["player"] instance=ExtResource("10_7g1ju")]
 position = Vector2(992, 1184)
 collision_layer = 2
 collision_mask = 33
 script = ExtResource("11_pbbsv")
 
-[node name="Body" type="Sprite2D" parent="Player" unique_id=179977454]
+[node name="Body" type="Sprite2D" parent="Player" unique_id=960408443]
 scale = Vector2(0.9, 0.9)
 texture = ExtResource("12_3tpbd")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=257835667]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=490398917]
 shape = SubResource("CircleShape2D_xvis5")
 
-[node name="Muzzle" type="Marker2D" parent="Player" unique_id=1834207221]
+[node name="Muzzle" type="Marker2D" parent="Player" unique_id=763082967]
 position = Vector2(28, 0)
 
-[node name="WeaponController" type="Node2D" parent="Player" unique_id=771531010]
+[node name="WeaponController" type="Node2D" parent="Player" unique_id=2078311127]
 script = ExtResource("13_ru3a2")
 
-[node name="Camera2D" type="Camera2D" parent="Player" unique_id=1077230254]
+[node name="Camera2D" type="Camera2D" parent="Player" unique_id=348796157]
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
-[node name="BossMarker" type="Marker2D" parent="." unique_id=1628364896]
+[node name="BossMarker" type="Marker2D" parent="." unique_id=575519370]
 position = Vector2(544, 1184)
 
-[node name="ReachZone" type="Marker2D" parent="." unique_id=1661101331]
+[node name="ReachZone" type="Marker2D" parent="." unique_id=536854852]
 position = Vector2(544, 1184)
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1522601762]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=320473275]
 process_mode = 3
 layer = 10
 script = ExtResource("14_hu84r")
 
-[node name="Root" type="Control" parent="HUD" unique_id=971182114]
+[node name="Root" type="Control" parent="HUD" unique_id=883369013]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HPBar" type="ProgressBar" parent="HUD/Root" unique_id=1687943126]
+[node name="HPBar" type="ProgressBar" parent="HUD/Root" unique_id=1976122947]
 custom_minimum_size = Vector2(240, 18)
 layout_mode = 0
 offset_left = 16.0
@@ -548,7 +548,7 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_5qome")
 value = 100.0
 show_percentage = false
 
-[node name="HPLabel" type="Label" parent="HUD/Root" unique_id=1982867249]
+[node name="HPLabel" type="Label" parent="HUD/Root" unique_id=1921526048]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 40.0
@@ -556,14 +556,14 @@ offset_right = 16.0
 offset_bottom = 40.0
 text = "HP 100/100"
 
-[node name="AmmoLabel" type="Label" parent="HUD/Root" unique_id=1692706801]
+[node name="AmmoLabel" type="Label" parent="HUD/Root" unique_id=1763254660]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 64.0
 offset_right = 16.0
 offset_bottom = 64.0
 
-[node name="CoinsLabel" type="Label" parent="HUD/Root" unique_id=1926638258]
+[node name="CoinsLabel" type="Label" parent="HUD/Root" unique_id=176683506]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 88.0
@@ -571,21 +571,28 @@ offset_right = 16.0
 offset_bottom = 88.0
 text = "Moedas: 0"
 
-[node name="WaveLabel" type="Label" parent="HUD/Root" unique_id=575797504]
+[node name="WaveLabel" type="Label" parent="HUD/Root" unique_id=1317498034]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 112.0
 offset_right = 16.0
 offset_bottom = 112.0
 
-[node name="ObjectiveLabel" type="Label" parent="HUD/Root" unique_id=528724989]
+[node name="ObjectiveLabel" type="Label" parent="HUD/Root" unique_id=856312303]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 136.0
 offset_right = 16.0
 offset_bottom = 136.0
 
-[node name="BossLabel" type="Label" parent="HUD/Root" unique_id=1330594214]
+[node name="SkillLabel" type="Label" parent="HUD/Root" unique_id=1374705599]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 160.0
+offset_right = 16.0
+offset_bottom = 160.0
+
+[node name="BossLabel" type="Label" parent="HUD/Root" unique_id=709287377]
 layout_mode = 0
 anchor_left = 0.5
 anchor_right = 0.5
@@ -595,7 +602,7 @@ offset_right = 320.0
 offset_bottom = 42.0
 horizontal_alignment = 1
 
-[node name="DialoguePanel" type="Panel" parent="HUD/Root" unique_id=335820962]
+[node name="DialoguePanel" type="Panel" parent="HUD/Root" unique_id=76955059]
 layout_mode = 0
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -605,7 +612,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 mouse_filter = 2
 
-[node name="DialogueLabel" type="Label" parent="HUD/Root/DialoguePanel" unique_id=1895203561]
+[node name="DialogueLabel" type="Label" parent="HUD/Root/DialoguePanel" unique_id=2022109506]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -615,7 +622,7 @@ offset_right = -12.0
 offset_bottom = -10.0
 autowrap_mode = 3
 
-[node name="PausePanel" type="Panel" parent="HUD/Root" unique_id=1038470158]
+[node name="PausePanel" type="Panel" parent="HUD/Root" unique_id=1148186899]
 visible = false
 layout_mode = 0
 anchor_left = 0.5
@@ -627,7 +634,7 @@ offset_top = -55.0
 offset_right = 170.0
 offset_bottom = 55.0
 
-[node name="PauseLabel" type="Label" parent="HUD/Root/PausePanel" unique_id=1938359071]
+[node name="PauseLabel" type="Label" parent="HUD/Root/PausePanel" unique_id=1139685971]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -635,7 +642,7 @@ text = "PAUSADO — ESC continua"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ShopPanel" type="Panel" parent="HUD/Root" unique_id=1716398720]
+[node name="ShopPanel" type="Panel" parent="HUD/Root" unique_id=1589583368]
 visible = false
 layout_mode = 0
 anchor_left = 0.5
@@ -647,7 +654,7 @@ offset_top = -170.0
 offset_right = 230.0
 offset_bottom = 170.0
 
-[node name="VBox" type="VBoxContainer" parent="HUD/Root/ShopPanel" unique_id=1535787669]
+[node name="VBox" type="VBoxContainer" parent="HUD/Root/ShopPanel" unique_id=1141715874]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -656,30 +663,30 @@ offset_top = 16.0
 offset_right = -16.0
 offset_bottom = -16.0
 
-[node name="@Label@5" type="Label" parent="HUD/Root/ShopPanel/VBox" unique_id=1931371719]
+[node name="@Label@5" type="Label" parent="HUD/Root/ShopPanel/VBox" unique_id=654007431]
 layout_mode = 2
 text = "LOJA — fim da fase"
 
-[node name="ShopCoinsLabel" type="Label" parent="HUD/Root/ShopPanel/VBox" unique_id=734501325]
+[node name="ShopCoinsLabel" type="Label" parent="HUD/Root/ShopPanel/VBox" unique_id=2059342792]
 layout_mode = 2
 text = "Saldo: 0 moedas"
 
-[node name="BuyHeal" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=1150498270]
+[node name="BuyHeal" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=1616789444]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Medkit +30 HP — 50 moedas"
 
-[node name="BuyAmmo" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=1117293590]
+[node name="BuyAmmo" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=1738559894]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Completar pentes — 30 moedas"
 
-[node name="ShopLeave" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=524653201]
+[node name="ShopLeave" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=1561126186]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Sair — ENTER"
 
-[node name="EndLabel" type="Label" parent="HUD/Root" unique_id=206644020]
+[node name="EndLabel" type="Label" parent="HUD/Root" unique_id=1491724270]
 visible = false
 layout_mode = 0
 anchor_left = 0.5

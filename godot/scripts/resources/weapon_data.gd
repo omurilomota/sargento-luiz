@@ -15,4 +15,8 @@ extends Resource
 @export var price: int = 30
 @export var explosive: bool = false
 @export var explosion_radius: float = 0.0
+@export var pierce: bool = false ## atravessa ate 2 inimigos extras
+@export var melee: bool = false ## Destruidor: arco corpo a corpo, sem municao
+@export var melee_range: float = 0.0
+@export var melee_arc: float = 0.0 ## radianos cheios do arco
 @export var pose: String = "gun" ## stand | hold | gun | machine | silencer | reload

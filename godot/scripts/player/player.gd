@@ -6,6 +6,7 @@ extends CharacterBody2D
 
 signal died
 signal health_changed(value: float, maximum: float)
+signal skills_changed(text: String)
 
 const POSE_PATHS := {
 	"stand": "res://assets/sprites/player/manBlue_stand.png",
@@ -19,6 +20,16 @@ const SLICE_WEAPONS := [
 	"res://data/weapons/pistola.tres",
 	"res://data/weapons/shotgun.tres",
 	"res://data/weapons/metralhadora.tres",
+	"res://data/weapons/sniper.tres",
+	"res://data/weapons/laser.tres",
+	"res://data/weapons/rpg.tres",
+	"res://data/weapons/raios.tres",
+	"res://data/weapons/gel.tres",
+	"res://data/weapons/granada.tres",
+	"res://data/weapons/mina.tres",
+	"res://data/weapons/bfg.tres",
+	"res://data/weapons/mquebrada.tres",
+	"res://data/weapons/destruidor.tres",
 ]
 
 @export var speed: float = 230.0
@@ -33,6 +44,15 @@ var _dash_left: float = 0.0
 var _dash_cd_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _poses: Dictionary = {}
+
+# Skills: escudo com cargas (bloqueia 1 golpe por carga) e furia com gate
+# de historia (desbloqueia na Fabrica — PhaseLevel chama unlock_fury()).
+var shield_charges: int = 3
+var fury_unlocked: bool = false
+var _shield_active_left: float = 0.0
+var _shield_recharge_left: float = 0.0
+var _fury_active_left: float = 0.0
+var _fury_cd_left: float = 0.0
 
 @onready var body: Sprite2D = $Body
 @onready var muzzle: Marker2D = $Muzzle
@@ -49,6 +69,19 @@ func _ready() -> void:
 	controller.setup(armas)
 	body.texture = _poses.get("gun", body.texture)
 	health_changed.emit(health, max_health)
+	_emit_skills()
+
+
+func unlock_fury() -> void:
+	fury_unlocked = true
+	_emit_skills()
+
+
+func _emit_skills() -> void:
+	var furia := "—"
+	if fury_unlocked:
+		furia = ("%.0fs" % _fury_active_left) if _fury_active_left > 0.0 else ("%.0fs" % _fury_cd_left if _fury_cd_left > 0.0 else "pronta [F]")
+	skills_changed.emit("E Escudo x%d   F Furia: %s" % [shield_charges, furia])
 
 
 func _physics_process(delta: float) -> void:
@@ -73,8 +106,10 @@ func _physics_process(delta: float) -> void:
 	if _dash_left > 0.0:
 		velocity = _dash_dir * speed * 2.6
 	else:
-		velocity = move * speed
+		var fator := 1.25 if _fury_active_left > 0.0 else 1.0
+		velocity = move * speed * fator
 	move_and_slide()
+	_update_skills(delta)
 
 	if Input.is_action_pressed("shoot") and aim.length() > 1.0:
 		controller.try_shoot(aim.normalized(), muzzle.global_position)
@@ -91,6 +126,30 @@ func _physics_process(delta: float) -> void:
 
 	_update_pose()
 	_update_flash(delta)
+
+
+func _update_skills(delta: float) -> void:
+	_shield_active_left = maxf(0.0, _shield_active_left - delta)
+	if shield_charges < 3:
+		_shield_recharge_left -= delta
+		if _shield_recharge_left <= 0.0:
+			shield_charges += 1
+			_shield_recharge_left = 8.0
+	if Input.is_action_just_pressed("shield") and shield_charges > 0 and _shield_active_left <= 0.0:
+		shield_charges -= 1
+		_shield_active_left = 2.5
+		if _shield_recharge_left <= 0.0:
+			_shield_recharge_left = 8.0
+	_fury_cd_left = maxf(0.0, _fury_cd_left - delta)
+	if _fury_active_left > 0.0:
+		_fury_active_left -= delta
+		if _fury_active_left <= 0.0:
+			controller.damage_mult = 1.0
+	if Input.is_action_just_pressed("fury") and fury_unlocked and _fury_cd_left <= 0.0 and _fury_active_left <= 0.0:
+		_fury_active_left = 6.0
+		_fury_cd_left = 14.0
+		controller.damage_mult = 2.0
+	_emit_skills()
 
 
 func _update_pose() -> void:
@@ -113,6 +172,10 @@ func _update_flash(delta: float) -> void:
 ## e projetil (contrato do TS: invencibilidade de 0,5s apos o golpe).
 func take_damage(amount: float, from_faction: int = 0) -> void:
 	if dead or _invuln_left > 0.0 or from_faction != 2:
+		return
+	if _shield_active_left > 0.0:
+		_shield_active_left = 0.0
+		_emit_skills()
 		return
 	health = maxf(0.0, health - amount)
 	_invuln_left = 0.5

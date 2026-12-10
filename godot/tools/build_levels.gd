@@ -103,6 +103,7 @@ func _build_hud(root: Node2D) -> void:
 	_label(raiz, "CoinsLabel", "Moedas: 0", Vector2(16, 88))
 	_label(raiz, "WaveLabel", "", Vector2(16, 112))
 	_label(raiz, "ObjectiveLabel", "", Vector2(16, 136))
+	_label(raiz, "SkillLabel", "", Vector2(16, 160))
 	var boss := _label(raiz, "BossLabel", "", Vector2.ZERO)
 	boss.anchor_left = 0.5
 	boss.anchor_right = 0.5

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "Laser"
+damage = 2
+shoot_rate = 0.06
+bullet_speed = 1200
+bullet_count = 1
+spread = 0.000
+magazine_size = 40
+reload_time = 1.5
+price = 250
+pierce = true
+pose = "silencer"

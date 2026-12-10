@@ -11,6 +11,7 @@ const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projecti
 
 var weapons: Array[WeaponData] = []
 var current_index: int = 0
+var damage_mult: float = 1.0 ## furia do jogador (x2); inimigo nao usa este controlador
 var _ammo: Dictionary = {} ## chave: resource_path (ou nome) -> municao no pente
 var _cooldown: float = 0.0
 var _reload_left: float = 0.0
@@ -67,6 +68,18 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 	var w := current()
 	if w == null or _reloading or _cooldown > 0.0:
 		return false
+	if w.melee:
+		_cooldown = w.shoot_rate
+		var base_melee := direction.normalized()
+		for alvo in get_tree().get_nodes_in_group("enemies"):
+			var e := alvo as Node2D
+			if e == null:
+				continue
+			var para := e.global_position - from
+			if para.length() <= w.melee_range and absf(base_melee.angle_to(para.normalized())) <= w.melee_arc * 0.5:
+				if e.has_method("take_damage"):
+					e.call("take_damage", w.damage * damage_mult, 1)
+		return true
 	if ammo_of_current() <= 0:
 		start_reload()
 		return false
@@ -84,10 +97,11 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 		p.setup(
 			base.rotated(offset),
 			w.bullet_speed,
-			w.damage,
+			w.damage * damage_mult,
 			1,
 			w.explosive,
-			w.explosion_radius)
+			w.explosion_radius,
+			w.pierce)
 		var host := get_tree().current_scene
 		if host == null:
 			host = get_tree().root

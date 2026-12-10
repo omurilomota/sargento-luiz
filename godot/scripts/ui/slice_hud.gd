@@ -22,6 +22,7 @@ signal shop_left
 @onready var shop_panel: Panel = $Root/ShopPanel
 @onready var shop_coins_label: Label = $Root/ShopPanel/VBox/ShopCoinsLabel
 @onready var end_label: Label = $Root/EndLabel
+@onready var skills_label: Label = $Root/SkillLabel
 
 
 func _ready() -> void:
@@ -75,6 +76,10 @@ func set_dialogue(text: String) -> void:
 
 func show_shop(value: bool) -> void:
 	shop_panel.visible = value
+
+
+func set_skills(text: String) -> void:
+	skills_label.text = text
 
 
 func set_end(text: String) -> void:

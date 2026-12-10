@@ -63,3 +63,8 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot res://tests/parity_test.tscn
+
+      - name: Save test (persistencia, Sprint 4)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/save_test.tscn

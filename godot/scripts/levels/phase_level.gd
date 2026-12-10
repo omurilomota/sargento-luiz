@@ -51,7 +51,10 @@ func _ready() -> void:
 	camera.limit_bottom = 20 * 64
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
+	player.skills_changed.connect(hud.set_skills)
 	player.controller.ammo_changed.connect(hud.set_ammo)
+	if phase.map_key == "fabrica":
+		player.unlock_fury()
 	hud.heal_requested.connect(buy_heal)
 	hud.refill_requested.connect(buy_refill)
 	hud.shop_left.connect(_finish_phase)
@@ -343,6 +346,9 @@ func _update_collect(delta: float) -> void:
 func _win_phase() -> void:
 	_ending = true
 	state = "shop"
+	var save_node := get_node_or_null("/root/SaveSystem")
+	if save_node != null:
+		save_node.call("record_phase_cleared", phase.map_key)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	_enemies_alive = 0
