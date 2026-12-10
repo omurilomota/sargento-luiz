@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.3"
+  GODOT_VERSION: "4.7.2"
 
 jobs:
   import-e-smoke:
@@ -48,3 +48,8 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot --script res://tests/smoke_test.gd
+
+      - name: Core test (contratos do Sprint 1)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/core_test.tscn

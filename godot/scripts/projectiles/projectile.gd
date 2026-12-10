@@ -1,0 +1,97 @@
+class_name Projectile
+extends Area2D
+## Projétil com varredura segmentada: a cada passo fisico, um raycast do
+## segmento anterior→novo impede o tunneling em alta velocidade (o
+## contrato do swept do TS — Laser a 1200px/s nao atravessa parede).
+## Explosivo detona UMA vez (flag _dead), no impacto, no fim da vida ou
+## no contato — nunca duas vezes, nunca atravessa explodindo.
+
+const SPARK_SCENE: PackedScene = preload("res://scenes/effects/spark.tscn")
+const MAX_DISTANCE := 1300.0
+
+var direction: Vector2 = Vector2.RIGHT
+var speed: float = 600.0
+var damage: float = 12.0
+var faction: int = 1 ## 1 = do jogador, 2 = do inimigo
+var explosive: bool = false
+var explosion_radius: float = 0.0
+
+var _life_left: float = 2.0
+var _dead: bool = false
+
+
+func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int, p_explosive: bool = false, p_radius: float = 0.0) -> void:
+	direction = p_direction.normalized()
+	speed = p_speed
+	damage = p_damage
+	faction = p_faction
+	explosive = p_explosive
+	explosion_radius = p_radius
+	_life_left = clampf(MAX_DISTANCE / maxf(speed, 1.0), 0.3, 3.0)
+
+
+func _ready() -> void:
+	rotation = direction.angle()
+
+
+func _mask() -> int:
+	# World(1) + Props(32) sempre; alvo conforme a faccao.
+	return (1 << 0) | (1 << 5) | ((1 << 2) if faction == 1 else (1 << 1))
+
+
+func _physics_process(delta: float) -> void:
+	if _dead:
+		return
+	var from := global_position
+	var to := from + direction * speed * delta
+	var params := PhysicsRayQueryParameters2D.create(from, to, _mask(), [get_rid()])
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	var hit := get_world_2d().direct_space_state.intersect_ray(params)
+	if not hit.is_empty():
+		_resolve_hit(hit)
+		return
+	global_position = to
+	_life_left -= delta
+	if _life_left <= 0.0:
+		if explosive:
+			_explode_at(global_position)
+		else:
+			queue_free()
+
+
+func _resolve_hit(hit: Dictionary) -> void:
+	var pos: Vector2 = hit["position"]
+	if explosive:
+		_explode_at(pos)
+		return
+	var collider: Object = hit["collider"]
+	if collider != null and collider.has_method("take_damage"):
+		collider.call("take_damage", damage, faction)
+	_spawn_spark(pos, false)
+	queue_free()
+
+
+func _explode_at(pos: Vector2) -> void:
+	if _dead:
+		return
+	_dead = true
+	var group := "enemies" if faction == 1 else "player"
+	for alvo in get_tree().get_nodes_in_group(group):
+		var node := alvo as Node2D
+		if node != null and node.global_position.distance_to(pos) <= explosion_radius:
+			if node.has_method("take_damage"):
+				node.call("take_damage", damage, faction)
+	_spawn_spark(pos, true)
+	queue_free()
+
+
+func _spawn_spark(pos: Vector2, big: bool) -> void:
+	var spark: Node2D = SPARK_SCENE.instantiate()
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_tree().root
+	host.add_child(spark)
+	spark.global_position = pos
+	if big:
+		spark.scale = Vector2(3.0, 3.0)

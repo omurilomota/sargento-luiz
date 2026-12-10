@@ -1,0 +1,126 @@
+class_name WeaponController
+extends Node2D
+## Estado mutavel das armas: munição POR arma, recarga que viaja na troca
+## e cadencia — os contratos que o TS corrigiu depois de bugs reais
+## (weaponAmmo.test). WeaponData (Resource) e so o dado estatico.
+
+signal ammo_changed(current: int, magazine: int, weapon_name: String)
+signal reloading_changed(value: bool)
+
+const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
+
+var weapons: Array[WeaponData] = []
+var current_index: int = 0
+var _ammo: Dictionary = {} ## chave: resource_path (ou nome) -> municao no pente
+var _cooldown: float = 0.0
+var _reload_left: float = 0.0
+var _reloading: bool = false
+
+
+func setup(p_weapons: Array) -> void:
+	weapons.clear()
+	for w in p_weapons:
+		if w is WeaponData:
+			weapons.append(w)
+			_ammo[_key(w)] = w.magazine_size
+	current_index = 0
+	_cooldown = 0.0
+	_reloading = false
+	_emit_ammo()
+
+
+func _key(weapon: WeaponData) -> String:
+	return weapon.resource_path if weapon.resource_path != "" else weapon.weapon_name
+
+
+func current() -> WeaponData:
+	if weapons.is_empty():
+		return null
+	return weapons[clampi(current_index, 0, weapons.size() - 1)]
+
+
+func is_reloading() -> bool:
+	return _reloading
+
+
+func ammo_of_current() -> int:
+	var w := current()
+	return int(_ammo.get(_key(w), 0)) if w != null else 0
+
+
+func _process(delta: float) -> void:
+	_cooldown = maxf(0.0, _cooldown - delta)
+	if _reloading:
+		_reload_left -= delta
+		if _reload_left <= 0.0:
+			var w := current()
+			_ammo[_key(w)] = w.magazine_size
+			_reloading = false
+			reloading_changed.emit(false)
+			_emit_ammo()
+
+
+## Dispara na direcao dada a partir da posicao dada. Retorna false sem
+## efeito quando recarregando, em cooldown ou sem municao (recarrega
+## sozinha nesse ultimo caso, como o jogo TS).
+func try_shoot(direction: Vector2, from: Vector2) -> bool:
+	var w := current()
+	if w == null or _reloading or _cooldown > 0.0:
+		return false
+	if ammo_of_current() <= 0:
+		start_reload()
+		return false
+	_cooldown = w.shoot_rate
+	_ammo[_key(w)] = ammo_of_current() - 1
+	var base := direction.normalized()
+	for i in range(w.bullet_count):
+		var offset := 0.0
+		if w.spread > 0.0:
+			if w.bullet_count == 1:
+				offset = randf_range(-w.spread, w.spread)
+			else:
+				offset = lerpf(-w.spread, w.spread, float(i) / float(w.bullet_count - 1))
+		var p: Projectile = PROJECTILE_SCENE.instantiate()
+		p.setup(
+			base.rotated(offset),
+			w.bullet_speed,
+			w.damage,
+			1,
+			w.explosive,
+			w.explosion_radius)
+		var host := get_tree().current_scene
+		if host == null:
+			host = get_tree().root
+		host.add_child(p)
+		p.global_position = from + base.rotated(offset) * 18.0
+	_emit_ammo()
+	if ammo_of_current() == 0:
+		start_reload()
+	return true
+
+
+func start_reload() -> void:
+	var w := current()
+	if w == null or _reloading or ammo_of_current() >= w.magazine_size:
+		return
+	_reloading = true
+	_reload_left = w.reload_time
+	reloading_changed.emit(true)
+
+
+func switch_to(index: int) -> void:
+	if index < 0 or index >= weapons.size() or index == current_index:
+		return
+	current_index = index
+	_emit_ammo()
+
+
+func cycle() -> void:
+	if weapons.size() > 1:
+		switch_to((current_index + 1) % weapons.size())
+
+
+func _emit_ammo() -> void:
+	var w := current()
+	if w != null:
+		ammo_changed.emit(ammo_of_current(), w.magazine_size, w.weapon_name)
