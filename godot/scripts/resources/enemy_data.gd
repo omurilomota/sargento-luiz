@@ -1,0 +1,18 @@
+class_name EnemyData
+extends Resource
+## Dados de um tipo de inimigo (fonte: ENEMY_TYPES em src/config.ts).
+## Comportamento (perseguir/atirar) vem dos campos; tipos novos nao exigem
+## script novo enquanto couberem em melee ou atirador-com-distancia.
+
+@export var display_name: String = "grunt"
+@export var health: float = 20.0
+@export var speed: float = 80.0
+@export var damage: float = 10.0
+@export var radius: float = 16.0
+@export var can_shoot: bool = false
+@export var shoot_rate: float = 1.5
+@export var bullet_speed: float = 300.0
+@export var preferred_range_min: float = 0.0 ## atirador recua abaixo disto
+@export var preferred_range_max: float = 0.0 ## atirador avanca acima disto
+@export var sprite: Texture2D
+@export var tint: Color = Color(1, 1, 1)

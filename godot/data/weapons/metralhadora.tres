@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "Metralhadora"
+damage = 6.0
+shoot_rate = 0.14
+bullet_speed = 700.0
+bullet_count = 1
+spread = 0.05
+magazine_size = 25
+reload_time = 2.0
+price = 150
+pose = "machine"
