@@ -1,0 +1,12 @@
+# Gerado pelo editor/import — não versionar
+.godot/
+*.import.im~
+
+# Builds locais
+build/
+export/
+*.pck
+*.exe
+*.x86_64
+*.dmg
+*.zip
