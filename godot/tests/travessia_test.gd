@@ -112,7 +112,13 @@ func _run() -> void:
 		if dd != null and dd.display_name == "runner":
 			tem_runner = true
 	_check(tem_runner, "onda 3 apresenta o corredor (arquétipo novo)")
-	# Volta pra onda 1 via _start_wave(0) pro roteiro do crachá.
+	# Volta pra onda 1 via _start_wave(0) pro roteiro do crachá — com o
+	# campo limpo, senão o teto de vivos do gotejamento trava a fila.
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.call("take_damage", 99999.0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	nivel.call("_start_wave", 0)
 	var guarda := 0
 	while _agente_vivo() == null and guarda < 30:
