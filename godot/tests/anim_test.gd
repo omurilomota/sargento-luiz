@@ -72,6 +72,33 @@ func _ready() -> void:
 		_check(get_tree().get_nodes_in_group("goo").size() > goo_antes,
 			"hit no zumbi solta gosma")
 
+	# Barril: tiro leve só racha; explode ao zerar o HP (regra do TS).
+	var prop_cena: PackedScene = load("res://scenes/objects/prop.tscn")
+	var barril: Node2D = prop_cena.instantiate()
+	barril.set("kind", "barrel")
+	add_child(barril)
+	await get_tree().physics_frame
+	barril.call("take_damage", 3.0, 1)
+	await get_tree().physics_frame
+	_check(not bool(barril.get("_dead")), "barril aguenta tiro leve sem explodir")
+	barril.call("take_damage", 999.0, 1)
+	await get_tree().physics_frame
+	_check(not is_instance_valid(barril) or bool(barril.get("_dead")),
+		"barril explode ao zerar o HP")
+
+	# Cidade packada nao pode deixar Body duplicado no Player nem nos props.
+	var corpos_player := 0
+	for f in player.get_children():
+		if f.name == "Body":
+			corpos_player += 1
+	_check(corpos_player == 1, "Player da Cidade com um Body só")
+	var prop0: Node = nivel.get_node("Props").get_child(0)
+	var corpos_prop := 0
+	for f in prop0.get_children():
+		if f.name == "Body" and (f as Sprite2D).visible:
+			corpos_prop += 1
+	_check(corpos_prop == 1, "Prop da Cidade com um Body visível só")
+
 	# Deriva: socos repetidos nao podem deixar a escala/boca fora do lugar.
 	for i in range(12):
 		anim.call("punch")
