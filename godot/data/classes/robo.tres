@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+class_id = "robo"
+display_name = "ROBÔ"
+desc = "+20% recarga"
+color = Color(0.691, 0.439, 0.314, 1)
+sprite_base = "robot1"
+damage_mult = 1.0
+speed_mult = 1.0
+reload_mult = 0.8
+health_per_second = 0.0

@@ -11,6 +11,14 @@ extends Node2D
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/bosses/boss.tscn")
+const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const BOT_PATHS: Array[String] = [
+	"res://data/bots/bot_easy.tres",
+	"res://data/bots/bot_medium.tres",
+	"res://data/bots/bot_hard.tres",
+]
+const BOT_COINS := {"bot_easy": 8, "bot_medium": 15, "bot_hard": 25}
+const BOT_SCORE := {"bot_easy": 50, "bot_medium": 100, "bot_hard": 200} ## bots.ts
 
 @export var phase: PhaseData
 @export var breath_seconds: float = 2.5
@@ -32,6 +40,14 @@ var _nests_left: int = 0
 var _fuels_left: int = 0
 var _channel_target: Node2D = null
 var _channel_left: float = 0.0
+var _player2: Node2D = null ## LOCAL 2P: P2 das setas (spawn ao lado do P1)
+var _bot_timer: float = 0.0 ## COMPETITIVO: relogio do proximo bot (tempo, nao frame)
+var _bot_next_in: float = 2.0
+var _intro_lines: Array = [] ## falas de abertura (IntroLines, do story.ts)
+var _intro_idx: int = 0
+var _wave_total: int = 0 ## inimigos da onda atual (barra de progresso)
+var _hud_timer: float = 0.0 ## throttle do minimapa/barra do chefe (0,25s)
+var _minimap_walls: Array = [] ## celulas de parede do TileMapLayer
 
 @onready var walls: TileMapLayer = $Walls
 @onready var player: Player = $Player
@@ -41,8 +57,15 @@ var _channel_left: float = 0.0
 @onready var hud: SliceHud = $HUD
 
 
+func _sync_run_index() -> void:
+	var run := get_node_or_null("/root/RunState")
+	if run != null and phase != null:
+		run.set("phase_index", int(run.call("index_of_map_key", phase.map_key)))
+
+
 func _ready() -> void:
 	add_to_group("level")
+	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
 	camera.limit_left = 0
@@ -51,15 +74,49 @@ func _ready() -> void:
 	camera.limit_bottom = 20 * 64
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(hud.set_health)
+	player.skills_changed.connect(hud.set_skills)
 	player.controller.ammo_changed.connect(hud.set_ammo)
+	if phase.map_key == "fabrica":
+		player.unlock_fury()
 	hud.heal_requested.connect(buy_heal)
 	hud.refill_requested.connect(buy_refill)
 	hud.shop_left.connect(_finish_phase)
+	hud.upgrade_requested.connect(buy_upgrade)
 	hud.set_health(player.health, player.max_health)
 	hud.set_coins(coins)
+	# Sinais de ammo/skills emitiram no _ready do Player, antes desta
+	# conexao — hidrata o HUD ja na entrada (nao espera o 1o tiro).
+	var arma0 := player.controller.current()
+	if arma0 != null:
+		hud.set_ammo(player.controller.ammo_of_current(), arma0.magazine_size, arma0.weapon_name)
+	hud.set_skills("E Escudo x%d   F Furia: %s" % [player.shield_charges,
+		"pronta [F]" if player.fury_unlocked else "bloqueada"])
+	hud.set_phase_name(phase.phase_name)
+	var run0 := get_node_or_null("/root/RunState")
+	if run0 != null:
+		hud.set_score(int(run0.get("score")))
+	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
+	player.shield_changed.connect(hud.set_shield)
+	hud.set_shield(player.shield_charges, player.shield_max)
+	for cell in walls.get_used_cells():
+		if walls.get_cell_source_id(cell) == 1:
+			_minimap_walls.append(cell)
 	_setup_objective()
 	player.set_physics_process(false)
-	hud.set_dialogue("[RADIO] %s — %s. [ENTER]" % [phase.phase_name, _objective_text()])
+	_spawn_p2()
+	_intro_lines = IntroLines.LINES.get(phase.map_key, [])
+	if _intro_lines.is_empty():
+		_intro_lines = ["%s — %s" % [phase.phase_name, _objective_text()]]
+	_atualizar_hud(0.3)
+	_show_intro_line()
+
+
+## Fila de abertura: clique/ENTER avanca uma fala; movimento pula tudo.
+func _show_intro_line() -> void:
+	if _intro_idx >= _intro_lines.size():
+		skip_intro()
+		return
+	hud.set_dialogue("%s [ENTER ou clique]" % String(_intro_lines[_intro_idx]))
 
 
 func _setup_objective() -> void:
@@ -139,12 +196,20 @@ var _target_flow: FlowField
 func _process(delta: float) -> void:
 	if state == "intro":
 		if Input.is_action_just_pressed("advance"):
-			skip_intro()
+			if hud.is_typing():
+				hud.complete_typing()
+			else:
+				_intro_idx += 1
+				_show_intro_line()
 		return
-	if state == "done" or state == "gameover":
+	if state == "gameover":
 		if Input.is_action_just_pressed("advance"):
-			get_tree().reload_current_scene()
+			_voltar_ao_menu()
 		return
+	if state == "done":
+		return
+	_manter_bots(delta)
+	_atualizar_hud(delta)
 	var celula := _flow.cell_of(player.global_position)
 	if celula != _player_cell:
 		_player_cell = celula
@@ -164,17 +229,75 @@ func _process(delta: float) -> void:
 		_update_collect(delta)
 
 
+## Intro em _input (antes da GUI) — ver CidadeRuinas._input.
+func _input(event: InputEvent) -> void:
+	if state != "intro":
+		return
+	if event is InputEventMouseButton and event.is_pressed() \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		if hud.is_typing():
+			hud.complete_typing()
+		else:
+			_intro_idx += 1
+			_show_intro_line()
+	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+		match event.physical_keycode:
+			KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE:
+				skip_intro()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if state == "shop" and event.is_action_pressed("advance"):
 		_finish_phase()
 
 
+func _voltar_ao_menu() -> void:
+	var run := get_node_or_null("/root/RunState")
+	if run != null and get_tree().current_scene == self:
+		run.call("go_menu")
+	else:
+		get_tree().reload_current_scene()
+
+
+func _atualizar_hud(delta: float) -> void:
+	hud.set_reload_progress(player.controller.reload_progress())
+	if _wave_total > 0 and state == "combat":
+		hud.set_wave_progress(1.0 - float(_enemies_alive) / float(_wave_total))
+	_hud_timer += delta
+	if _hud_timer < 0.25:
+		return
+	_hud_timer = 0.0
+	var inimigos: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if inimigos.size() >= 60:
+			break
+		inimigos.append((e as Node2D).global_position)
+	var boss := get_tree().get_first_node_in_group("boss")
+	var boss_pos := Vector2(-1, -1)
+	if boss != null:
+		boss_pos = (boss as Node2D).global_position
+		var dados := boss.get("data") as EnemyData
+		var cl = boss.get("_charge_left")
+		var telegraph := cl is float and float(cl) > 0.0
+		if dados != null:
+			hud.set_boss_health(float(boss.get("health")), dados.health,
+				dados.display_name.to_upper(), telegraph)
+	else:
+		hud.set_boss_health(0.0, 1.0, "")
+	var extra := _player2.global_position if _player2 != null else Vector2(-1, -1)
+	hud.set_minimap(_minimap_walls, player.global_position, inimigos, boss_pos, extra)
+
+
 func skip_intro() -> void:
 	if state != "intro":
 		return
+	_audio("play_music", "combat")
+	hud.set_hint("")
 	hud.set_dialogue("")
 	state = "combat"
 	player.set_physics_process(true)
+	if _player2 != null:
+		_player2.set_physics_process(true)
 	_start_wave(0)
 
 
@@ -184,6 +307,8 @@ func _start_wave(index: int) -> void:
 		hud.set_wave("ONDA %d/%d" % [index + 1, phase.waves])
 	hud.set_objective(_objective_text())
 	var total := 3 + index * 2
+	_wave_total = total
+	hud.set_wave_progress(0.0)
 	for i in range(total):
 		var caminho: String = phase.enemy_pool[i % phase.enemy_pool.size()]
 		_spawn_enemy(load(caminho))
@@ -246,6 +371,7 @@ func _spawn_next_boss() -> void:
 		_win_phase()
 		return
 	var caminho: String = _boss_queue.pop_front()
+	_audio("play_music", "boss")
 	var boss: Node2D = BOSS_SCENE.instantiate()
 	boss.set("data", load(caminho))
 	boss.global_position = boss_marker.global_position
@@ -258,6 +384,13 @@ func _spawn_next_boss() -> void:
 	hud.set_objective("Derrube o chefe")
 
 
+func _somar_score(n: int) -> void:
+	var run := get_node_or_null("/root/RunState")
+	if run != null and n != 0:
+		run.set("score", int(run.get("score")) + n)
+		hud.set_score(int(run.get("score")))
+
+
 func _on_enemy_died(enemy: Node) -> void:
 	if _ending:
 		return
@@ -265,12 +398,16 @@ func _on_enemy_died(enemy: Node) -> void:
 	coins += 3
 	hud.set_coins(coins)
 	if enemy != null and enemy.is_in_group("boss"):
+		_audio("play_sfx", "bossDeath")
+		_somar_score(500)
 		_boss_alive = false
 		if not _boss_queue.is_empty():
 			_spawn_next_boss()
 		else:
 			_win_phase()
 		return
+	_audio("play_sfx", "abate")
+	_somar_score(10)
 	if state == "combat" and _enemies_alive <= 0:
 		if _objective_done or phase.objective == "clear":
 			_start_boss()
@@ -288,6 +425,7 @@ func _on_enemy_died(enemy: Node) -> void:
 func _next_wave() -> void:
 	var proxima := wave_index + 1
 	hud.set_wave("ONDA LIMPA — respire")
+	hud.toast("Onda %d limpa" % (wave_index + 1))
 	await get_tree().create_timer(breath_seconds).timeout
 	if state == "combat" and _enemies_alive <= 0:
 		_start_wave(proxima)
@@ -306,7 +444,7 @@ func _on_rocket_destroyed(_prop: Node) -> void:
 		return
 	state = "gameover"
 	_ending = true
-	hud.set_end("O FOGUETE CAIU — ENTER volta a fase.")
+	hud.set_end("O FOGUETE CAIU — ENTER volta ao menu.")
 
 
 func _update_collect(delta: float) -> void:
@@ -343,16 +481,117 @@ func _update_collect(delta: float) -> void:
 func _win_phase() -> void:
 	_ending = true
 	state = "shop"
+	var save_node := get_node_or_null("/root/SaveSystem")
+	if save_node != null:
+		save_node.call("record_phase_cleared", phase.map_key)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	_enemies_alive = 0
 	hud.set_boss("")
+	if _eh_hardcore():
+		state = "done"
+		hud.set_objective("Chefe abatido — sem loja no HARDCORE")
+		var run_hc := get_node_or_null("/root/RunState")
+		if run_hc != null and get_tree().current_scene == self:
+			run_hc.set("coins", coins)
+			run_hc.call("advance_after_phase")
+		return
 	hud.set_objective("Chefe abatido — a loja abre")
+	_audio("play_music", "shop")
 	hud.show_shop(true)
 
 
+func _audio(metodo: String, arg: String) -> void:
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call(metodo, arg)
+
+
+func _modo_run() -> String:
+	var run := get_node_or_null("/root/RunState")
+	return String(run.get("mode")) if run != null else "campaign"
+
+
+## COMPETITIVO (bots.ts): ate 3 bots no campo; bot morto paga moedas e
+## nao conta como inimigo de onda/objetivo.
+func _manter_bots(delta: float) -> void:
+	if _modo_run() != "competitive":
+		return
+	if state == "intro" or state == "shop" or state == "done" or state == "gameover":
+		return
+	_bot_timer += delta
+	if _bot_timer < _bot_next_in:
+		return
+	if get_tree().get_nodes_in_group("bots").size() >= 3:
+		return
+	_bot_timer = 0.0
+	_bot_next_in = randf_range(2.0, 4.0)
+	var bot: Node2D = ENEMY_SCENE.instantiate()
+	bot.set("data", load(BOT_PATHS[randi() % BOT_PATHS.size()]))
+	bot.global_position = _pick_spawn()
+	add_child(bot)
+	bot.add_to_group("bots")
+	bot.connect("died", _on_bot_died.bind(bot))
+
+
+func _on_bot_died(_enemy: Node, bot: Node) -> void:
+	var dados: EnemyData = bot.get("data")
+	coins += int(BOT_COINS.get(dados.display_name, 8)) if dados != null else 0
+	hud.set_coins(coins)
+	_somar_score(int(BOT_SCORE.get(dados.display_name, 50)) if dados != null else 0)
+	_audio("play_sfx", "bossDeath")
+
+
+## LOCAL 2P: P2 nasce a 70px do P1 (nascerP2 do TS), sem camera propria.
+func _spawn_p2() -> void:
+	if _modo_run() != "local":
+		return
+	_player2 = PLAYER_SCENE.instantiate()
+	_player2.set("is_p2", true)
+	add_child(_player2)
+	_player2.global_position = player.global_position + Vector2(-70, -35)
+	_player2.add_to_group("player2")
+	var cam := _player2.get_node_or_null("Camera2D") as Camera2D
+	if cam != null:
+		cam.enabled = false
+	_player2.died.connect(_on_p2_died)
+	_player2.set_physics_process(false)
+
+
+func _on_p2_died() -> void:
+	hud.set_objective("P2 caiu — P1 vence o duelo")
+	_audio("play_sfx", "abate")
+
+
+func _eh_hardcore() -> bool:
+	var run := get_node_or_null("/root/RunState")
+	return run != null and String(run.get("mode")) == "hardcore"
+
+
+const UPGRADE_PRICES := {"damage": 80, "speed": 60, "hp": 70, "shield": 90}
+
+
+## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
+func buy_upgrade(kind: String) -> void:
+	if state != "shop" or _eh_hardcore() or not UPGRADE_PRICES.has(kind):
+		return
+	var preco := int(UPGRADE_PRICES[kind])
+	if coins < preco:
+		_audio("play_sfx", "error")
+		return
+	coins -= preco
+	hud.set_coins(coins)
+	_audio("play_sfx", "buy")
+	var run := get_node_or_null("/root/RunState")
+	if run != null:
+		var chave := "up_" + kind
+		run.set(chave, int(run.get(chave)) + 1)
+	player.apply_run_upgrades()
+	hud.set_health(player.health, player.max_health)
+
+
 func buy_heal() -> void:
-	if state != "shop":
+	if state != "shop" or _eh_hardcore():
 		return
 	if coins >= 50 and player.health < player.max_health:
 		coins -= 50
@@ -361,7 +600,7 @@ func buy_heal() -> void:
 
 
 func buy_refill() -> void:
-	if state != "shop":
+	if state != "shop" or _eh_hardcore():
 		return
 	if coins >= 30:
 		coins -= 30
@@ -374,14 +613,22 @@ func _finish_phase() -> void:
 		return
 	state = "done"
 	hud.show_shop(false)
-	hud.set_end("%s FECHADA — ENTER reinicia a cena." % phase.phase_name.to_upper())
+	hud.set_end("%s FECHADA." % phase.phase_name.to_upper())
+	var run := get_node_or_null("/root/RunState")
+	if run != null and get_tree().current_scene == self:
+		run.set("coins", coins)
+		run.call("advance_after_phase")
 
 
 func _on_player_died() -> void:
 	if state == "gameover":
 		return
 	state = "gameover"
-	hud.set_end("LUIZ CAIU — ENTER volta a fase.")
+	_audio("play_sfx", "gameOver")
+	if _modo_run() == "local":
+		hud.set_end("P2 VENCE — ENTER volta ao menu.")
+	else:
+		hud.set_end("LUIZ CAIU — ENTER volta ao menu.")
 
 
 func active_enemy_count() -> int:

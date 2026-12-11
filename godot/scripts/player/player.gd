@@ -6,23 +6,32 @@ extends CharacterBody2D
 
 signal died
 signal health_changed(value: float, maximum: float)
+signal skills_changed(text: String)
+signal shield_changed(charges: int, maximum: int)
 
-const POSE_PATHS := {
-	"stand": "res://assets/sprites/player/manBlue_stand.png",
-	"hold": "res://assets/sprites/player/manBlue_hold.png",
-	"gun": "res://assets/sprites/player/manBlue_gun.png",
-	"machine": "res://assets/sprites/player/manBlue_machine.png",
-	"silencer": "res://assets/sprites/player/manBlue_silencer.png",
-	"reload": "res://assets/sprites/player/manBlue_reload.png",
-}
+const POSE_NAMES := ["stand", "hold", "gun", "machine", "silencer", "reload"]
+const BASE_SPEED := 230.0
 const SLICE_WEAPONS := [
 	"res://data/weapons/pistola.tres",
 	"res://data/weapons/shotgun.tres",
 	"res://data/weapons/metralhadora.tres",
+	"res://data/weapons/sniper.tres",
+	"res://data/weapons/laser.tres",
+	"res://data/weapons/rpg.tres",
+	"res://data/weapons/raios.tres",
+	"res://data/weapons/gel.tres",
+	"res://data/weapons/granada.tres",
+	"res://data/weapons/mina.tres",
+	"res://data/weapons/bfg.tres",
+	"res://data/weapons/mquebrada.tres",
+	"res://data/weapons/destruidor.tres",
 ]
 
 @export var speed: float = 230.0
 @export var max_health: float = 100.0
+## LOCAL 2P: instancia marcada como P2 usa setas + L (sem skills/troca de
+## arma), mira para onde anda — como o P2 do TS (angle inicial PI).
+@export var is_p2: bool = false
 
 var health: float = 100.0
 var dead: bool = false
@@ -33,22 +42,122 @@ var _dash_left: float = 0.0
 var _dash_cd_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _poses: Dictionary = {}
+var class_data: ClassData = null ## classe aplicada (menu) — ver apply_class()
+var _aim_dir: Vector2 = Vector2.LEFT ## mira persistida do P2 (ultima direcao)
+
+# Skills: escudo com cargas (bloqueia 1 golpe por carga) e furia com gate
+# de historia (desbloqueia na Fabrica — PhaseLevel chama unlock_fury()).
+var shield_charges: int = 3
+var shield_max: int = 3 ## 3 + upgrades de loja (RunState.up_shield)
+var fury_unlocked: bool = false
+var _shield_active_left: float = 0.0
+var _shield_recharge_left: float = 0.0
+var _fury_active_left: float = 0.0
+var _fury_cd_left: float = 0.0
 
 @onready var body: Sprite2D = $Body
+@onready var anim: BodyAnim = $BodyAnim
 @onready var muzzle: Marker2D = $Muzzle
 @onready var controller: WeaponController = $WeaponController
 
 
 func _ready() -> void:
 	health = max_health
-	for key in POSE_PATHS:
-		_poses[key] = load(POSE_PATHS[key])
+	apply_class_by_id(_classe_do_run())
+	apply_run_upgrades()
+	for key in POSE_NAMES:
+		if not _poses.has(key):
+			_poses[key] = load("res://assets/sprites/player/manBlue_%s.png" % key)
 	var armas: Array = []
 	for caminho in SLICE_WEAPONS:
 		armas.append(load(caminho))
 	controller.setup(armas)
 	body.texture = _poses.get("gun", body.texture)
 	health_changed.emit(health, max_health)
+	_emit_skills()
+
+
+func _sfx(slug: String) -> void:
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call("play_sfx", slug)
+
+
+func _eh_hardcore() -> bool:
+	var run := get_node_or_null("/root/RunState")
+	return run != null and String(run.get("mode")) == "hardcore"
+
+
+## Classe escolhida no menu (RunState), ou SOLDADO fora de uma run.
+func _classe_do_run() -> String:
+	var run := get_node_or_null("/root/RunState")
+	if run != null:
+		var id := String(run.get("class_id"))
+		if id != "":
+			return id
+	return "soldado"
+
+
+## Aplica a classe: multiplicadores, velocidade base e familia de sprites.
+func apply_class(data: ClassData) -> void:
+	if data == null:
+		return
+	class_data = data
+	speed = BASE_SPEED * data.speed_mult
+	controller.class_damage_mult = data.damage_mult
+	controller.reload_mult = data.reload_mult
+	_poses.clear()
+	for pose in POSE_NAMES:
+		var caminho := "res://assets/sprites/player/%s_%s.png" % [data.sprite_base, pose]
+		if ResourceLoader.exists(caminho):
+			_poses[pose] = load(caminho)
+	if body != null and _poses.has("gun"):
+		body.texture = _poses["gun"]
+
+
+var _hp_bonus: int = 0 ## vida maxima ja somada pelos upgrades de loja
+
+
+## Recompoe os multiplicadores: classe (data/classes) x upgrades da run
+## (RunState.up_*). Chamado na _ready e a cada compra na loja.
+func apply_run_upgrades() -> void:
+	var run := get_node_or_null("/root/RunState")
+	var up_dmg := int(run.get("up_damage")) if run != null else 0
+	var up_spd := int(run.get("up_speed")) if run != null else 0
+	var up_hp := int(run.get("up_hp")) if run != null else 0
+	if class_data != null:
+		controller.class_damage_mult = class_data.damage_mult * pow(1.10, float(up_dmg))
+		speed = BASE_SPEED * class_data.speed_mult * pow(1.05, float(up_spd))
+	var novo_bonus := 20 * up_hp
+	if novo_bonus > _hp_bonus:
+		max_health += float(novo_bonus - _hp_bonus)
+		health = minf(max_health, health + float(novo_bonus - _hp_bonus))
+		_hp_bonus = novo_bonus
+	var up_escudo := int(run.get("up_shield")) if run != null else 0
+	var novo_max_escudo := 3 + up_escudo
+	if novo_max_escudo > shield_max:
+		shield_charges += novo_max_escudo - shield_max
+		shield_max = novo_max_escudo
+		_emit_skills()
+
+
+func apply_class_by_id(class_id: String) -> void:
+	var caminho := "res://data/classes/%s.tres" % class_id
+	if ResourceLoader.exists(caminho):
+		apply_class(load(caminho))
+
+
+func unlock_fury() -> void:
+	fury_unlocked = true
+	_emit_skills()
+
+
+func _emit_skills() -> void:
+	var furia := "—"
+	if fury_unlocked:
+		furia = ("%.0fs" % _fury_active_left) if _fury_active_left > 0.0 else ("%.0fs" % _fury_cd_left if _fury_cd_left > 0.0 else "pronta [F]")
+	skills_changed.emit("E Escudo x%d   F Furia: %s" % [shield_charges, furia])
+	shield_changed.emit(shield_charges, shield_max)
 
 
 func _physics_process(delta: float) -> void:
@@ -59,38 +168,95 @@ func _physics_process(delta: float) -> void:
 	_dash_cd_left = maxf(0.0, _dash_cd_left - delta)
 	_dash_left = maxf(0.0, _dash_left - delta)
 
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var aim := get_global_mouse_position() - global_position
-	if aim.length() > 1.0:
-		body.rotation = aim.angle()
+	var move: Vector2
+	var aim_dir: Vector2
+	if is_p2:
+		move = Input.get_vector("p2_move_left", "p2_move_right", "p2_move_up", "p2_move_down")
+		if move != Vector2.ZERO:
+			_aim_dir = move.normalized()
+		aim_dir = _aim_dir
+	else:
+		move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var aim := get_global_mouse_position() - global_position
+		if aim.length() > 1.0:
+			_aim_dir = aim.normalized()
+		aim_dir = _aim_dir
+	# A boca da arma gira com a mira: sem isso o tiro nascia a leste mesmo
+	# mirando para oeste/norte (o marcador ficava fixo no angulo 0).
+	muzzle.rotation = aim_dir.angle()
 
-	if Input.is_action_just_pressed("dash") and _dash_cd_left <= 0.0 and move != Vector2.ZERO:
+	if not is_p2 and Input.is_action_just_pressed("dash") and _dash_cd_left <= 0.0 and move != Vector2.ZERO:
+		_sfx("dash")
 		_dash_dir = move.normalized()
 		_dash_left = 0.18
 		_dash_cd_left = 0.9
 		_invuln_left = maxf(_invuln_left, 0.25)
 
 	if _dash_left > 0.0:
+		anim.spawn_ghost()
 		velocity = _dash_dir * speed * 2.6
 	else:
-		velocity = move * speed
+		var fator := 1.25 if _fury_active_left > 0.0 else 1.0
+		velocity = move * speed * fator
 	move_and_slide()
+	anim.update_anim(delta, velocity, aim_dir.angle())
+	if not is_p2:
+		_update_skills(delta)
+	# MEDICO: HP/s em combate. A fisica fica desligada na intro das fases,
+	# ento o tick so roda em jogo — como o healthPerSecond do TS.
+	# HARDCORE corta a cura (sem loja, sem regen — getHardcore no TS).
+	if class_data != null and class_data.health_per_second > 0.0 and not _eh_hardcore() \
+			and health > 0.0 and health < max_health:
+		health = minf(max_health, health + class_data.health_per_second * delta)
+		health_changed.emit(health, max_health)
 
-	if Input.is_action_pressed("shoot") and aim.length() > 1.0:
-		controller.try_shoot(aim.normalized(), muzzle.global_position)
-	if Input.is_action_just_pressed("reload"):
-		controller.start_reload()
-	if Input.is_action_just_pressed("weapon_prev"):
-		# ciclo reverso simples: volta uma casa
-		var n := controller.weapons.size()
-		if n > 0:
-			controller.switch_to((controller.current_index - 1 + n) % n)
-	for i in range(1, 10):
-		if Input.is_action_just_pressed("weapon_%d" % i):
-			controller.switch_to(i - 1)
+	if is_p2:
+		if Input.is_action_pressed("p2_shoot"):
+			if controller.try_shoot(aim_dir, muzzle.global_position):
+				anim.recoil()
+	else:
+		if Input.is_action_pressed("shoot") and aim_dir != Vector2.ZERO:
+			if controller.try_shoot(aim_dir, muzzle.global_position):
+				anim.recoil()
+		if Input.is_action_just_pressed("reload"):
+			controller.start_reload()
+		if Input.is_action_just_pressed("weapon_prev"):
+			# ciclo reverso simples: volta uma casa
+			var n := controller.weapons.size()
+			if n > 0:
+				controller.switch_to((controller.current_index - 1 + n) % n)
+		for i in range(1, 10):
+			if Input.is_action_just_pressed("weapon_%d" % i):
+				controller.switch_to(i - 1)
 
 	_update_pose()
 	_update_flash(delta)
+
+
+func _update_skills(delta: float) -> void:
+	_shield_active_left = maxf(0.0, _shield_active_left - delta)
+	if shield_charges < shield_max:
+		_shield_recharge_left -= delta
+		if _shield_recharge_left <= 0.0:
+			shield_charges += 1
+			_shield_recharge_left = 8.0
+	if Input.is_action_just_pressed("shield") and shield_charges > 0 and _shield_active_left <= 0.0:
+		_sfx("shield")
+		shield_charges -= 1
+		_shield_active_left = 2.5
+		if _shield_recharge_left <= 0.0:
+			_shield_recharge_left = 8.0
+	_fury_cd_left = maxf(0.0, _fury_cd_left - delta)
+	if _fury_active_left > 0.0:
+		_fury_active_left -= delta
+		if _fury_active_left <= 0.0:
+			controller.damage_mult = 1.0
+	if Input.is_action_just_pressed("fury") and fury_unlocked and _fury_cd_left <= 0.0 and _fury_active_left <= 0.0:
+		_sfx("fury")
+		_fury_active_left = 6.0
+		_fury_cd_left = 14.0
+		controller.damage_mult = 2.0
+	_emit_skills()
 
 
 func _update_pose() -> void:
@@ -114,13 +280,20 @@ func _update_flash(delta: float) -> void:
 func take_damage(amount: float, from_faction: int = 0) -> void:
 	if dead or _invuln_left > 0.0 or from_faction != 2:
 		return
+	if _shield_active_left > 0.0:
+		_shield_active_left = 0.0
+		_emit_skills()
+		return
 	health = maxf(0.0, health - amount)
+	_sfx("playerHit")
+	anim.punch()
 	_invuln_left = 0.5
 	_flash_left = 0.09
 	body.modulate = Color(2.2, 0.7, 0.7)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		dead = true
+		anim.play_death()
 		died.emit()
 
 

@@ -15,18 +15,22 @@ var damage: float = 12.0
 var faction: int = 1 ## 1 = do jogador, 2 = do inimigo
 var explosive: bool = false
 var explosion_radius: float = 0.0
+var pierce: bool = false
 
 var _life_left: float = 2.0
 var _dead: bool = false
+var _hits_done: int = 0
+var _last_rid: RID = RID()
 
 
-func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int, p_explosive: bool = false, p_radius: float = 0.0) -> void:
+func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int, p_explosive: bool = false, p_radius: float = 0.0, p_pierce: bool = false) -> void:
 	direction = p_direction.normalized()
 	speed = p_speed
 	damage = p_damage
 	faction = p_faction
 	explosive = p_explosive
 	explosion_radius = p_radius
+	pierce = p_pierce
 	_life_left = clampf(MAX_DISTANCE / maxf(speed, 1.0), 0.3, 3.0)
 
 
@@ -44,7 +48,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var from := global_position
 	var to := from + direction * speed * delta
-	var params := PhysicsRayQueryParameters2D.create(from, to, _mask(), [get_rid()])
+	var exclui: Array[RID] = [get_rid()]
+	if _last_rid.is_valid():
+		exclui.append(_last_rid)
+	var params := PhysicsRayQueryParameters2D.create(from, to, _mask(), exclui)
 	params.collide_with_areas = false
 	params.collide_with_bodies = true
 	var hit := get_world_2d().direct_space_state.intersect_ray(params)
@@ -68,6 +75,13 @@ func _resolve_hit(hit: Dictionary) -> void:
 	var collider: Object = hit["collider"]
 	if collider != null and collider.has_method("take_damage"):
 		collider.call("take_damage", damage, faction)
+		# Pierce: atravessa ate 2 inimigos (nunca parede/prop).
+		if pierce and _hits_done < 2 and (collider as Node).is_in_group("enemies"):
+			_hits_done += 1
+			_last_rid = (collider as CollisionObject2D).get_rid()
+			_spawn_spark(pos, false)
+			global_position = pos + direction * 6.0
+			return
 	_spawn_spark(pos, false)
 	queue_free()
 

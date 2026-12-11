@@ -7,13 +7,15 @@ extends Node
 
 func _ready() -> void:
 	_add_key("move_left", KEY_A)
-	_add_key("move_left", KEY_LEFT)
 	_add_key("move_right", KEY_D)
-	_add_key("move_right", KEY_RIGHT)
 	_add_key("move_up", KEY_W)
-	_add_key("move_up", KEY_UP)
 	_add_key("move_down", KEY_S)
-	_add_key("move_down", KEY_DOWN)
+	# P2 (LOCAL 2P, como no TS): setas movem/miram, L atira.
+	_add_key("p2_move_left", KEY_LEFT)
+	_add_key("p2_move_right", KEY_RIGHT)
+	_add_key("p2_move_up", KEY_UP)
+	_add_key("p2_move_down", KEY_DOWN)
+	_add_key("p2_shoot", KEY_L)
 	_add_key("dash", KEY_SPACE)
 	_add_key("shield", KEY_E)
 	_add_key("fury", KEY_F)

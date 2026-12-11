@@ -69,6 +69,7 @@ func _label(parent: Node, nome: String, texto: String, pos: Vector2) -> Label:
 	var l := Label.new()
 	l.name = nome
 	l.position = pos
+	l.size = Vector2(600, 18)
 	l.text = texto
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
@@ -113,6 +114,7 @@ func _build_hud(root: Node2D, script_hud: GDScript) -> void:
 	_label(raiz, "CoinsLabel", "Moedas: 0", Vector2(16, 88))
 	_label(raiz, "WaveLabel", "", Vector2(16, 112))
 	_label(raiz, "ObjectiveLabel", "", Vector2(16, 136))
+	_label(raiz, "SkillLabel", "", Vector2(16, 160))
 
 	var boss := _label(raiz, "BossLabel", "", Vector2.ZERO)
 	boss.anchor_left = 0.5
@@ -126,6 +128,7 @@ func _build_hud(root: Node2D, script_hud: GDScript) -> void:
 	var dialogo := Panel.new()
 	dialogo.name = "DialoguePanel"
 	dialogo.anchor_top = 1.0
+	dialogo.anchor_right = 1.0
 	dialogo.anchor_bottom = 1.0
 	dialogo.offset_left = 16
 	dialogo.offset_right = -16

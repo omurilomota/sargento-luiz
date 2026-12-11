@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "Gel"
+damage = 8
+shoot_rate = 0.28
+bullet_speed = 550
+bullet_count = 2
+spread = 0.100
+magazine_size = 20
+reload_time = 1.5
+price = 180
+pose = "gun"

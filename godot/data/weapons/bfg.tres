@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_name = "BFG"
+damage = 38
+shoot_rate = 2
+bullet_speed = 500
+bullet_count = 5
+spread = 0.200
+magazine_size = 1
+reload_time = 3.5
+price = 999
+explosive = true
+explosion_radius = 120
+pierce = true
+pose = "silencer"

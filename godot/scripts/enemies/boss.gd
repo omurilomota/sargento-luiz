@@ -27,17 +27,20 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_player := player.global_position - global_position
 	var dist := to_player.length()
+	var yaw := body.rotation
 	if dist > 1.0:
-		body.rotation = to_player.angle()
+		yaw = to_player.angle()
 
 	if _charge_cooldown <= 0.0 and _charge_left <= 0.0 and dist > 170.0 \
 			and not ((data as BossData) != null and not (data as BossData).can_charge):
 		_charge_left = 0.7
 		_charge_cooldown = 5.0
-		telegraphed.emit("O VIGIA AVANÇA — SAIA DA LINHA")
+		anim.punch(1.12)
+		telegraphed.emit("%s AVANÇA — SAIA DA LINHA" % data.display_name.to_upper())
 
 	var fracao := health / maxf(data.health, 1.0)
-	var multiplicador := 3.1 if _charge_left > 0.0 else (1.3 if fracao < 0.4 else 1.0)
+	var limiar_furia := (data as BossData).enrage_below if (data as BossData) != null else 0.4
+	var multiplicador := 3.1 if _charge_left > 0.0 else (1.3 if fracao < limiar_furia else 1.0)
 	_charge_left = maxf(0.0, _charge_left - delta)
 
 	_shoot_left -= delta
@@ -49,6 +52,7 @@ func _physics_process(delta: float) -> void:
 	if (data as BossData) != null and (data as BossData).is_static:
 		velocity = Vector2.ZERO
 	move_and_slide()
+	anim.update_anim(delta, velocity, yaw)
 
 	if dist <= data.radius + 18.0 and _contact_left <= 0.0:
 		_contact_left = 0.9
@@ -59,6 +63,7 @@ func _physics_process(delta: float) -> void:
 ## Leque do chefão: 3 projéteis acima de 70% de HP, 5 abaixo — a rampa
 ## de faixas do pattern do TS, sem if de fase no nível.
 func _fire_at(target: Vector2) -> void:
+	anim.recoil(2.5)
 	var fracao := health / maxf(data.health, 1.0)
 	var quantidade := 3 if fracao > 0.7 else 5
 	var base := (target - global_position).normalized()

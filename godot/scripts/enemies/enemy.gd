@@ -19,6 +19,7 @@ var _contact_left: float = 0.0
 var _flash_left: float = 0.0
 
 @onready var body: Sprite2D = $Body
+@onready var anim: BodyAnim = $BodyAnim
 @onready var shape_node: CollisionShape2D = $CollisionShape2D
 
 
@@ -57,8 +58,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_player := player.global_position - global_position
 	var dist := to_player.length()
+	var yaw := body.rotation
 	if dist > 1.0:
-		body.rotation = to_player.angle()
+		yaw = to_player.angle()
 
 	var move_dir := _direction_to(player.global_position)
 	if data.can_shoot:
@@ -76,6 +78,7 @@ func _physics_process(delta: float) -> void:
 
 	velocity = move_dir * data.speed + _separation()
 	move_and_slide()
+	anim.update_anim(delta, velocity, yaw)
 
 	if dist <= data.radius + 18.0 and _contact_left <= 0.0:
 		_contact_left = 0.8
@@ -108,6 +111,7 @@ func _separation() -> Vector2:
 
 
 func _fire_at(target: Vector2) -> void:
+	anim.recoil(2.0)
 	var dir := (target - global_position).normalized().rotated(randf_range(-0.06, 0.06))
 	var p: Projectile = PROJECTILE_SCENE.instantiate()
 	p.setup(dir, data.bullet_speed, data.damage, 2)
@@ -125,7 +129,12 @@ func take_damage(amount: float, from_faction: int = 0) -> void:
 	health = maxf(0.0, health - amount)
 	_flash_left = 0.09
 	body.modulate = Color(2.2, 1.4, 1.2)
+	anim.punch()
 	if health <= 0.0:
 		dead = true
 		died.emit(self)
-		queue_free()
+		# Corpo cai antes de sumir (play_death) — o sinal ja saiu, ento o
+		# gate de fase/onda nao espera o visual.
+		shape_node.set_deferred("disabled", true)
+		anim.play_death()
+		get_tree().create_timer(0.35).timeout.connect(Callable(self, "queue_free"))

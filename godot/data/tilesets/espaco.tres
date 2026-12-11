@@ -1,6 +1,6 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/piso_pedra2_00.png" id="1_7im5r"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tiles/piso_madeira_00.png" id="1_7im5r"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tiles/parede_metal_00.png" id="2_r6crj"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bl8bs"]

@@ -9,11 +9,34 @@ signal reloading_changed(value: bool)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 
+## weapon_name (WeaponData) -> slug do arquivo em assets/audio/sfx/
+## (mesmos nomes de SFX_FILES em src/systems/audio.ts).
+const SFX_ARMA := {
+	"Pistola": "pistol", "Shotgun": "shotgun", "Metralhadora": "machinegun",
+	"Sniper": "sniper", "Laser": "laser", "RPG": "rpg", "Raios": "raios",
+	"Gel": "gel", "Granada": "granade", "Mina": "mina", "Destruidor": "destruidor",
+}
+const SFX_RECARGA := {
+	"Pistola": "reload_pistola", "Shotgun": "reload_escopeta",
+	"Metralhadora": "reload_metralhadora", "Sniper": "reload_precisao",
+	"Laser": "reload_energia", "RPG": "reload_lancador", "Mina": "reload_mina",
+}
+
+
+func _sfx(slug: String) -> void:
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call("play_sfx", slug)
+
 var weapons: Array[WeaponData] = []
 var current_index: int = 0
+var damage_mult: float = 1.0 ## furia do jogador (x2); inimigo nao usa este controlador
+var class_damage_mult: float = 1.0 ## classe (SOLDADO 1.15) — compoe com a furia, nao sobrescreve
+var reload_mult: float = 1.0 ## classe (ROBO 0.8 encurta a recarga)
 var _ammo: Dictionary = {} ## chave: resource_path (ou nome) -> municao no pente
 var _cooldown: float = 0.0
 var _reload_left: float = 0.0
+var _reload_total: float = 0.0
 var _reloading: bool = false
 
 
@@ -43,6 +66,13 @@ func is_reloading() -> bool:
 	return _reloading
 
 
+## 0..1 da recarga em curso; -1 quando nao esta recarregando (HUD).
+func reload_progress() -> float:
+	if not _reloading or _reload_total <= 0.0:
+		return -1.0
+	return clampf(1.0 - _reload_left / _reload_total, 0.0, 1.0)
+
+
 func ammo_of_current() -> int:
 	var w := current()
 	return int(_ammo.get(_key(w), 0)) if w != null else 0
@@ -67,6 +97,19 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 	var w := current()
 	if w == null or _reloading or _cooldown > 0.0:
 		return false
+	if w.melee:
+		_cooldown = w.shoot_rate
+		var base_melee := direction.normalized()
+		for alvo in get_tree().get_nodes_in_group("enemies"):
+			var e := alvo as Node2D
+			if e == null:
+				continue
+			var para := e.global_position - from
+			if para.length() <= w.melee_range and absf(base_melee.angle_to(para.normalized())) <= w.melee_arc * 0.5:
+				if e.has_method("take_damage"):
+					e.call("take_damage", w.damage * damage_mult * class_damage_mult, 1)
+		_sfx(String(SFX_ARMA.get(w.weapon_name, "destruidor")))
+		return true
 	if ammo_of_current() <= 0:
 		start_reload()
 		return false
@@ -84,15 +127,17 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 		p.setup(
 			base.rotated(offset),
 			w.bullet_speed,
-			w.damage,
+			w.damage * damage_mult * class_damage_mult,
 			1,
 			w.explosive,
-			w.explosion_radius)
+			w.explosion_radius,
+			w.pierce)
 		var host := get_tree().current_scene
 		if host == null:
 			host = get_tree().root
 		host.add_child(p)
-		p.global_position = from + base.rotated(offset) * 18.0
+		p.global_position = from + base.rotated(offset) * 6.0
+	_sfx(String(SFX_ARMA.get(w.weapon_name, "pistol")))
 	_emit_ammo()
 	if ammo_of_current() == 0:
 		start_reload()
@@ -104,7 +149,9 @@ func start_reload() -> void:
 	if w == null or _reloading or ammo_of_current() >= w.magazine_size:
 		return
 	_reloading = true
-	_reload_left = w.reload_time
+	_sfx(String(SFX_RECARGA.get(w.weapon_name, "reload_pistola")))
+	_reload_left = w.reload_time * reload_mult
+	_reload_total = _reload_left
 	reloading_changed.emit(true)
 
 
