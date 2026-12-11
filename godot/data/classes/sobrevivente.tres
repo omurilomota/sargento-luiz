@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+class_id = "sobrevivente"
+display_name = "SOBREVIVENTE"
+desc = "+15% velocidade"
+color = Color(0.376, 0.502, 0.565, 1)
+sprite_base = "survivor1"
+damage_mult = 1.0
+speed_mult = 1.15
+reload_mult = 1.0
+health_per_second = 0.0

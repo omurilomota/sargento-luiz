@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/robot.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "bot_medium"
+health = 120.0
+speed = 220.0
+damage = 10.0
+radius = 16.0
+can_shoot = true
+shoot_rate = 0.5
+bullet_speed = 480.0
+preferred_range_min = 180.0
+preferred_range_max = 400.0
+sprite = ExtResource("2")
+tint = Color(0.691, 0.439, 0.314, 1)
