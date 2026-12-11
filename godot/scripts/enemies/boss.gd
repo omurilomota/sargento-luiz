@@ -8,8 +8,11 @@ extends Enemy
 
 signal telegraphed(text: String)
 
+const SUMMON_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
+
 var _charge_left: float = 0.0
 var _charge_cooldown: float = 5.0
+var _summon_marks: Array[float] = [0.66, 0.33] ## fracoes de HP que invocam reforcos
 
 
 func _physics_process(delta: float) -> void:
@@ -39,6 +42,9 @@ func _physics_process(delta: float) -> void:
 		telegraphed.emit("%s AVANÇA — SAIA DA LINHA" % data.display_name.to_upper())
 
 	var fracao := health / maxf(data.health, 1.0)
+	while not _summon_marks.is_empty() and fracao < _summon_marks[0]:
+		_summon_marks.pop_front()
+		_invocar()
 	var limiar_furia := (data as BossData).enrage_below if (data as BossData) != null else 0.4
 	var multiplicador := 3.1 if _charge_left > 0.0 else (1.3 if fracao < limiar_furia else 1.0)
 	_charge_left = maxf(0.0, _charge_left - delta)
@@ -58,6 +64,22 @@ func _physics_process(delta: float) -> void:
 		_contact_left = 0.9
 		if player.has_method("take_damage"):
 			player.call("take_damage", data.damage, 2)
+
+
+## Invoca reforços do summon_path do dado ao cruzar 66%/33% do HP.
+## Eles não contam como inimigo de onda (o chefe e o gate da fase).
+func _invocar() -> void:
+	var bd := data as BossData
+	if bd == null or bd.summon_path == "":
+		return
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_tree().root
+	for i in range(bd.summon_count):
+		var m: Node2D = SUMMON_SCENE.instantiate()
+		m.set("data", load(bd.summon_path))
+		host.add_child(m)
+		m.global_position = global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0))
 
 
 ## Leque do chefão: 3 projéteis acima de 70% de HP, 5 abaixo — a rampa

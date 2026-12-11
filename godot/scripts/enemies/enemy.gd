@@ -116,8 +116,15 @@ func _separation() -> Vector2:
 	return empurrao
 
 
+func _sfx(slug: String) -> void:
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call("play_sfx", slug)
+
+
 func _fire_at(target: Vector2) -> void:
 	anim.recoil(2.0)
+	_sfx("spit" if data.goo_color.a > 0.0 else "enemyShoot")
 	var dir := (target - global_position).normalized().rotated(randf_range(-0.06, 0.06))
 	var p: Projectile = PROJECTILE_SCENE.instantiate()
 	var cuspe := data.goo_color.a > 0.0

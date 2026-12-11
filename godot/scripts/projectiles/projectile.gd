@@ -106,6 +106,9 @@ func _explode_at(pos: Vector2) -> void:
 	if _dead:
 		return
 	_dead = true
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call("play_sfx", "explosion")
 	var group := "enemies" if faction == 1 else "player"
 	for alvo in get_tree().get_nodes_in_group(group):
 		var node := alvo as Node2D

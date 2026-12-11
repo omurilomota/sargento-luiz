@@ -20,3 +20,4 @@ is_static = false
 can_charge = true
 sprite = ExtResource("2")
 visual_scale = 1.9
+summon_path = "res://data/enemies/slime.tres"
