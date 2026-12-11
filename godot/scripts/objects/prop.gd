@@ -19,14 +19,65 @@ var health: float = 20.0
 var _dead: bool = false
 var _flash_left: float = 0.0
 
-@onready var body: Sprite2D = $Body
-@onready var shape_node: CollisionShape2D = $CollisionShape2D
+@onready var body: Sprite2D = get_node_or_null("Body") as Sprite2D
+@onready var shape_node: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+
+const TEX_POR_KIND := {
+	"crate": "res://assets/sprites/tiles/tile_129.png",
+	"barrel": "res://assets/sprites/tiles/tile_505.png",
+	"car": "res://assets/sprites/props/carro_00.png",
+	"nest": "res://assets/sprites/tiles/tile_181.png",
+	"rocket": "res://assets/sprites/props/foguete.png",
+	"tree": "res://assets/sprites/props/arvore_00.png",
+	"fuel": "res://assets/sprites/props/combustivel_00.png",
+}
+
+
+## Cenas packadas fora do editor podem vir sem os filhos da instância
+## (o loader descarta os registros duplicados de unique_id). Recria
+## Body/CollisionShape2D que faltarem, com a arte do kind.
+func _garantir_filhos() -> void:
+	if get_node_or_null("Body") == null:
+		var s := Sprite2D.new()
+		s.name = "Body"
+		var caminho := str(TEX_POR_KIND.get(kind, "res://assets/sprites/tiles/tile_129.png"))
+		if ResourceLoader.exists(caminho):
+			s.texture = load(caminho)
+		s.scale = Vector2(0.45, 0.45) if kind == "car" else Vector2(0.14, 0.14) if kind == "rocket" else Vector2(0.8, 0.8)
+		if kind == "barrel":
+			s.modulate = Color(1.15, 0.82, 0.62)
+		add_child(s)
+	if get_node_or_null("CollisionShape2D") == null:
+		var c := CollisionShape2D.new()
+		c.name = "CollisionShape2D"
+		add_child(c)
 
 
 func _ready() -> void:
+	_garantir_filhos()
+	# Mesmo pack fora do editor das cenas: duplicado vira inerte
+	# (invisível/desabilitado) — remover apagava o nó mantido junto.
+	var vistos := {}
+	var objetos := {}
+	for f in get_children():
+		if objetos.has(f.get_instance_id()):
+			continue
+		objetos[f.get_instance_id()] = true
+		var chave := f.name + "|" + f.get_class()
+		if not vistos.has(chave):
+			vistos[chave] = true
+			continue
+		if f is Sprite2D:
+			(f as Sprite2D).visible = false
+		elif f is CollisionShape2D:
+			(f as CollisionShape2D).disabled = true
+		else:
+			f.process_mode = Node.PROCESS_MODE_DISABLED
+	body = get_node_or_null("Body") as Sprite2D
+	shape_node = get_node_or_null("CollisionShape2D") as CollisionShape2D
 	match kind:
 		"barrel":
-			max_health = 12.0
+			max_health = 20.0
 			prop_radius = 20.0
 		"car":
 			max_health = 99999.0
@@ -79,7 +130,9 @@ func take_damage(amount: float, from_faction: int = 0) -> void:
 	health -= amount
 	_flash_left = 0.09
 	body.modulate = Color(2.0, 1.6, 1.2)
-	if kind == "barrel" or health <= 0.0:
+	# Barril so detona ao zerar o HP (regra do damageProp do TS);
+	# o estrago leve so racha — nunca explode de raspao.
+	if health <= 0.0:
 		_break()
 
 

@@ -38,6 +38,21 @@ func _ready() -> void:
 	body.modulate = _tint_real
 	if data is BossData:
 		body.scale *= (data as BossData).visual_scale
+	anim.set_base_texture(body.texture)
+	if data.sprite != null:
+		for fam in ["soldier1", "survivor1", "robot1", "manBlue", "zombie1"]:
+			if data.sprite.resource_path.contains("/" + fam + "_"):
+				var frames: Array = []
+				var completo := true
+				for i in range(4):
+					var wp := "res://assets/sprites/player/%s_walk%d.png" % [fam, i]
+					if ResourceLoader.exists(wp):
+						frames.append(load(wp))
+					else:
+						completo = false
+				if completo:
+					anim.walk_frames = frames
+				break
 	var forma := CircleShape2D.new()
 	forma.radius = data.radius
 	shape_node.shape = forma

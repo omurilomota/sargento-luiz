@@ -9,6 +9,8 @@ extends Node2D
 var sprite: Sprite2D = null
 var step_phase: float = 0.0
 var moving: bool = false
+var walk_frames: Array = [] ## 4 texturas do ciclo de caminhada (opcional)
+var _base_tex: Texture2D = null ## pose atual do dono (restaura ao parar)
 
 var _base_pos: Vector2 = Vector2.ZERO
 var _base_scale: Vector2 = Vector2.ONE
@@ -36,7 +38,14 @@ func update_anim(delta: float, velocidade: Vector2, angulo_mira: float) -> void:
 		# captura depois do _ready do dono (escala por chefe aplicada la)
 		_base_scale = sprite.scale
 		_base_pos = sprite.position
+		_base_tex = sprite.texture
 		_escala_capturada = true
+	# ciclo de caminhada: troca a pose pelo frame do passo; parado volta a pose
+	if walk_frames.size() == 4:
+		if moving:
+			sprite.texture = walk_frames[int(step_phase * 0.6366) % 4]
+		elif _base_tex != null and sprite.texture != _base_tex:
+			sprite.texture = _base_tex
 	_tempo += delta
 	var rapidez := velocidade.length()
 	moving = rapidez > 24.0
@@ -61,6 +70,13 @@ func update_anim(delta: float, velocidade: Vector2, angulo_mira: float) -> void:
 		sprite.scale = _base_scale * respira
 	elif sprite.scale != _base_scale:
 		sprite.scale = _base_scale
+
+
+## O dono chama quando troca a pose (arma/classe) para o ciclo restaurar a certa.
+func set_base_texture(tex: Texture2D) -> void:
+	_base_tex = tex
+	if sprite != null and not moving:
+		sprite.texture = tex
 
 
 ## Recuo curto do tiro (some no proximo update_anim).

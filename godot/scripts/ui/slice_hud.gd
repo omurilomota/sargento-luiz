@@ -49,6 +49,7 @@ var _sheet_panel: Panel
 var _sheet_rows: VBoxContainer
 var _diary_label: Label
 var _records_label: Label
+var _pause_dim: ColorRect
 var _reload_bar: ProgressBar
 var _shield_label: Label
 var _hint_label: Label
@@ -621,7 +622,7 @@ func _estilo_painel(p: Panel) -> void:
 func _estilo_botao(b: Button, selecionado: bool = false) -> void:
 	b.add_theme_font_size_override("font_size", 13)
 	b.add_theme_color_override("font_color", COR_TEXTO)
-	for estado in ["normal", "hover", "pressed"]:
+	for estado in ["normal", "hover", "pressed", "focus"]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color(1, 1, 1, 0.04 if estado == "normal" else 0.09 if estado == "hover" else 0.12)
 		s.border_color = COR_TITULO if (selecionado or estado != "normal") else Color(1, 1, 1, 0.12)
@@ -642,17 +643,27 @@ func _estilizar_paineis() -> void:
 
 
 func _montar_pausa() -> void:
-	pause_panel.offset_top = -215
-	pause_panel.offset_bottom = 215
+	_pause_dim = ColorRect.new()
+	_pause_dim.color = Color(0, 0, 0, 0.45)
+	_pause_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Root.add_child(_pause_dim)
+	_colocar(_pause_dim, 0, 0, 1, 1, 0, 0, 0, 0)
+	$Root.move_child(_pause_dim, pause_panel.get_index())
+	_pause_dim.visible = false
+	pause_panel.offset_top = -210
+	pause_panel.offset_bottom = 210
 	pause_panel.offset_left = -180
 	pause_panel.offset_right = 180
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	caixa.add_theme_constant_override("separation", 8)
 	pause_panel.add_child(caixa)
-	var titulo := _rotulo("PAUSADO", 15, COR_TITULO, true)
+	var titulo := _rotulo("PAUSADO", 16, COR_TITULO, true)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caixa.add_child(titulo)
+	var subtitulo := _rotulo("ESC continua", 10, COR_DIM)
+	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(subtitulo)
 	_criar_botao_pausa(caixa, "resume", "Continuar", func() -> void: toggle_pause())
 	_criar_botao_pausa(caixa, "music", "Música", func() -> void: _alternar_flag_pausa("music_on", "set_music_enabled", "music"))
 	_criar_botao_pausa(caixa, "sfx", "Efeitos", func() -> void: _alternar_flag_pausa("sfx_on", "set_sfx_enabled", "sfx"))
@@ -669,6 +680,15 @@ func _montar_pausa() -> void:
 	caixa.add_child(_diary_label)
 	_records_label = _rotulo("", 10, COR_MOSTARDA, true)
 	caixa.add_child(_records_label)
+	for rotulo in [_diary_label, _records_label]:
+		var fundo := StyleBoxFlat.new()
+		fundo.bg_color = Color(1, 1, 1, 0.04)
+		fundo.set_corner_radius_all(3)
+		fundo.content_margin_left = 8
+		fundo.content_margin_right = 8
+		fundo.content_margin_top = 4
+		fundo.content_margin_bottom = 4
+		rotulo.add_theme_stylebox_override("normal", fundo)
 	_atualizar_botoes_pausa()
 	var rotulo_antigo := pause_panel.get_node_or_null("PauseLabel") as Label
 	if rotulo_antigo != null:
@@ -865,6 +885,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_panel.visible = get_tree().paused
+	if _pause_dim != null:
+		_pause_dim.visible = get_tree().paused
 	if get_tree().paused:
 		_atualizar_botoes_pausa()
 		if _pause_buttons.has("resume"):

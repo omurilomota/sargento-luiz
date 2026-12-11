@@ -15,4 +15,4 @@ tint = Color(0.8, 0.68, 0.4, 1)
 is_static = false
 can_charge = true
 sprite = ExtResource("2")
-visual_scale = 1.5
+visual_scale = 1.01
