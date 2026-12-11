@@ -99,7 +99,35 @@ func apply_skin(idx: int) -> void:
 		save.call("set_skin_idx", clampi(idx, 0, 2))
 
 
+## Cenas packadas fora do editor duplicam os filhos da instância
+## (dois Body, dois WeaponController...). O loader pode listar o mesmo
+## nó duas vezes — remover ali apaga o mantido junto. Então duplicado
+## vira inerte (invisível/desabilitado), nunca é removido da árvore.
+func _deduplicar_filhos() -> void:
+	var vistos := {}
+	var objetos := {}
+	for f in get_children():
+		if objetos.has(f.get_instance_id()):
+			continue
+		objetos[f.get_instance_id()] = true
+		var chave := f.name + "|" + f.get_class()
+		if not vistos.has(chave):
+			vistos[chave] = true
+			continue
+		if f is Sprite2D:
+			(f as Sprite2D).visible = false
+		elif f is CollisionShape2D:
+			(f as CollisionShape2D).disabled = true
+		elif f is Camera2D:
+			(f as Camera2D).enabled = false
+		else:
+			f.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func _ready() -> void:
+	_deduplicar_filhos()
+	body = get_node("Body") as Sprite2D
+	anim = get_node_or_null("BodyAnim") as BodyAnim
 	health = max_health
 	apply_class_by_id(_classe_do_run())
 	apply_run_upgrades()
@@ -159,6 +187,7 @@ func apply_class(data: ClassData) -> void:
 			_poses[pose] = load(caminho)
 	if body != null and _poses.has("gun"):
 		body.texture = _poses["gun"]
+	anim.walk_frames = _carregar_walk(data.sprite_base)
 
 
 var _hp_bonus: int = 0 ## vida maxima ja somada pelos upgrades de loja
@@ -192,6 +221,17 @@ func apply_run_upgrades() -> void:
 		shield_charges += novo_max_escudo - shield_max
 		shield_max = novo_max_escudo
 		_emit_skills()
+
+
+## Frames de caminhada da família (4 poses derivadas da pose gun).
+func _carregar_walk(base: String) -> Array:
+	var frames: Array = []
+	for i in range(4):
+		var caminho := "res://assets/sprites/player/%s_walk%d.png" % [base, i]
+		if not ResourceLoader.exists(caminho):
+			return []
+		frames.append(load(caminho))
+	return frames
 
 
 func apply_class_by_id(class_id: String) -> void:
@@ -268,7 +308,6 @@ func _physics_process(delta: float) -> void:
 		var fator := 1.25 if _fury_active_left > 0.0 else 1.0
 		velocity = move * speed * fator
 	move_and_slide()
-	anim.update_anim(delta, velocity, aim_dir.angle())
 	if not is_p2:
 		_update_skills(delta)
 	# MEDICO: HP/s em combate. A fisica fica desligada na intro das fases,
@@ -301,6 +340,7 @@ func _physics_process(delta: float) -> void:
 				controller.switch_to(i - 1)
 
 	_update_pose()
+	anim.update_anim(delta, velocity, aim_dir.angle())
 	_update_flash(delta)
 
 
@@ -337,6 +377,7 @@ func _update_pose() -> void:
 	var pose := "reload" if controller.is_reloading() else w.pose
 	if _poses.has(pose) and body.texture != _poses[pose]:
 		body.texture = _poses[pose]
+	anim.set_base_texture(body.texture)
 
 
 func _update_flash(delta: float) -> void:
