@@ -60,6 +60,8 @@ func _padrao() -> Dictionary:
 		"owned_weapons": [0],
 		"owned_skins": [0],
 		"pieces_owned": [],
+		"lembrancas_owned": [],
+		"lembrancas_equipped": [],
 		"story_flags": [],
 		"skin_idx": 0,
 	}
@@ -270,6 +272,39 @@ func pieces_owned() -> Array:
 
 func set_pieces_owned(lista: Array) -> void:
 	data["pieces_owned"] = lista
+	save_data()
+
+
+const LEMBRANCA_IDS: Array[String] = ["cracha_arthur", "radio_vale"]
+
+
+func _lembrancas_filtradas(chave: String) -> Array:
+	var lista: Array = data.get(chave, [])
+	var limpa: Array = []
+	if lista is Array:
+		for item in lista:
+			var id := str(item)
+			if LEMBRANCA_IDS.has(id) and not limpa.has(id):
+				limpa.append(id)
+	return limpa
+
+
+## Lembranças da Travessia: posse e equipamento (slots = 3, regra no nível).
+func lembrancas_owned() -> Array:
+	return _lembrancas_filtradas("lembrancas_owned")
+
+
+func set_lembrancas_owned(lista: Array) -> void:
+	data["lembrancas_owned"] = lista
+	save_data()
+
+
+func lembrancas_equipped() -> Array:
+	return _lembrancas_filtradas("lembrancas_equipped")
+
+
+func set_lembrancas_equipped(lista: Array) -> void:
+	data["lembrancas_equipped"] = lista
 	save_data()
 
 

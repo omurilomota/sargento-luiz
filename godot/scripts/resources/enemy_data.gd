@@ -15,6 +15,7 @@ extends Resource
 @export var preferred_range_min: float = 0.0 ## atirador recua abaixo disto
 @export var preferred_range_max: float = 0.0 ## atirador avanca acima disto
 @export var hunts_objective: bool = false ## archer do Castelo: ignora o jogador e caça o alvo do protect
+@export var registrado: bool = false ## agente de crachá (Travessia): para e não atira com o jogador disfarçado
 @export var sprite: Texture2D
 @export var tint: Color = Color(1, 1, 1)
 @export var goo_color: Color = Color(0, 0, 0, 0) ## gosma no hit/morte; alpha 0 = sem gosma
