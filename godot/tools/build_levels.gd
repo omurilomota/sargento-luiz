@@ -254,7 +254,7 @@ func _build_level(chave: String, bioma: Dictionary) -> Error:
 	var prop_scene: PackedScene = load("res://scenes/objects/prop.tscn")
 	var tex_por_kind := {
 		"crate": load("res://assets/sprites/tiles/tile_129.png"),
-		"barrel": load("res://assets/sprites/tiles/tile_505.png"),
+		"barrel": load("res://assets/sprites/props/barril_00.png"),
 		"nest": load("res://assets/sprites/tiles/tile_181.png"),
 		"rocket": load("res://assets/sprites/props/foguete.png"),
 		"tree": load("res://assets/sprites/props/arvore_00.png"),

@@ -24,7 +24,7 @@ var _flash_left: float = 0.0
 
 const TEX_POR_KIND := {
 	"crate": "res://assets/sprites/tiles/tile_129.png",
-	"barrel": "res://assets/sprites/tiles/tile_505.png",
+	"barrel": "res://assets/sprites/props/barril_00.png",
 	"car": "res://assets/sprites/props/carro_00.png",
 	"nest": "res://assets/sprites/tiles/tile_181.png",
 	"rocket": "res://assets/sprites/props/foguete.png",
@@ -44,8 +44,6 @@ func _garantir_filhos() -> void:
 		if ResourceLoader.exists(caminho):
 			s.texture = load(caminho)
 		s.scale = Vector2(0.45, 0.45) if kind == "car" else Vector2(0.14, 0.14) if kind == "rocket" else Vector2(0.8, 0.8)
-		if kind == "barrel":
-			s.modulate = Color(1.15, 0.82, 0.62)
 		add_child(s)
 	if get_node_or_null("CollisionShape2D") == null:
 		var c := CollisionShape2D.new()
@@ -85,8 +83,7 @@ func _ready() -> void:
 	if tex_kind != "" and ResourceLoader.exists(tex_kind):
 		body.texture = load(tex_kind)
 	body.scale = Vector2(0.45, 0.45) if kind == "car" else Vector2(0.14, 0.14) if kind == "rocket" else Vector2(0.8, 0.8)
-	if kind == "barrel":
-		body.modulate = Color(1.15, 0.82, 0.62)
+	body.modulate = Color.WHITE
 	match kind:
 		"barrel":
 			max_health = 20.0
