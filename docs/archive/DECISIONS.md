@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # Log de Decisões Autônomas
 
 Sessão conduzida em **modo autônomo** (usuário ausente), executando o plano

@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # IDEIAS E CONTINUAÇÕES — SARGENTO LUIZ
 
 > Atualizado: 2026-11-07 12:47 · HEAD `883740b`

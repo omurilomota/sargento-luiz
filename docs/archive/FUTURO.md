@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # FUTURO — ideias, dívidas e apostas para o SARGENTO LUIZ
 
 > Documento de discussão, não de compromisso. `TODO.md` é o que está em obra;

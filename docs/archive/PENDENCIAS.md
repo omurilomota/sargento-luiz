@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # PENDÊNCIAS — lista viva
 
 > Atualizado: 2026-11-17 19:05 · branch `feature/correcoes-p0` · código `a83066d` (+ docs)

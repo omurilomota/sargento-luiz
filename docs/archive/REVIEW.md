@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # Como eu reviso PRs
 
 Este arquivo diz o que eu olho antes de mergear. Serve para você saber de antemão
