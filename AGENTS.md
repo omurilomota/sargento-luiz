@@ -408,7 +408,8 @@ No relatório final ao usuário voltar, listar as decisões que ele pode querer 
 
 > Nenhum pedido do dono pode se perder entre sessões. A fonte única do que
 > falta é `docs/CHECKLIST-COMPLETO.md`; a prova mecânica é
-> `node tools/verificar_tudo.mjs`.
+> `node tools/verificar_tudo.mjs`. Gostos e desgostos permanentes do dono:
+> ver `docs/PREFERENCIAS-DONO.md`.
 
 0. **Todo pedido novo vira item na checklist ANTES de executar**, com
    evidência esperada (teste/arquivo). Pedido sem item não começa.

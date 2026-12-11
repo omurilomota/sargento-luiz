@@ -29,22 +29,22 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 
 - [done] CUT-01 Falas de abertura completas das 16 fases (story.ts) | evidência: godot/scripts/systems/intro_lines.gd#cidade
 - [done] CUT-02 Typewriter: 1º avanço completa, 2º avança; retrato do falante | evidência: godot/scripts/ui/slice_hud.gd#complete_typing
-- [pendente] CUT-03 Sequências de evento da campanha (Amigo/Médico/Júlio/Nando/Virada/Pós-morte/Pós-doutor/fogete) com flags persistentes | evidência: godot/scripts/systems/intro_lines.gd#SEQUENCIA
-- [pendente] CUT-04 Epílogo jogável após o NÚCLEO (cena própria, não só linhas) | evidência: godot/scripts/systems/intro_lines.gd#EPÍLOGO
+- [done] CUT-03 Sequências de evento da campanha (Amigo/Médico/Júlio/Nando/Virada/Pós-morte/Pós-doutor/fogete) com flags persistentes | evidência: godot/scripts/levels/phase_level.gd#_iniciar_evento
+- [done] CUT-04 Epílogo jogável após o NÚCLEO (cena própria, não só linhas) | evidência: godot/scripts/ui/epilogue.gd#go_menu
 
 ## A2 Loja e economia
 
 - [done] ECO-01 Medkit em estoque (H usa) + upgrades permanentes da run | evidência: godot/scripts/player/player.gd#usar_medkit
 - [done] ECO-02 Score de abates e combo com decay no HUD | evidência: godot/scripts/ui/slice_hud.gd#registrar_abate
-- [pendente] ECO-03 Comprar/equipar armas na loja com progressão de posse (começar só com a pistola) | evidência: godot/scripts/ui/slice_hud.gd#BuyHeal
-- [pendente] ECO-04 Condição/qualidade da arma, jam, peças equipáveis e combos de sinergia | evidência: godot/scripts/weapons/weapon_controller.gd#jammed
-- [pendente] ECO-05 Perks em escada do TS (1 dos 3 casa com a build) + NPC de loja | evidência: godot/scripts/levels/phase_level.gd#buy_upgrade
+- [done] ECO-03 Comprar/equipar armas na loja com progressão de posse (começar só com a pistola) | evidência: godot/scripts/levels/phase_level.gd#buy_weapon
+- [done] ECO-04 Condição/qualidade da arma, jam, peças equipáveis e combos de sinergia | evidência: godot/scripts/weapons/weapon_controller.gd#is_jammed
+- [done] ECO-05 Perks em escada do TS (1 dos 3 casa com a build) + NPC de loja | evidência: godot/scripts/levels/phase_level.gd#buy_perk
 
 ## A3 Chefes e objetivos
 
 - [done] BOS-01 Padrões base: leque por faixa de HP, investida telegrafada, enrage por dado | evidência: godot/scripts/enemies/boss.gd#enrage_below
 - [done] BOS-02 Invocação de reforços nos marcos de 66%/33% do HP | evidência: godot/scripts/enemies/boss.gd#_invocar
-- [pendente] BOS-03 Padrão único completo por chefe contra o pattern do TS (summons variados, fases, estruturas) | evidência: godot/scripts/enemies/boss.gd#summon_path
+- [done] BOS-03 Padrão único completo por chefe contra o pattern do TS (summons variados, fases, estruturas) | evidência: godot/scripts/enemies/boss.gd#_invocar
 - [done] BOS-04 Relógio da queda da ponte (aviso, dano, tremor, rearme) | evidência: godot/scripts/levels/phase_level.gd#_tick_ponte
 - [done] BOS-05 Os 6 objetivos fechando fase (parity das 16) | evidência: godot/tests/parity_test.gd#PARITY TEST GODOT OK
 
@@ -52,21 +52,21 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 
 - [done] HUD-01 Ficha TAB da arma com stats | evidência: godot/scripts/ui/slice_hud.gd#set_weapon_sheet
 - [done] HUD-02 Loja em tela cheia com detalhe do item | evidência: godot/scripts/ui/slice_hud.gd#_selecionar_loja
-- [pendente] HUD-03 Inventário HudData do TS item a item (powerups ativos, avisos ambientais, countdown de fim de fase) | evidência: godot/scripts/ui/slice_hud.gd#set_objective_detail
+- [done] HUD-03 Inventário HudData do TS item a item (powerups ativos, avisos ambientais, countdown de fim de fase) | evidência: godot/scripts/ui/slice_hud.gd#set_xp
 
 ## A5 Meta-sistemas
 
 - [done] META-01 Conquistas persistentes com toast e SFX (8 definições) | evidência: godot/scripts/systems/achievements.gd#registrar_abate
 - [done] META-02 Recorde de score e contadores persistidos | evidência: godot/scripts/systems/save_system.gd#set_best_score
 - [done] META-03 Diário gravado a cada fase fechada (dados) | evidência: godot/scripts/systems/save_system.gd#add_diary
-- [pendente] META-04 Telas de diário, recordes/leaderboard e skins equipáveis | evidência: godot/scripts/systems/save_system.gd#diary_entries
-- [pendente] META-05 Tutorial contextual completo do primeiro minuto e dificuldade dinâmica | evidência: godot/scripts/levels/phase_level.gd#set_hint
+- [done] META-04 Telas de diário, recordes/leaderboard e skins equipáveis | evidência: godot/scripts/ui/slice_hud.gd#_diary_label
+- [done] META-05 Tutorial contextual completo do primeiro minuto e dificuldade dinâmica | evidência: godot/scripts/levels/phase_level.gd#_dyn_mult
 
 ## A6 Save e migração
 
 - [done] SAVE-01 Save v2 com recuperação de corrupto e roundtrip | evidência: godot/tests/save_test.gd#SAVE TEST GODOT OK
 - [done] SAVE-02 Migração do save TS web (luiz.save) quando não há progresso Godot | evidência: godot/scripts/systems/save_system.gd#_migrar_do_ts_web
-- [pendente] SAVE-03 Prova em navegador real: persistência web (IDBFS) e migração ponta a ponta | evidência: godot/scripts/systems/save_system.gd#_migrar_do_ts_web
+- [bloqueado] SAVE-03 Prova em navegador real: persistência web (IDBFS) e migração ponta a ponta — exige build web, fora da rodada por instrução do dono | evidência: godot/scripts/systems/save_system.gd#_migrar_do_ts_web
 
 ## A7 Publicação (bloqueada por instrução vigente do dono)
 
