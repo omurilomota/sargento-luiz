@@ -14,6 +14,8 @@ const FLARE_TEX: Texture2D = preload("res://assets/sprites/particles/flare_01.pn
 
 var health: float = 20.0
 var dead: bool = false
+var dmg_scale: float = 1.0 ## dificuldade dinâmica do nível (dano)
+var speed_scale: float = 1.0 ## dificuldade dinâmica do nível (velocidade)
 
 var _shoot_left: float = 0.0
 var _contact_left: float = 0.0
@@ -82,14 +84,14 @@ func _physics_process(delta: float) -> void:
 			_shoot_left = data.shoot_rate
 			_fire_at(player.global_position)
 
-	velocity = move_dir * data.speed + _separation()
+	velocity = move_dir * data.speed * speed_scale + _separation()
 	move_and_slide()
 	anim.update_anim(delta, velocity, yaw)
 
 	if dist <= data.radius + 18.0 and _contact_left <= 0.0:
 		_contact_left = 0.8
 		if player.has_method("take_damage"):
-			player.call("take_damage", data.damage, 2)
+			player.call("take_damage", data.damage * dmg_scale, 2)
 
 
 func _direction_to(target: Vector2) -> Vector2:
@@ -128,7 +130,7 @@ func _fire_at(target: Vector2) -> void:
 	var dir := (target - global_position).normalized().rotated(randf_range(-0.06, 0.06))
 	var p: Projectile = PROJECTILE_SCENE.instantiate()
 	var cuspe := data.goo_color.a > 0.0
-	p.setup(dir, data.bullet_speed, data.damage, 2, false, 0.0, false, null,
+	p.setup(dir, data.bullet_speed, data.damage * dmg_scale, 2, false, 0.0, false, null,
 		data.goo_color if cuspe else Color.WHITE, 1.8 if cuspe else 1.0)
 	var host := get_tree().current_scene
 	if host == null:

@@ -60,6 +60,44 @@ var _fury_cd_left: float = 0.0
 @onready var anim: BodyAnim = $BodyAnim
 @onready var controller: WeaponController = $WeaponController
 
+const SKIN_TINTS: Array[Color] = [Color.WHITE, Color(1.15, 0.95, 0.8), Color(0.8, 0.9, 1.2)]
+var _skin_tint: Color = Color.WHITE
+
+
+## Índices possuídos no save (meta persistente, como o TS).
+func _armas_do_save() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("owned_weapons") if save != null else [0]
+	var armas: Array = []
+	for i in range(SLICE_WEAPONS.size()):
+		if possui.has(i):
+			armas.append(load(SLICE_WEAPONS[i]))
+	if armas.is_empty():
+		armas.append(load(SLICE_WEAPONS[0]))
+	return armas
+
+
+## Reconstrói o arsenal só com as possuídas; equipa a recém-comprada.
+func apply_owned_weapons(novo_idx: int = -1) -> void:
+	controller.setup(_armas_do_save())
+	if novo_idx >= 0:
+		var save := get_node_or_null("/root/SaveSystem")
+		var possui: Array = save.call("owned_weapons") if save != null else [0]
+		var pos := possui.find(novo_idx)
+		if pos >= 0:
+			controller.switch_to(pos)
+	body.texture = _poses.get(controller.current().pose, body.texture) \
+		if controller.current() != null else body.texture
+
+
+## Skin cosmética (tint persistida no save, trocada na pausa).
+func apply_skin(idx: int) -> void:
+	_skin_tint = SKIN_TINTS[clampi(idx, 0, 2)]
+	body.modulate = _skin_tint
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null:
+		save.call("set_skin_idx", clampi(idx, 0, 2))
+
 
 func _ready() -> void:
 	health = max_health
@@ -68,11 +106,12 @@ func _ready() -> void:
 	for key in POSE_NAMES:
 		if not _poses.has(key):
 			_poses[key] = load("res://assets/sprites/player/manBlue_%s.png" % key)
-	var armas: Array = []
-	for caminho in SLICE_WEAPONS:
-		armas.append(load(caminho))
-	controller.setup(armas)
+	controller.setup(_armas_do_save())
 	body.texture = _poses.get("gun", body.texture)
+	var save_skin := get_node_or_null("/root/SaveSystem")
+	if save_skin != null:
+		_skin_tint = SKIN_TINTS[clampi(int(save_skin.call("skin_idx")), 0, 2)]
+	body.modulate = _skin_tint
 	health_changed.emit(health, max_health)
 	_emit_skills()
 
@@ -92,14 +131,14 @@ func _sfx(slug: String) -> void:
 
 func _eh_hardcore() -> bool:
 	var run := get_node_or_null("/root/RunState")
-	return run != null and String(run.get("mode")) == "hardcore"
+	return run != null and str(run.get("mode")) == "hardcore"
 
 
 ## Classe escolhida no menu (RunState), ou SOLDADO fora de uma run.
 func _classe_do_run() -> String:
 	var run := get_node_or_null("/root/RunState")
 	if run != null:
-		var id := String(run.get("class_id"))
+		var id := str(run.get("class_id"))
 		if id != "":
 			return id
 	return "soldado"
@@ -132,9 +171,16 @@ func apply_run_upgrades() -> void:
 	var up_dmg := int(run.get("up_damage")) if run != null else 0
 	var up_spd := int(run.get("up_speed")) if run != null else 0
 	var up_hp := int(run.get("up_hp")) if run != null else 0
+	var pecas: Array = []
+	var save_p := get_node_or_null("/root/SaveSystem")
+	if save_p != null:
+		pecas = save_p.call("pieces_owned")
 	if class_data != null:
-		controller.class_damage_mult = class_data.damage_mult * pow(1.10, float(up_dmg))
+		var fator_peca := 1.08 if pecas.has("mira") else 1.0
+		controller.class_damage_mult = class_data.damage_mult * pow(1.10, float(up_dmg)) * fator_peca
+		controller.reload_mult = class_data.reload_mult * (0.85 if pecas.has("mola") else 1.0)
 		speed = BASE_SPEED * class_data.speed_mult * pow(1.05, float(up_spd))
+	controller.mag_bonus = 2 if pecas.has("cabo") else 0
 	var novo_bonus := 20 * up_hp
 	if novo_bonus > _hp_bonus:
 		max_health += float(novo_bonus - _hp_bonus)
@@ -297,7 +343,7 @@ func _update_flash(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
-			body.modulate = Color.WHITE
+			body.modulate = _skin_tint
 
 
 ## Dano de faccao 2 (inimigo/projetil dele). O i-frame vale para contato
