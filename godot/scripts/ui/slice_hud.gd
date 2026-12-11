@@ -12,7 +12,10 @@ extends CanvasLayer
 signal heal_requested
 signal refill_requested
 signal shop_left
-signal upgrade_requested(kind: String) ## "damage" | "speed" | "hp" | "shield"
+signal upgrade_requested(kind: String) ## "damage" | "speed" | "hp" | "shield" | "piece:<id>"
+signal weapon_requested(index: int)
+signal perk_requested()
+signal skin_requested(idx: int)
 
 const COR_TITULO := Color(0.784, 0.722, 0.565)
 const COR_TEXTO := Color(0.8, 0.8, 0.8)
@@ -37,11 +40,15 @@ var _center_plate: Panel
 var _weapon_nodes: Array = [] ## ficha da arma some com o dialogo por cima
 var _boss_telegraph: bool = false
 var _medkits_label: Label
+var _xp_label: Label
+var _power_label: Label
 var _combo_label: Label
 var _combo: int = 0
 var _combo_left: float = 0.0
 var _sheet_panel: Panel
 var _sheet_rows: VBoxContainer
+var _diary_label: Label
+var _records_label: Label
 var _reload_bar: ProgressBar
 var _shield_label: Label
 var _hint_label: Label
@@ -58,6 +65,9 @@ var _det_titulo: Label
 var _det_desc: Label
 var _det_preco: Label
 var _det_nivel: Label
+var _loja_lista: VBoxContainer
+var _weapon_rows: Array = []
+var _perk_row: Button = null
 
 const LOJA_ITENS: Array = [
 	{"nome": "BuyHeal", "titulo": "Medkit", "desc": "+30 HP na hora", "preco": "50", "icone": "res://assets/sprites/tiles/tile_129.png", "kind": "heal"},
@@ -66,6 +76,9 @@ const LOJA_ITENS: Array = [
 	{"nome": "BuySpeed", "titulo": "Velocidade +5%", "desc": "permanente nesta run", "preco": "60", "icone": "res://assets/sprites/player/survivor1_stand.png", "kind": "speed"},
 	{"nome": "BuyMaxHp", "titulo": "Vida máxima +20", "desc": "permanente nesta run · cura 20 na compra", "preco": "70", "icone": "res://assets/sprites/player/manBlue_stand.png", "kind": "hp"},
 	{"nome": "BuyShield", "titulo": "Escudo +1 carga", "desc": "permanente nesta run · +1 carga máxima de escudo", "preco": "90", "icone": "res://assets/sprites/player/robot1_stand.png", "kind": "shield"},
+	{"nome": "BuyPecaMira", "titulo": "Peça: Mira refinada", "desc": "dano das armas +8%", "preco": "100", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "piece:mira"},
+	{"nome": "BuyPecaMola", "titulo": "Peça: Mola rápida", "desc": "recarga 15% mais rápida", "preco": "80", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "piece:mola"},
+	{"nome": "BuyPecaCabo", "titulo": "Peça: Cabo estendido", "desc": "+2 de munição no pente de todas as armas", "preco": "90", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "piece:cabo"},
 ]
 var _dialogue_full: String = ""
 var _dialogue_shown: int = 0
@@ -204,7 +217,7 @@ func _placa(parent: Control, ax: float, ay: float, bx: float, by: float,
 
 
 func _criar_placa_esquerda() -> void:
-	_placa($Root, 0, 0, 0, 0, 6, 6, 346, 110)
+	_placa($Root, 0, 0, 0, 0, 6, 6, 346, 124)
 
 
 func _criar_ficha_arma() -> void:
@@ -270,6 +283,19 @@ func _montar_loja() -> void:
 	shop_coins_label.name = "ShopCoinsLabel"
 	shop_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(shop_coins_label)
+	var vendedor := HBoxContainer.new()
+	vendedor.alignment = BoxContainer.ALIGNMENT_CENTER
+	vendedor.add_theme_constant_override("separation", 8)
+	vbox.add_child(vendedor)
+	var retrato := TextureRect.new()
+	retrato.custom_minimum_size = Vector2(36, 36)
+	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	retrato.texture_filter = TextureRect.TEXTURE_FILTER_NEAREST
+	if ResourceLoader.exists("res://assets/sprites/player/manBrown_hold.png"):
+		retrato.texture = load("res://assets/sprites/player/manBrown_hold.png")
+	vendedor.add_child(retrato)
+	vendedor.add_child(_rotulo("Bóris, o ferragista — compro o que você achar.", 11, COR_DIM))
 
 	var corpo := HBoxContainer.new()
 	corpo.add_theme_constant_override("separation", 16)
@@ -283,6 +309,7 @@ func _montar_loja() -> void:
 	for i in range(LOJA_ITENS.size()):
 		var item: Dictionary = LOJA_ITENS[i]
 		_linha_loja(lista, i, item)
+	_loja_lista = lista
 
 	var detalhe := Panel.new()
 	detalhe.custom_minimum_size = Vector2(300, 0)
@@ -329,13 +356,13 @@ func _montar_loja() -> void:
 	_selecionar_loja(0)
 
 
-func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> void:
+func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 	var b := Button.new()
-	b.name = String(item["nome"])
+	b.name = str(item["nome"])
 	b.text = ""
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 60)
-	var icone := String(item["icone"])
+	var icone := str(item["icone"])
 	if ResourceLoader.exists(icone):
 		var img := TextureRect.new()
 		img.texture = load(icone)
@@ -345,20 +372,21 @@ func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> void:
 		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(img)
 		_colocar(img, 0, 0, 0, 0, 12, 12, 48, 48)
-	var rot_titulo := _rotulo(String(item["titulo"]), 15, COR_TEXTO, true)
+	var rot_titulo := _rotulo(str(item["titulo"]), 15, COR_TEXTO, true)
 	b.add_child(rot_titulo)
 	_colocar(rot_titulo, 0, 0, 0, 0, 60, 8, 360, 30)
-	var rot_desc := _rotulo(String(item["desc"]), 11, COR_DIM)
+	var rot_desc := _rotulo(str(item["desc"]), 11, COR_DIM)
 	b.add_child(rot_desc)
 	_colocar(rot_desc, 0, 0, 0, 0, 60, 32, 460, 52)
-	var rot_preco := _rotulo(String(item["preco"]) + " moedas", 14, COR_MOSTARDA, true)
+	var rot_preco := _rotulo(str(item["preco"]) + " moedas", 14, COR_MOSTARDA, true)
 	b.add_child(rot_preco)
 	rot_preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_colocar(rot_preco, 0, 0, 1, 0, -140, 18, -12, 42)
 	b.mouse_entered.connect(func() -> void: _selecionar_loja(indice))
 	b.pressed.connect(func() -> void: _selecionar_loja(indice))
 	lista.add_child(b)
-	_loja_rows.append(b)
+	_loja_rows.append({"button": b, "item": item})
+	return b
 
 
 ## Selecao da loja: destaca a linha e preenche o painel de detalhe.
@@ -367,31 +395,91 @@ func _selecionar_loja(indice: int) -> void:
 		return
 	_loja_idx = clampi(indice, 0, _loja_rows.size() - 1)
 	for i in range(_loja_rows.size()):
-		_estilo_botao(_loja_rows[i] as Button, i == _loja_idx)
-	var item: Dictionary = LOJA_ITENS[_loja_idx]
-	if ResourceLoader.exists(String(item["icone"])):
-		_det_icon.texture = load(String(item["icone"]))
-	_det_titulo.text = String(item["titulo"])
-	_det_desc.text = String(item["desc"])
-	_det_preco.text = String(item["preco"]) + " moedas"
-	var kind := String(item["kind"])
+		_estilo_botao((_loja_rows[i] as Dictionary)["button"] as Button, i == _loja_idx)
+	var item: Dictionary = (_loja_rows[_loja_idx] as Dictionary)["item"]
+	if ResourceLoader.exists(str(item["icone"])):
+		_det_icon.texture = load(str(item["icone"]))
+	_det_titulo.text = str(item["titulo"])
+	_det_desc.text = str(item["desc"])
+	_det_preco.text = str(item["preco"]) + " moedas"
+	var kind := str(item["kind"])
 	var run := get_node_or_null("/root/RunState")
-	if run != null and kind in ["damage", "speed", "hp", "shield"]:
+	var save := get_node_or_null("/root/SaveSystem")
+	if kind in ["damage", "speed", "hp", "shield"] and run != null:
 		_det_nivel.text = "Nível atual: %d" % int(run.get("up_" + kind))
+	elif kind.begins_with("piece:"):
+		var pecas: Array = save.call("pieces_owned") if save != null else []
+		_det_nivel.text = "instalada" if pecas.has(kind.substr(6)) else "não instalada"
 	else:
-		_det_nivel.text = "uso imediato"
+		_det_nivel.text = str(item.get("nivel", "uso imediato"))
+
+
+func refresh_detalhe() -> void:
+	_selecionar_loja(_loja_idx)
 
 
 ## ENTER compra o item selecionado; emitido pelos mesmos sinais dos botoes.
 func _comprar_selecionado() -> void:
-	var item: Dictionary = LOJA_ITENS[_loja_idx]
-	match String(item["kind"]):
+	var item: Dictionary = (_loja_rows[_loja_idx] as Dictionary)["item"]
+	match str(item["kind"]):
 		"heal":
 			heal_requested.emit()
 		"ammo":
 			refill_requested.emit()
+		"weapon":
+			weapon_requested.emit(int(item["weapon_idx"]))
+		"perk":
+			perk_requested.emit()
 		_:
-			upgrade_requested.emit(String(item["kind"]))
+			upgrade_requested.emit(str(item["kind"]))
+
+
+## Linhas de armas da loja (compradas ou "na mochila"), reconstruidas a cada chamada.
+func set_shop_weapons(itens: Array) -> void:
+	for linha in _weapon_rows:
+		var b := (linha as Dictionary)["button"] as Button
+		_loja_rows.erase(linha)
+		if is_instance_valid(b):
+			b.get_parent().remove_child(b)
+			b.queue_free()
+	_weapon_rows.clear()
+	for item in itens:
+		var d: Dictionary = item
+		var pose := str(WEAPON_POSE.get(str(d["nome"]), "gun"))
+		var linha_item := {
+			"nome": "BuyWeapon%d" % int(d["index"]),
+			"titulo": str(d["nome"]),
+			"desc": "dano %d · cadência %.2fs · pente %d" % [int(d["dano"]), float(d["cad"]), int(d["pente"])],
+			"preco": str(d["preco"]),
+			"icone": "res://assets/sprites/player/manBlue_%s.png" % pose,
+			"kind": "weapon",
+			"weapon_idx": int(d["index"]),
+			"nivel": "na mochila" if bool(d["owned"]) else "não comprada",
+		}
+		if bool(d["owned"]):
+			linha_item["preco"] = "—"
+		var b := _linha_loja(_loja_lista, _loja_rows.size(), linha_item)
+		var capturado := int(d["index"])
+		b.pressed.connect(func() -> void: weapon_requested.emit(capturado))
+		_weapon_rows.append(_loja_rows[_loja_rows.size() - 1])
+	_selecionar_loja(_loja_idx)
+
+
+## Linha do próximo perk da escada (vazia = escada completa).
+func set_shop_perk(item: Dictionary) -> void:
+	if _perk_row != null and is_instance_valid(_perk_row):
+		for i in range(_loja_rows.size() - 1, -1, -1):
+			if (_loja_rows[i] as Dictionary)["button"] == _perk_row:
+				_loja_rows.remove_at(i)
+		_perk_row.get_parent().remove_child(_perk_row)
+		_perk_row.queue_free()
+		_perk_row = null
+	if item.is_empty():
+		_selecionar_loja(_loja_idx)
+		return
+	_perk_row = _linha_loja(_loja_lista, _loja_rows.size(), item)
+	_perk_row.pressed.connect(func() -> void: perk_requested.emit())
+	_selecionar_loja(_loja_idx)
 
 
 func _montar_layout() -> void:
@@ -411,11 +499,14 @@ func _montar_layout() -> void:
 	_colocar(_medkits_label, 0, 0, 0, 0, 150, 64, 340, 82)
 	_colocar(skills_label, 0, 0, 0, 0, 12, 84, 420, 102)
 	_estilo(skills_label, 11, COR_DIM)
+	_xp_label = _rotulo("NV 1", 10, COR_DIM)
+	$Root.add_child(_xp_label)
+	_colocar(_xp_label, 0, 0, 0, 0, 12, 102, 340, 118)
 	_criar_placa_esquerda()
 	_criar_ficha_arma()
 
 	# centro: fase, barra+rotulo de onda, objetivo(+detalhe), chefe
-	_center_plate = _placa($Root, 0.5, 0, 0.5, 0, -272, 6, 272, 104)
+	_center_plate = _placa($Root, 0.5, 0, 0.5, 0, -272, 6, 272, 122)
 	_center_plate.visible = false
 	_phase_label = _rotulo("", 11, COR_DIM, true)
 	$Root.add_child(_phase_label)
@@ -440,6 +531,11 @@ func _montar_layout() -> void:
 	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_colocar(_combo_label, 0, 0, 1, 0, 0, 86, 0, 104)
 	_combo_label.visible = false
+	_power_label = _rotulo("", 11, COR_PERIGO, true)
+	$Root.add_child(_power_label)
+	_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_colocar(_power_label, 0, 0, 1, 0, 0, 104, 0, 120)
+	_power_label.visible = false
 	_criar_ficha_tab()
 	_boss_name = _rotulo("", 12, COR_PERIGO, true)
 	$Root.add_child(_boss_name)
@@ -546,8 +642,8 @@ func _estilizar_paineis() -> void:
 
 
 func _montar_pausa() -> void:
-	pause_panel.offset_top = -175
-	pause_panel.offset_bottom = 175
+	pause_panel.offset_top = -215
+	pause_panel.offset_bottom = 215
 	pause_panel.offset_left = -180
 	pause_panel.offset_right = 180
 	var caixa := VBoxContainer.new()
@@ -567,6 +663,12 @@ func _montar_pausa() -> void:
 		var run := get_node_or_null("/root/RunState")
 		if run != null:
 			run.call("go_menu"))
+	_criar_botao_pausa(caixa, "skin", "Skin: Padrão", func() -> void: _ciclar_skin())
+	_diary_label = _rotulo("", 10, COR_DIM)
+	_diary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caixa.add_child(_diary_label)
+	_records_label = _rotulo("", 10, COR_MOSTARDA, true)
+	caixa.add_child(_records_label)
 	_atualizar_botoes_pausa()
 	var rotulo_antigo := pause_panel.get_node_or_null("PauseLabel") as Label
 	if rotulo_antigo != null:
@@ -629,6 +731,18 @@ func _alternar_flag_pausa(chave_save: String, metodo_audio: String, chave_botao:
 	_atualizar_botoes_pausa()
 
 
+const SKIN_NOMES: Array[String] = ["Padrão", "Deserto", "Noturna"]
+
+
+func _ciclar_skin() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var novo := (int(save.call("skin_idx")) + 1) % 3
+	skin_requested.emit(novo)
+	_atualizar_botoes_pausa()
+
+
 func _atualizar_botoes_pausa() -> void:
 	var save := get_node_or_null("/root/SaveSystem")
 	if save == null:
@@ -639,6 +753,20 @@ func _atualizar_botoes_pausa() -> void:
 	if _pause_buttons.has("sfx"):
 		(_pause_buttons["sfx"] as Button).text = "Efeitos: %s" % (
 			"LIGADOS" if bool(save.call("sfx_on")) else "DESLIGADOS")
+	if _pause_buttons.has("skin"):
+		(_pause_buttons["skin"] as Button).text = "Skin: %s" % SKIN_NOMES[int(save.call("skin_idx"))]
+	if _diary_label != null:
+		var entradas: Array = save.call("diary_entries")
+		if entradas.is_empty():
+			_diary_label.text = "Diário vazio — feche fases para registrar."
+		else:
+			var ultimas: Array = []
+			for i in range(maxi(0, entradas.size() - 2), entradas.size()):
+				ultimas.append(str((entradas[i] as Dictionary)["texto"]))
+			_diary_label.text = "Diário: " + " · ".join(ultimas)
+	if _records_label != null:
+		_records_label.text = "Recorde: %d pts · Conquistas: %d/8" % [
+			int(save.call("best_score")), (save.call("achievements") as Array).size()]
 
 
 ## Ficha TAB da arma: painel central com os stats das armas da run.
@@ -673,9 +801,27 @@ func set_weapon_sheet(itens: Array) -> void:
 	for item in itens:
 		var d: Dictionary = item
 		var l := _rotulo("%s — dano %d · cad %.2fs · pente %d · recarga %.1fs · DPS %d%s" % [
-			String(d["nome"]), int(d["dano"]), float(d["cad"]), int(d["pente"]),
-			float(d["recarga"]), int(d["dps"]), String(d.get("extra", ""))], 12, COR_TEXTO)
+			str(d["nome"]), int(d["dano"]), float(d["cad"]), int(d["pente"]),
+			float(d["recarga"]), int(d["dps"]), str(d.get("extra", ""))], 12, COR_TEXTO)
 		_sheet_rows.add_child(l)
+
+
+func set_jammed(value: bool) -> void:
+	ammo_label.add_theme_color_override("font_color",
+		COR_PERIGO if value else Color(0.91, 0.86, 0.75))
+	if value and not ammo_label.text.contains("ENGASGADA"):
+		ammo_label.text += " · ENGASGADA [R]"
+
+
+## Nível derivado do score (500 pts por nível, como o XP do TS).
+func set_xp(score: int) -> void:
+	_xp_label.text = "NV %d · %d pts" % [score / 500 + 1, score]
+
+
+## Power-up ativo agora (fúria) ou "" para esconder.
+func set_powerup(texto: String) -> void:
+	_power_label.text = texto
+	_power_label.visible = texto != ""
 
 
 func set_medkits(n: int) -> void:
@@ -771,7 +917,7 @@ func set_shield(charges: int, maximum: int) -> void:
 func set_ammo(current: int, magazine: int, weapon_name: String) -> void:
 	ammo_label.text = "%s — %d/%d" % [weapon_name, current, magazine]
 	if _weapon_icon != null:
-		var pose := String(WEAPON_POSE.get(weapon_name, "gun"))
+		var pose := str(WEAPON_POSE.get(weapon_name, "gun"))
 		var caminho := "res://assets/sprites/player/manBlue_%s.png" % pose
 		if ResourceLoader.exists(caminho):
 			_weapon_icon.texture = load(caminho)
@@ -890,7 +1036,7 @@ func set_dialogue(text: String) -> void:
 	dialogue_label.text = ""
 	_speaker_chip.text = falante
 	_speaker_chip.visible = falante != ""
-	var caminho := String(PORTRAITS.get(falante, ""))
+	var caminho := str(PORTRAITS.get(falante, ""))
 	_portrait.visible = caminho != "" and ResourceLoader.exists(caminho)
 	if _portrait.visible:
 		_portrait.texture = load(caminho)
