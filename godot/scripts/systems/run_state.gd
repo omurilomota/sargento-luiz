@@ -42,6 +42,41 @@ var medkits: int = 0 ## estoque de medkits da run (tecla H)
 var perk_level: int = 0 ## degrau atual da escada de perks da loja
 var combo_shown: Array = [] ## sinergias ja anunciadas nesta run
 
+## Travessia: a travessia sempre começa na Cidade (onde o quartel caiu);
+## o resto da ordem é remixado por seed a cada run. Mapas continuam
+## autorais — o que remixa é ordem, ondas e o que se carrega (lembranças).
+var travessia_seed: int = 0
+var travessia_order: Array = []
+var travessia_pos: int = 0
+
+
+func eh_travessia() -> bool:
+	return mode == "travessia"
+
+
+func preparar_travessia() -> void:
+	if travessia_seed == 0:
+		travessia_seed = randi()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = travessia_seed
+	var resto: Array = []
+	for i in range(1, PHASES.size()):
+		resto.append(i)
+	for i in range(resto.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var troca: Variant = resto[i]
+		resto[i] = resto[j]
+		resto[j] = troca
+	travessia_order = [0]
+	travessia_order.append_array(resto)
+	travessia_pos = 0
+
+
+func travessia_primeira_fase() -> int:
+	if travessia_order.is_empty():
+		preparar_travessia()
+	return int(travessia_order[0]) if not travessia_order.is_empty() else 0
+
 
 func reset_upgrades() -> void:
 	up_damage = 0
@@ -76,12 +111,27 @@ func name_at(index: int) -> String:
 func start_at(index: int, p_coins: int = 0) -> Error:
 	phase_index = clampi(index, 0, PHASES.size() - 1)
 	coins = p_coins
+	if eh_travessia():
+		if travessia_order.is_empty():
+			preparar_travessia()
+		var pos := travessia_order.find(phase_index)
+		if pos >= 0:
+			travessia_pos = pos
 	_sync_save()
 	return get_tree().change_scene_to_file(scene_at(phase_index))
 
 
 ## Avanca apos a loja: proxima fase, ou o epilogo quando a campanha fecha.
+## Na Travessia quem manda é a ordem remixada da run.
 func advance_after_phase() -> Error:
+	if eh_travessia():
+		if travessia_order.is_empty():
+			preparar_travessia()
+		travessia_pos += 1
+		if travessia_pos >= travessia_order.size():
+			phase_index = PHASES.size() - 1
+			return go_epilogue()
+		return start_at(int(travessia_order[travessia_pos]), coins)
 	if phase_index + 1 >= PHASES.size():
 		phase_index = PHASES.size() - 1
 		return go_epilogue()
