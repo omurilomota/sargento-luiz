@@ -1,6 +1,10 @@
 ; Engine configuration file.
-; Godot 4.7.2.stable — pinado na versao instalada da maquina do dono
-; (Downloads\Godot_v4.7.2-stable_win64.exe) e no CI (DECISIONS-GODOT G5).
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -15,6 +19,8 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 InputSetup="*res://scripts/systems/input_setup.gd"
 SaveSystem="*res://scripts/systems/save_system.gd"
+RunState="*res://scripts/systems/run_state.gd"
+AudioDirector="*res://scripts/systems/audio_director.gd"
 
 [display]
 
