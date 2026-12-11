@@ -5,7 +5,19 @@ Reconstrução do jogo (hoje TypeScript + Vite + Canvas 2D em `../src`) em
 TypeScript continua sendo a referência comparável até a vertical slice ser
 aprovada; nada em `../src` é alterado pela migração.
 
-## Estado — Sprint 9 (2026-12-11): áudio por buses, loja tela cheia, balas/gosma e chefes
+## Estado — Sprint 10 (2026-12-11): revisão completa independente
+
+Auditoria do projeto inteiro sem confiar nos relatos anteriores:
+suíte reexecutada do zero (zero `SCRIPT ERROR`/`Node not found`),
+diagnóstico de árvore em todas as cenas, capturas conferidas e
+sonda de performance na Fábrica (FPS médio, draws, nós estáveis).
+Correções: barril só detona ao zerar o HP (regra do TS — era o
+"móvel que explode" com um tiro), pausa com fundo escurecido e
+painel ajustado, filhos duplicados de pack fora do editor inertes
+em vez de removidos (G16), e o gerador reproduzível de sprites de
+chefes/frames de caminhada (`tools/gen_boss_sprites.ps1`).
+
+## Estado anterior — Sprint 9 (2026-12-11): áudio por buses, loja tela cheia, balas/gosma e chefes
 
 Volume e mute dos buses `Music`/`SFX` (layout versionado), com
 sliders no menu e na pausa. Loja em tela cheia: escurece o mundo,
