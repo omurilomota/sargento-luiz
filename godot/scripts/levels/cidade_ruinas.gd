@@ -53,6 +53,10 @@ var _boss_alive: bool = false
 var _ending: bool = false
 var _player2: Node2D = null ## LOCAL 2P: P2 das setas (spawn ao lado do P1)
 var _wave_total: int = 0 ## inimigos da onda atual (barra de progresso)
+var _combat_time: float = 0.0 ## tutorial contextual + dificuldade dinâmica
+var _dyn_mult: float = 1.0
+var _dyn_timer: float = 0.0
+var _dyn_last_hp: float = 100.0
 var _hud_timer: float = 0.0 ## throttle do minimapa/barra do chefe (0,25s)
 var _minimap_walls: Array = [] ## celulas de parede do TileMapLayer
 var _bot_timer: float = 0.0 ## COMPETITIVO: relogio do proximo bot (tempo, nao frame)
@@ -114,6 +118,10 @@ func _ready() -> void:
 			"dps": int(round(w.damage / w.shoot_rate)),
 			"extra": " · PERFURA" if w.pierce else (" · EXPLOSIVO" if w.explosive else "")})
 	hud.set_weapon_sheet(ficha)
+	hud.weapon_requested.connect(buy_weapon)
+	hud.perk_requested.connect(buy_perk)
+	hud.set_shop_weapons(_itens_loja_armas())
+	hud.set_shop_perk(_proximo_perk_item())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -124,6 +132,7 @@ func _ready() -> void:
 	var ach0 := get_node_or_null("/root/Achievements")
 	if ach0 != null:
 		ach0.unlocked.connect(func(_id: String, nome: String) -> void: hud.toast("Conquista: " + nome))
+	hud.skin_requested.connect(player.apply_skin)
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
@@ -223,6 +232,30 @@ func skip_intro() -> void:
 
 func _atualizar_hud(delta: float) -> void:
 	hud.set_reload_progress(player.controller.reload_progress())
+	hud.set_jammed(player.controller.is_jammed())
+	var hp_agora := float(player.get("health"))
+	if hp_agora < _dyn_last_hp - 15.0:
+		_dyn_mult = minf(1.2, _dyn_mult + 0.05)
+		_dyn_timer = 0.0
+	if hp_agora > _dyn_last_hp:
+		_dyn_last_hp = hp_agora
+	_dyn_timer += delta
+	if _dyn_timer >= 30.0:
+		_dyn_mult = maxf(0.85, _dyn_mult - 0.05)
+		_dyn_timer = 0.0
+	_dyn_last_hp = hp_agora
+	if state == "wave" or state == "boss":
+		_combat_time += delta
+		if state == "boss":
+			hud.set_hint("Chefe: saia da linha do telegraph")
+		elif _combat_time < 6.0:
+			hud.set_hint("R recarrega · E escudo · H medkit · TAB ficha")
+		elif _combat_time < 14.0:
+			hud.set_hint("Espaço dash · F fúria quando liberada")
+		else:
+			hud.set_hint("")
+	var furia_ativa := float(player.get("_fury_active_left"))
+	hud.set_powerup("FÚRIA %.0fs" % furia_ativa if furia_ativa > 0.0 else "")
 	if _wave_total > 0 and state == "wave":
 		hud.set_wave_progress(1.0 - float(_enemies_alive) / float(_wave_total))
 	_hud_timer += delta
@@ -252,6 +285,7 @@ func _atualizar_hud(delta: float) -> void:
 
 func _enter_combat() -> void:
 	_audio("play_music", "combat_ruinas")
+	_combat_time = 0.0
 	hud.set_hint("")
 	state = "wave"
 	player.set_physics_process(true)
@@ -277,6 +311,8 @@ func _start_wave(index: int) -> void:
 func _spawn_enemy(data: EnemyData) -> Node2D:
 	var e: Node2D = ENEMY_SCENE.instantiate()
 	e.set("data", data)
+	e.set("dmg_scale", _dyn_mult)
+	e.set("speed_scale", _dyn_mult)
 	e.global_position = _farthest_spawn()
 	add_child(e)
 	_enemies_alive += 1
@@ -288,6 +324,8 @@ func _spawn_boss() -> void:
 	_audio("play_music", "boss")
 	var boss: Node2D = BOSS_SCENE.instantiate()
 	boss.set("data", load(VIGIA_DATA))
+	boss.set("dmg_scale", _dyn_mult)
+	boss.set("speed_scale", _dyn_mult)
 	boss.global_position = boss_marker.global_position
 	add_child(boss)
 	_boss_alive = true
@@ -322,6 +360,7 @@ func _somar_score(n: int, foi_chefe: bool = false) -> void:
 	if run != null and n != 0:
 		run.set("score", int(run.get("score")) + n)
 		hud.set_score(int(run.get("score")))
+		hud.set_xp(int(run.get("score")))
 		hud.registrar_abate()
 		var save_node := get_node_or_null("/root/SaveSystem")
 		if save_node != null:
@@ -394,7 +433,7 @@ func _audio(metodo: String, arg: String) -> void:
 
 func _modo_run() -> String:
 	var run := get_node_or_null("/root/RunState")
-	return String(run.get("mode")) if run != null else "campaign"
+	return str(run.get("mode")) if run != null else "campaign"
 
 
 ## COMPETITIVO (bots.ts): mantem ate 3 bots no campo; bot morto paga
@@ -413,6 +452,8 @@ func _manter_bots(delta: float) -> void:
 	_bot_next_in = randf_range(2.0, 4.0)
 	var bot: Node2D = ENEMY_SCENE.instantiate()
 	bot.set("data", load(BOT_PATHS[randi() % BOT_PATHS.size()]))
+	bot.set("dmg_scale", _dyn_mult)
+	bot.set("speed_scale", _dyn_mult)
 	bot.global_position = _farthest_spawn()
 	add_child(bot)
 	bot.add_to_group("bots")
@@ -450,15 +491,156 @@ func _on_p2_died() -> void:
 
 func _eh_hardcore() -> bool:
 	var run := get_node_or_null("/root/RunState")
-	return run != null and String(run.get("mode")) == "hardcore"
+	return run != null and str(run.get("mode")) == "hardcore"
 
 
 const UPGRADE_PRICES := {"damage": 80, "speed": 60, "hp": 70, "shield": 90}
+const PIECE_PRICES := {"mira": 100, "mola": 80, "cabo": 90}
+const PERKS: Array = [
+	{"nome": "Mira da tropa", "desc": "Dano +10%", "kind": "damage", "preco": 60},
+	{"nome": "Colete reforçado", "desc": "Vida máxima +20", "kind": "hp", "preco": 70},
+	{"nome": "Botas de campanha", "desc": "Velocidade +5%", "kind": "speed", "preco": 60},
+	{"nome": "Placa de escudo", "desc": "Escudo +1 carga", "kind": "shield", "preco": 90},
+	{"nome": "Mira da tropa II", "desc": "Dano +10%", "kind": "damage", "preco": 90},
+	{"nome": "Fôlego de trincheira", "desc": "Velocidade +5%", "kind": "speed", "preco": 90},
+]
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
+func _itens_loja_armas() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("owned_weapons") if save != null else [0]
+	var itens: Array = []
+	for i in range(Player.SLICE_WEAPONS.size()):
+		var w: WeaponData = load(Player.SLICE_WEAPONS[i])
+		itens.append({"index": i, "nome": w.weapon_name, "preco": w.price,
+			"owned": possui.has(i),
+			"dano": int(round(w.damage * player.controller.class_damage_mult)),
+			"cad": w.shoot_rate, "pente": player.controller.effective_magazine(w)})
+	return itens
+
+
+func _proximo_perk_item() -> Dictionary:
+	var run := get_node_or_null("/root/RunState")
+	var nivel := int(run.get("perk_level")) if run != null else 0
+	if nivel >= PERKS.size():
+		return {}
+	var def: Dictionary = PERKS[nivel]
+	return {"nome": "BuyPerk", "titulo": str(def["nome"]), "desc": str(def["desc"]),
+		"preco": str(int(def["preco"]) + nivel * 10),
+		"icone": "res://assets/sprites/ui/coinGold.png", "kind": "perk",
+		"nivel": "degrau %d/%d" % [nivel + 1, PERKS.size()]}
+
+
+## Sinergias anunciadas uma vez por run (dano+velocidade, peças, tanque).
+func _verificar_combos() -> void:
+	var run := get_node_or_null("/root/RunState")
+	var save := get_node_or_null("/root/SaveSystem")
+	if run == null:
+		return
+	var mostrados: Array = run.get("combo_shown")
+	var pecas: Array = save.call("pieces_owned") if save != null else []
+	var candidatas: Array = []
+	if int(run.get("up_damage")) >= 2 and int(run.get("up_speed")) >= 2:
+		candidatas.append(["sinergia", "SINERGIA: dano + velocidade"])
+	if pecas.has("mira") and pecas.has("mola"):
+		candidatas.append(["montada", "ARMA MONTADA: mira + mola"])
+	if pecas.has("cabo") and int(run.get("up_shield")) >= 1:
+		candidatas.append(["tanque", "TANQUE: cabo + escudo"])
+	for par in candidatas:
+		if not mostrados.has(par[0]):
+			mostrados.append(par[0])
+			run.set("combo_shown", mostrados)
+			hud.toast(str(par[1]))
+
+
+## Compra arma da loja: entra na posse persistida e ja equipa.
+func buy_weapon(index: int) -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var possui: Array = save.call("owned_weapons")
+	if possui.has(index):
+		_audio("play_sfx", "error")
+		return
+	var w: WeaponData = load(Player.SLICE_WEAPONS[index])
+	if coins < w.price:
+		_audio("play_sfx", "error")
+		return
+	coins -= w.price
+	hud.set_coins(coins)
+	_audio("play_sfx", "buy")
+	possui.append(index)
+	possui.sort()
+	save.call("set_owned_weapons", possui)
+	player.apply_owned_weapons(index)
+	hud.set_shop_weapons(_itens_loja_armas())
+	hud.refresh_detalhe()
+	var ach := get_node_or_null("/root/Achievements")
+	if ach != null:
+		ach.call("registrar_compra")
+	_verificar_combos()
+
+
+## Compra o próximo degrau da escada de perks (efeito = up_* correspondente).
+func buy_perk() -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var run := get_node_or_null("/root/RunState")
+	if run == null:
+		return
+	var nivel := int(run.get("perk_level"))
+	if nivel >= PERKS.size():
+		return
+	var def: Dictionary = PERKS[nivel]
+	var preco := int(def["preco"]) + nivel * 10
+	if coins < preco:
+		_audio("play_sfx", "error")
+		return
+	coins -= preco
+	hud.set_coins(coins)
+	_audio("play_sfx", "buy")
+	run.set("perk_level", nivel + 1)
+	var chave := "up_" + str(def["kind"])
+	run.set(chave, int(run.get(chave)) + 1)
+	player.apply_run_upgrades()
+	hud.set_health(player.health, player.max_health)
+	hud.set_shop_perk(_proximo_perk_item())
+	hud.refresh_detalhe()
+	var ach := get_node_or_null("/root/Achievements")
+	if ach != null:
+		ach.call("registrar_compra")
+	_verificar_combos()
+
+
 func buy_upgrade(kind: String) -> void:
-	if state != "shop" or _eh_hardcore() or not UPGRADE_PRICES.has(kind):
+	if state != "shop" or _eh_hardcore():
+		return
+	if kind.begins_with("piece:"):
+		var pid := kind.substr(6)
+		var preco_p := int(PIECE_PRICES.get(pid, 0))
+		var save_p := get_node_or_null("/root/SaveSystem")
+		if save_p == null:
+			return
+		var pecas: Array = save_p.call("pieces_owned")
+		if pecas.has(pid) or coins < preco_p:
+			_audio("play_sfx", "error")
+			return
+		coins -= preco_p
+		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		pecas.append(pid)
+		save_p.call("set_pieces_owned", pecas)
+		player.apply_run_upgrades()
+		hud.refresh_detalhe()
+		var ach_p := get_node_or_null("/root/Achievements")
+		if ach_p != null:
+			ach_p.call("registrar_compra")
+		_verificar_combos()
+		return
+	if not UPGRADE_PRICES.has(kind):
 		return
 	var preco := int(UPGRADE_PRICES[kind])
 	if coins < preco:
@@ -470,6 +652,7 @@ func buy_upgrade(kind: String) -> void:
 	var ach_u := get_node_or_null("/root/Achievements")
 	if ach_u != null:
 		ach_u.call("registrar_compra")
+	_verificar_combos()
 	var run := get_node_or_null("/root/RunState")
 	if run != null:
 		var chave := "up_" + kind

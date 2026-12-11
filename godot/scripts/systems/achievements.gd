@@ -60,7 +60,7 @@ func _desbloquear(id: String) -> void:
 	var save := _save()
 	if save == null or not bool(save.call("add_achievement", id)):
 		return
-	var nome := String(DEFS.get(id, id))
+	var nome := str(DEFS.get(id, id))
 	unlocked.emit(id, nome)
 	var audio := get_node_or_null("/root/AudioDirector")
 	if audio != null:

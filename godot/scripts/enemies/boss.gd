@@ -13,6 +13,7 @@ const SUMMON_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 var _charge_left: float = 0.0
 var _charge_cooldown: float = 5.0
 var _summon_marks: Array[float] = [0.66, 0.33] ## fracoes de HP que invocam reforcos
+var _aimed_left: float = 2.5 ## relogio do tiro unico telegrafado (aimed_every)
 
 
 func _physics_process(delta: float) -> void:
@@ -54,7 +55,15 @@ func _physics_process(delta: float) -> void:
 		_shoot_left = data.shoot_rate
 		_fire_at(player.global_position)
 
-	velocity = _direction_to(player.global_position) * data.speed * multiplicador + _separation()
+	var bd2 := data as BossData
+	if bd2 != null and bd2.aimed_every > 0.0:
+		_aimed_left -= delta
+		if _aimed_left <= 0.0 and dist <= 620.0:
+			_aimed_left = bd2.aimed_every
+			anim.punch(1.1)
+			_fire_at(player.global_position, true)
+
+	velocity = _direction_to(player.global_position) * data.speed * multiplicador * speed_scale + _separation()
 	if (data as BossData) != null and (data as BossData).is_static:
 		velocity = Vector2.ZERO
 	move_and_slide()
@@ -84,8 +93,18 @@ func _invocar() -> void:
 
 ## Leque do chefão: 3 projéteis acima de 70% de HP, 5 abaixo — a rampa
 ## de faixas do pattern do TS, sem if de fase no nível.
-func _fire_at(target: Vector2) -> void:
+func _fire_at(target: Vector2, avulso: bool = false) -> void:
 	anim.recoil(2.5)
+	if avulso:
+		var dir_avulso := (target - global_position).normalized()
+		var pa: Projectile = PROJECTILE_SCENE.instantiate()
+		pa.setup(dir_avulso, data.bullet_speed * 1.4, data.damage * 1.5 * dmg_scale, 2)
+		var host_a := get_tree().current_scene
+		if host_a == null:
+			host_a = get_tree().root
+		host_a.add_child(pa)
+		pa.global_position = global_position + dir_avulso * (data.radius + 6.0)
+		return
 	var fracao := health / maxf(data.health, 1.0)
 	var quantidade := 3 if fracao > 0.7 else 5
 	var base := (target - global_position).normalized()
@@ -95,7 +114,7 @@ func _fire_at(target: Vector2) -> void:
 			offset = lerpf(-0.32, 0.32, float(i) / float(quantidade - 1))
 		var dir := base.rotated(offset)
 		var p: Projectile = PROJECTILE_SCENE.instantiate()
-		p.setup(dir, data.bullet_speed, data.damage, 2)
+		p.setup(dir, data.bullet_speed, data.damage * dmg_scale, 2)
 		var host := get_tree().current_scene
 		if host == null:
 			host = get_tree().root

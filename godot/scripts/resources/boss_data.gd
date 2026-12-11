@@ -10,3 +10,4 @@ extends EnemyData
 @export var visual_scale: float = 1.0 ## escala do sprite (assinatura por chefe)
 @export var summon_path: String = "" ## reforços invocados nos marcos de HP
 @export var summon_count: int = 2
+@export var aimed_every: float = 0.0 ## segundos entre tiros únicos telegrafados (0 = desligado)

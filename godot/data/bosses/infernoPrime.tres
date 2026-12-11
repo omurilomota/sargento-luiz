@@ -21,3 +21,4 @@ can_charge = true
 sprite = ExtResource("2")
 visual_scale = 1.8
 summon_path = "res://data/enemies/fireElemental.tres"
+aimed_every = 4.0

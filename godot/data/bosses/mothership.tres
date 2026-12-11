@@ -20,3 +20,4 @@ is_static = true
 can_charge = true
 sprite = ExtResource("2")
 visual_scale = 2.2
+aimed_every = 5.0

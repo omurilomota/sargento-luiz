@@ -13,4 +13,4 @@ waves = 5
 difficulty = 0.93
 enemy_pool = ["res://data/enemies/grunt.tres", "res://data/enemies/runner.tres", "res://data/enemies/tank.tres", "res://data/enemies/robot.tres", "res://data/enemies/drone.tres"]
 boss_path = "res://data/bosses/sentinel.tres"
-boss_queue = []
+boss_queue = ["res://data/bosses/sentinel.tres", "res://data/bosses/rogerioInf.tres"]

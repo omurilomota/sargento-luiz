@@ -45,6 +45,19 @@ var _bot_timer: float = 0.0 ## COMPETITIVO: relogio do proximo bot (tempo, nao f
 var _bot_next_in: float = 2.0
 var _intro_lines: Array = [] ## falas de abertura (IntroLines, do story.ts)
 var _intro_idx: int = 0
+var _evento_intro_key: String = "" ## evento emendado na intro (medico/julio)
+var _evento_linhas: Array = []
+var _evento_idx: int = 0
+var _evento_ativo: bool = false
+var _evento_auto: float = 0.0
+var _evento_congelar: bool = false
+var _evento_ao_fim: Callable = Callable()
+var _npc: Node2D = null
+var _npc_nome: String = ""
+var _combat_time: float = 0.0 ## tutorial contextual + dificuldade dinâmica
+var _dyn_mult: float = 1.0
+var _dyn_timer: float = 0.0
+var _dyn_last_hp: float = 100.0
 var _wave_total: int = 0 ## inimigos da onda atual (barra de progresso)
 var _hud_timer: float = 0.0 ## throttle do minimapa/barra do chefe (0,25s)
 var _minimap_walls: Array = [] ## celulas de parede do TileMapLayer
@@ -79,8 +92,7 @@ func _ready() -> void:
 	player.health_changed.connect(hud.set_health)
 	player.skills_changed.connect(hud.set_skills)
 	player.controller.ammo_changed.connect(hud.set_ammo)
-	if phase.map_key == "fabrica":
-		player.unlock_fury()
+	# Fúria da Fábrica desbloqueia na morte do Rogério (gate de história).
 	hud.heal_requested.connect(buy_heal)
 	hud.refill_requested.connect(buy_refill)
 	hud.shop_left.connect(_finish_phase)
@@ -107,6 +119,10 @@ func _ready() -> void:
 			"dps": int(round(w.damage / w.shoot_rate)),
 			"extra": " · PERFURA" if w.pierce else (" · EXPLOSIVO" if w.explosive else "")})
 	hud.set_weapon_sheet(ficha)
+	hud.weapon_requested.connect(buy_weapon)
+	hud.perk_requested.connect(buy_perk)
+	hud.set_shop_weapons(_itens_loja_armas())
+	hud.set_shop_perk(_proximo_perk_item())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -117,15 +133,20 @@ func _ready() -> void:
 	var ach0 := get_node_or_null("/root/Achievements")
 	if ach0 != null:
 		ach0.unlocked.connect(func(_id: String, nome: String) -> void: hud.toast("Conquista: " + nome))
+	hud.skin_requested.connect(player.apply_skin)
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
 	_setup_objective()
 	player.set_physics_process(false)
 	_spawn_p2()
-	_intro_lines = IntroLines.LINES.get(phase.map_key, [])
+	_intro_lines = (IntroLines.LINES.get(phase.map_key, []) as Array).duplicate()
 	if _intro_lines.is_empty():
 		_intro_lines = ["%s — %s" % [phase.phase_name, _objective_text()]]
+	var chave_ev := str({"hospital": "medico", "castelo": "julio"}.get(phase.map_key, ""))
+	if chave_ev != "" and not _flag_salva("ev_" + chave_ev):
+		_intro_lines.append_array(IntroLines.EVENTS.get(chave_ev, []))
+		_evento_intro_key = chave_ev
 	_atualizar_hud(0.3)
 	_show_intro_line()
 
@@ -135,7 +156,7 @@ func _show_intro_line() -> void:
 	if _intro_idx >= _intro_lines.size():
 		skip_intro()
 		return
-	hud.set_dialogue("%s [ENTER ou clique]" % String(_intro_lines[_intro_idx]))
+	hud.set_dialogue("%s [ENTER ou clique]" % str(_intro_lines[_intro_idx]))
 
 
 func _setup_objective() -> void:
@@ -213,6 +234,10 @@ var _target_flow: FlowField
 
 
 func _process(delta: float) -> void:
+	if _evento_ativo:
+		_evento_auto -= delta
+		if _evento_auto <= 0.0:
+			_avancar_evento()
 	if state == "intro":
 		if Input.is_action_just_pressed("advance"):
 			if hud.is_typing():
@@ -251,6 +276,12 @@ func _process(delta: float) -> void:
 
 ## Intro em _input (antes da GUI) — ver CidadeRuinas._input.
 func _input(event: InputEvent) -> void:
+	if _evento_ativo:
+		if (event is InputEventMouseButton and event.is_pressed() \
+				and event.button_index == MOUSE_BUTTON_LEFT) \
+				or event.is_action_pressed("advance"):
+			_avancar_evento()
+		return
 	if state != "intro":
 		return
 	if event is InputEventMouseButton and event.is_pressed() \
@@ -309,6 +340,30 @@ func _tick_ponte(delta: float) -> void:
 
 func _atualizar_hud(delta: float) -> void:
 	hud.set_reload_progress(player.controller.reload_progress())
+	hud.set_jammed(player.controller.is_jammed())
+	var hp_agora := float(player.get("health"))
+	if hp_agora < _dyn_last_hp - 15.0:
+		_dyn_mult = minf(1.2, _dyn_mult + 0.05)
+		_dyn_timer = 0.0
+	if hp_agora > _dyn_last_hp:
+		_dyn_last_hp = hp_agora
+	_dyn_timer += delta
+	if _dyn_timer >= 30.0:
+		_dyn_mult = maxf(0.85, _dyn_mult - 0.05)
+		_dyn_timer = 0.0
+	_dyn_last_hp = hp_agora
+	if state == "combat" or state == "boss":
+		_combat_time += delta
+		if state == "boss":
+			hud.set_hint("Chefe: saia da linha do telegraph")
+		elif _combat_time < 6.0:
+			hud.set_hint("R recarrega · E escudo · H medkit · TAB ficha")
+		elif _combat_time < 14.0:
+			hud.set_hint("Espaço dash · F fúria quando liberada")
+		else:
+			hud.set_hint("")
+	var furia_ativa := float(player.get("_fury_active_left"))
+	hud.set_powerup("FÚRIA %.0fs" % furia_ativa if furia_ativa > 0.0 else "")
 	if _wave_total > 0 and state == "combat":
 		hud.set_wave_progress(1.0 - float(_enemies_alive) / float(_wave_total))
 	_hud_timer += delta
@@ -336,13 +391,130 @@ func _atualizar_hud(delta: float) -> void:
 	hud.set_minimap(_minimap_walls, player.global_position, inimigos, boss_pos, extra)
 
 
+func _flag_salva(chave: String) -> bool:
+	var save := get_node_or_null("/root/SaveSystem")
+	return bool(save.call("has_flag", chave)) if save != null else false
+
+
+func _marcar_flag(chave: String) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null:
+		save.call("add_flag", chave)
+
+
+## NPC de evento ao lado do jogador (doutor/julio/amigo seguem o P1).
+func _criar_npc(nome: String, sprite_base: String) -> void:
+	if _npc != null and is_instance_valid(_npc):
+		return
+	var npc := CharacterBody2D.new()
+	npc.set_script(load("res://scripts/objects/npc.gd"))
+	npc.collision_layer = 2
+	npc.collision_mask = 1
+	var spr := Sprite2D.new()
+	spr.name = "Body"
+	spr.texture = load("res://assets/sprites/player/%s.png" % sprite_base)
+	spr.scale = Vector2(0.9, 0.9)
+	npc.add_child(spr)
+	var forma := CollisionShape2D.new()
+	forma.name = "CollisionShape2D"
+	var circ := CircleShape2D.new()
+	circ.radius = 16.0
+	forma.shape = circ
+	npc.add_child(forma)
+	var rot := Label.new()
+	rot.text = nome
+	rot.position = Vector2(-40, -36)
+	rot.add_theme_font_size_override("font_size", 11)
+	rot.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	npc.add_child(rot)
+	add_child(npc)
+	npc.global_position = player.global_position + Vector2(60, 0)
+	npc.set("ancora", player)
+	npc.died.connect(_on_npc_morreu)
+	_npc = npc
+	_npc_nome = nome
+
+
+func _spawn_npc_evento_intro() -> void:
+	match phase.map_key:
+		"hospital":
+			_criar_npc("Doutor Fernando", "hitman1_hold")
+		"castelo":
+			_criar_npc("Júlio", "manBlue_hold")
+
+
+func _on_npc_morreu(_npc_no: Node) -> void:
+	if _npc_nome == "Júlio" and not _flag_salva("ev_julio_morre"):
+		_marcar_flag("ev_julio_morre")
+		_iniciar_evento(IntroLines.EVENTS.get("julio_morre", []), Callable(), false)
+
+
+## Fila de evento de história sobre o diálogo do HUD. congelar=true
+## trava player+inimigos (caixa do TS); false só exibe por cima.
+func _iniciar_evento(linhas: Array, ao_fim: Callable = Callable(), congelar: bool = false) -> void:
+	if linhas.is_empty():
+		if ao_fim.is_valid():
+			ao_fim.call()
+		return
+	_evento_linhas = linhas
+	_evento_idx = 0
+	_evento_ativo = true
+	_evento_auto = 2.5
+	_evento_congelar = congelar
+	_evento_ao_fim = ao_fim
+	if congelar:
+		_congelar_mundo(true)
+	hud.set_dialogue(str(_evento_linhas[0]) + " [ENTER ou clique]")
+
+
+func _avancar_evento() -> void:
+	_evento_auto = 2.5
+	if hud.is_typing():
+		hud.complete_typing()
+		return
+	_evento_idx += 1
+	if _evento_idx >= _evento_linhas.size():
+		_encerrar_evento()
+	else:
+		hud.set_dialogue(str(_evento_linhas[_evento_idx]) + " [ENTER ou clique]")
+
+
+func _encerrar_evento() -> void:
+	var cb := _evento_ao_fim
+	_evento_ativo = false
+	_evento_linhas = []
+	_evento_ao_fim = Callable()
+	hud.set_dialogue("")
+	if _evento_congelar:
+		_congelar_mundo(false)
+		_evento_congelar = false
+	if cb.is_valid():
+		cb.call()
+
+
+func _congelar_mundo(ativo: bool) -> void:
+	player.set_physics_process(not ativo)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.set_physics_process(not ativo)
+
+
+func _evento_pos_missao_com_julio() -> void:
+	_iniciar_evento(IntroLines.EVENTS.get("pos_missao_castelo_com_julio", []), Callable(), false)
+
+
 func skip_intro() -> void:
 	if state != "intro":
 		return
+	if _evento_intro_key != "":
+		_marcar_flag("ev_" + _evento_intro_key)
+		_spawn_npc_evento_intro()
+		_evento_intro_key = ""
+	_combat_time = 0.0
 	var trilhas := {"fabrica": "combat_industrial", "refinaria": "combat_industrial",
 		"subestacao": "combat_industrial", "espaco": "combat_terminal",
 		"bunker": "combat_terminal", "castelo": "combat_longa"}
-	_audio("play_music", String(trilhas.get(phase.map_key, "combat_longa")))
+	_audio("play_music", str(trilhas.get(phase.map_key, "combat_longa")))
 	hud.set_hint("")
 	hud.set_dialogue("")
 	state = "combat"
@@ -361,6 +533,12 @@ func _start_wave(index: int) -> void:
 	_wave_total = total
 	hud.set_wave_progress(0.0)
 	_audio("play_sfx", "waveStart")
+	# Fábrica, onda 2: o amigo Rogério aparece e conta a cápsula (H2).
+	if phase.map_key == "fabrica" and index == 1 and _modo_run() == "campaign" \
+			and not _flag_salva("ev_amigo"):
+		_criar_npc("Fernando", "manBrown_hold")
+		_iniciar_evento(IntroLines.EVENTS.get("amigo", []),
+			Callable(self, "_marcar_flag").bind("ev_amigo"), true)
 	for i in range(total):
 		var caminho: String = phase.enemy_pool[i % phase.enemy_pool.size()]
 		_spawn_enemy(load(caminho))
@@ -369,6 +547,8 @@ func _start_wave(index: int) -> void:
 func _spawn_enemy(data: EnemyData) -> Node2D:
 	var e: Node2D = ENEMY_SCENE.instantiate()
 	e.set("data", data)
+	e.set("dmg_scale", _dyn_mult)
+	e.set("speed_scale", _dyn_mult)
 	e.global_position = _pick_spawn()
 	add_child(e)
 	_enemies_alive += 1
@@ -418,7 +598,21 @@ func debug_complete_objective() -> void:
 	_start_boss()
 
 
+## Wrapper: a conversa do Nando-01 abre sobre a invocação do cirurgião.
 func _spawn_next_boss() -> void:
+	if phase.map_key == "hospital" and not _flag_salva("ev_nando"):
+		var proximo := ""
+		if not _boss_queue.is_empty():
+			proximo = str(_boss_queue[0])
+		elif phase.boss_path != "":
+			proximo = phase.boss_path
+		if proximo.contains("cirurgiao"):
+			_marcar_flag("ev_nando")
+			_iniciar_evento(IntroLines.EVENTS.get("nando", []), Callable(), false)
+	_spawn_next_boss_agora()
+
+
+func _spawn_next_boss_agora() -> void:
 	if _boss_queue.is_empty():
 		_win_phase()
 		return
@@ -426,6 +620,8 @@ func _spawn_next_boss() -> void:
 	_audio("play_music", "boss")
 	var boss: Node2D = BOSS_SCENE.instantiate()
 	boss.set("data", load(caminho))
+	boss.set("dmg_scale", _dyn_mult)
+	boss.set("speed_scale", _dyn_mult)
 	boss.global_position = boss_marker.global_position
 	add_child(boss)
 	_boss_alive = true
@@ -441,6 +637,7 @@ func _somar_score(n: int, foi_chefe: bool = false) -> void:
 	if run != null and n != 0:
 		run.set("score", int(run.get("score")) + n)
 		hud.set_score(int(run.get("score")))
+		hud.set_xp(int(run.get("score")))
 		hud.registrar_abate()
 		var save_node := get_node_or_null("/root/SaveSystem")
 		if save_node != null:
@@ -460,6 +657,30 @@ func _on_enemy_died(enemy: Node) -> void:
 		_audio("play_sfx", "bossDeath")
 		_somar_score(500, true)
 		_boss_alive = false
+		var dados_boss := enemy.get("data") as EnemyData
+		var nome_boss := dados_boss.display_name if dados_boss != null else ""
+		if phase.map_key == "fabrica" and nome_boss == "sentinel" \
+				and not _flag_salva("ev_virada"):
+			_marcar_flag("ev_virada")
+			_iniciar_evento(IntroLines.EVENTS.get("virada", []), Callable(), false)
+			if _npc != null and is_instance_valid(_npc):
+				_npc.queue_free()
+				_npc = null
+		elif phase.map_key == "fabrica" and nome_boss == "rogerioInf":
+			player.unlock_fury()
+			hud.toast("FÚRIA DESBLOQUEADA — TECLA F")
+			_iniciar_evento(IntroLines.EVENTS.get("pos_morte", []), Callable(), false)
+		elif phase.map_key == "hospital" and nome_boss == "cirurgiao" \
+				and not _flag_salva("ev_pos_doutor"):
+			_marcar_flag("ev_pos_doutor")
+			_iniciar_evento(IntroLines.EVENTS.get("pos_doutor", []), Callable(), false)
+			hud.toast("DIÁRIO: O PRONTUÁRIO")
+		elif phase.map_key == "castelo" and nome_boss == "reiMutante":
+			if _npc != null and is_instance_valid(_npc) and not bool(_npc.get("dead")):
+				_iniciar_evento(IntroLines.EVENTS.get("julio_vive", []),
+					Callable(self, "_evento_pos_missao_com_julio"), false)
+			else:
+				_iniciar_evento(IntroLines.EVENTS.get("pos_missao_castelo", []), Callable(), false)
 		if not _boss_queue.is_empty():
 			_spawn_next_boss()
 		else:
@@ -571,7 +792,7 @@ func _audio(metodo: String, arg: String) -> void:
 
 func _modo_run() -> String:
 	var run := get_node_or_null("/root/RunState")
-	return String(run.get("mode")) if run != null else "campaign"
+	return str(run.get("mode")) if run != null else "campaign"
 
 
 ## COMPETITIVO (bots.ts): ate 3 bots no campo; bot morto paga moedas e
@@ -590,6 +811,8 @@ func _manter_bots(delta: float) -> void:
 	_bot_next_in = randf_range(2.0, 4.0)
 	var bot: Node2D = ENEMY_SCENE.instantiate()
 	bot.set("data", load(BOT_PATHS[randi() % BOT_PATHS.size()]))
+	bot.set("dmg_scale", _dyn_mult)
+	bot.set("speed_scale", _dyn_mult)
 	bot.global_position = _pick_spawn()
 	add_child(bot)
 	bot.add_to_group("bots")
@@ -627,15 +850,156 @@ func _on_p2_died() -> void:
 
 func _eh_hardcore() -> bool:
 	var run := get_node_or_null("/root/RunState")
-	return run != null and String(run.get("mode")) == "hardcore"
+	return run != null and str(run.get("mode")) == "hardcore"
 
 
 const UPGRADE_PRICES := {"damage": 80, "speed": 60, "hp": 70, "shield": 90}
+const PIECE_PRICES := {"mira": 100, "mola": 80, "cabo": 90}
+const PERKS: Array = [
+	{"nome": "Mira da tropa", "desc": "Dano +10%", "kind": "damage", "preco": 60},
+	{"nome": "Colete reforçado", "desc": "Vida máxima +20", "kind": "hp", "preco": 70},
+	{"nome": "Botas de campanha", "desc": "Velocidade +5%", "kind": "speed", "preco": 60},
+	{"nome": "Placa de escudo", "desc": "Escudo +1 carga", "kind": "shield", "preco": 90},
+	{"nome": "Mira da tropa II", "desc": "Dano +10%", "kind": "damage", "preco": 90},
+	{"nome": "Fôlego de trincheira", "desc": "Velocidade +5%", "kind": "speed", "preco": 90},
+]
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
+func _itens_loja_armas() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("owned_weapons") if save != null else [0]
+	var itens: Array = []
+	for i in range(Player.SLICE_WEAPONS.size()):
+		var w: WeaponData = load(Player.SLICE_WEAPONS[i])
+		itens.append({"index": i, "nome": w.weapon_name, "preco": w.price,
+			"owned": possui.has(i),
+			"dano": int(round(w.damage * player.controller.class_damage_mult)),
+			"cad": w.shoot_rate, "pente": player.controller.effective_magazine(w)})
+	return itens
+
+
+func _proximo_perk_item() -> Dictionary:
+	var run := get_node_or_null("/root/RunState")
+	var nivel := int(run.get("perk_level")) if run != null else 0
+	if nivel >= PERKS.size():
+		return {}
+	var def: Dictionary = PERKS[nivel]
+	return {"nome": "BuyPerk", "titulo": str(def["nome"]), "desc": str(def["desc"]),
+		"preco": str(int(def["preco"]) + nivel * 10),
+		"icone": "res://assets/sprites/ui/coinGold.png", "kind": "perk",
+		"nivel": "degrau %d/%d" % [nivel + 1, PERKS.size()]}
+
+
+## Sinergias anunciadas uma vez por run (dano+velocidade, peças, tanque).
+func _verificar_combos() -> void:
+	var run := get_node_or_null("/root/RunState")
+	var save := get_node_or_null("/root/SaveSystem")
+	if run == null:
+		return
+	var mostrados: Array = run.get("combo_shown")
+	var pecas: Array = save.call("pieces_owned") if save != null else []
+	var candidatas: Array = []
+	if int(run.get("up_damage")) >= 2 and int(run.get("up_speed")) >= 2:
+		candidatas.append(["sinergia", "SINERGIA: dano + velocidade"])
+	if pecas.has("mira") and pecas.has("mola"):
+		candidatas.append(["montada", "ARMA MONTADA: mira + mola"])
+	if pecas.has("cabo") and int(run.get("up_shield")) >= 1:
+		candidatas.append(["tanque", "TANQUE: cabo + escudo"])
+	for par in candidatas:
+		if not mostrados.has(par[0]):
+			mostrados.append(par[0])
+			run.set("combo_shown", mostrados)
+			hud.toast(str(par[1]))
+
+
+## Compra arma da loja: entra na posse persistida e ja equipa.
+func buy_weapon(index: int) -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var possui: Array = save.call("owned_weapons")
+	if possui.has(index):
+		_audio("play_sfx", "error")
+		return
+	var w: WeaponData = load(Player.SLICE_WEAPONS[index])
+	if coins < w.price:
+		_audio("play_sfx", "error")
+		return
+	coins -= w.price
+	hud.set_coins(coins)
+	_audio("play_sfx", "buy")
+	possui.append(index)
+	possui.sort()
+	save.call("set_owned_weapons", possui)
+	player.apply_owned_weapons(index)
+	hud.set_shop_weapons(_itens_loja_armas())
+	hud.refresh_detalhe()
+	var ach := get_node_or_null("/root/Achievements")
+	if ach != null:
+		ach.call("registrar_compra")
+	_verificar_combos()
+
+
+## Compra o próximo degrau da escada de perks (efeito = up_* correspondente).
+func buy_perk() -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var run := get_node_or_null("/root/RunState")
+	if run == null:
+		return
+	var nivel := int(run.get("perk_level"))
+	if nivel >= PERKS.size():
+		return
+	var def: Dictionary = PERKS[nivel]
+	var preco := int(def["preco"]) + nivel * 10
+	if coins < preco:
+		_audio("play_sfx", "error")
+		return
+	coins -= preco
+	hud.set_coins(coins)
+	_audio("play_sfx", "buy")
+	run.set("perk_level", nivel + 1)
+	var chave := "up_" + str(def["kind"])
+	run.set(chave, int(run.get(chave)) + 1)
+	player.apply_run_upgrades()
+	hud.set_health(player.health, player.max_health)
+	hud.set_shop_perk(_proximo_perk_item())
+	hud.refresh_detalhe()
+	var ach := get_node_or_null("/root/Achievements")
+	if ach != null:
+		ach.call("registrar_compra")
+	_verificar_combos()
+
+
 func buy_upgrade(kind: String) -> void:
-	if state != "shop" or _eh_hardcore() or not UPGRADE_PRICES.has(kind):
+	if state != "shop" or _eh_hardcore():
+		return
+	if kind.begins_with("piece:"):
+		var pid := kind.substr(6)
+		var preco_p := int(PIECE_PRICES.get(pid, 0))
+		var save_p := get_node_or_null("/root/SaveSystem")
+		if save_p == null:
+			return
+		var pecas: Array = save_p.call("pieces_owned")
+		if pecas.has(pid) or coins < preco_p:
+			_audio("play_sfx", "error")
+			return
+		coins -= preco_p
+		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		pecas.append(pid)
+		save_p.call("set_pieces_owned", pecas)
+		player.apply_run_upgrades()
+		hud.refresh_detalhe()
+		var ach_p := get_node_or_null("/root/Achievements")
+		if ach_p != null:
+			ach_p.call("registrar_compra")
+		_verificar_combos()
+		return
+	if not UPGRADE_PRICES.has(kind):
 		return
 	var preco := int(UPGRADE_PRICES[kind])
 	if coins < preco:
@@ -647,6 +1011,7 @@ func buy_upgrade(kind: String) -> void:
 	var ach_u := get_node_or_null("/root/Achievements")
 	if ach_u != null:
 		ach_u.call("registrar_compra")
+	_verificar_combos()
 	var run := get_node_or_null("/root/RunState")
 	if run != null:
 		var chave := "up_" + kind
