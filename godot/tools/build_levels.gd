@@ -62,6 +62,7 @@ func _label(parent: Node, nome: String, texto: String, pos: Vector2) -> Label:
 	var l := Label.new()
 	l.name = nome
 	l.position = pos
+	l.size = Vector2(600, 18)
 	l.text = texto
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
@@ -115,6 +116,7 @@ func _build_hud(root: Node2D) -> void:
 	var dialogo := Panel.new()
 	dialogo.name = "DialoguePanel"
 	dialogo.anchor_top = 1.0
+	dialogo.anchor_right = 1.0
 	dialogo.anchor_bottom = 1.0
 	dialogo.offset_left = 16
 	dialogo.offset_right = -16
@@ -178,7 +180,7 @@ func _build_hud(root: Node2D) -> void:
 	saldo.name = "ShopCoinsLabel"
 	saldo.text = "Saldo: 0 moedas"
 	vbox.add_child(saldo)
-	for nome_b in [["BuyHeal", "Medkit +30 HP — 50 moedas"], ["BuyAmmo", "Completar pentes — 30 moedas"], ["ShopLeave", "Sair — ENTER"]]:
+	for nome_b in [["BuyHeal", "Medkit +30 HP — 50 moedas"], ["BuyAmmo", "Completar pentes — 30 moedas"], ["BuyDamage", "Dano +10% — 80 moedas"], ["BuySpeed", "Velocidade +5% — 60 moedas"], ["BuyMaxHp", "Vida maxima +20 — 70 moedas"], ["BuyShield", "Escudo +1 carga — 90 moedas"], ["ShopLeave", "Sair — ENTER"]]:
 		var b := Button.new()
 		b.name = nome_b[0]
 		b.text = nome_b[1]
@@ -223,6 +225,24 @@ func _build_level(chave: String, bioma: Dictionary) -> Error:
 	walls.tile_set = ts
 	root.add_child(walls)
 
+	# Rodovia: a estrada (= : - _) e asfalto por cima do piso, como no TS
+	# (estrada autoral caminhavel) — sem isso o mapa inteiro vira chao de
+	# pedra de interior. Layer visual, sem colisao, abaixo dos props.
+	var roads: TileMapLayer = null
+	if chave == "rodovia":
+		var ts_estrada := TileSet.new()
+		ts_estrada.tile_size = Vector2i(64, 64)
+		var asfalto := TileSetAtlasSource.new()
+		asfalto.texture = load("res://assets/sprites/tiles/piso_asfalto_00.png")
+		asfalto.texture_region_size = Vector2i(64, 64)
+		asfalto.create_tile(Vector2i.ZERO)
+		ts_estrada.add_source(asfalto, 0)
+		roads = TileMapLayer.new()
+		roads.name = "Roads"
+		roads.tile_set = ts_estrada
+		roads.modulate = Color(1.75, 1.68, 1.55, 1)
+		root.add_child(roads)
+
 	var props := Node2D.new()
 	props.name = "Props"
 	root.add_child(props)
@@ -253,6 +273,8 @@ func _build_level(chave: String, bioma: Dictionary) -> Error:
 			var celula := Vector2i(x, y)
 			var centro := Vector2((float(x) + 0.5) * CELL, (float(y) + 0.5) * CELL)
 			walls.set_cell(celula, 1 if ch == "#" else 0, Vector2i.ZERO)
+			if roads != null and (ch in ["=", ":", "-", "_"] or ch == "A"):
+				roads.set_cell(celula, 0, Vector2i.ZERO)
 			match ch:
 				"^":
 					hazard_cells.append(celula)

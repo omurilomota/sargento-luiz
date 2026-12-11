@@ -297,7 +297,7 @@ texture = ExtResource("11_elkb6")
 shape = SubResource("CircleShape2D_4lioh")
 
 [node name="Muzzle" type="Marker2D" parent="Player" unique_id=254088143]
-position = Vector2(28, 0)
+position = Vector2(24, 0)
 
 [node name="WeaponController" type="Node2D" parent="Player" unique_id=651936152]
 script = ExtResource("12_tps8j")
@@ -338,46 +338,46 @@ show_percentage = false
 layout_mode = 0
 offset_left = 16.0
 offset_top = 40.0
-offset_right = 16.0
-offset_bottom = 40.0
+offset_right = 600.0
+offset_bottom = 58.0
 text = "HP 100/100"
 
 [node name="AmmoLabel" type="Label" parent="HUD/Root" unique_id=1753034341]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 64.0
-offset_right = 16.0
-offset_bottom = 64.0
+offset_right = 600.0
+offset_bottom = 82.0
 text = "Pistola — 10/10"
 
 [node name="CoinsLabel" type="Label" parent="HUD/Root" unique_id=1923495372]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 88.0
-offset_right = 16.0
-offset_bottom = 88.0
+offset_right = 600.0
+offset_bottom = 106.0
 text = "Moedas: 0"
 
 [node name="WaveLabel" type="Label" parent="HUD/Root" unique_id=766306027]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 112.0
-offset_right = 16.0
-offset_bottom = 112.0
+offset_right = 600.0
+offset_bottom = 130.0
 
 [node name="ObjectiveLabel" type="Label" parent="HUD/Root" unique_id=36075149]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 136.0
-offset_right = 16.0
-offset_bottom = 136.0
+offset_right = 600.0
+offset_bottom = 154.0
 
 [node name="SkillLabel" type="Label" parent="HUD/Root" unique_id=289800617]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 160.0
-offset_right = 16.0
-offset_bottom = 160.0
+offset_right = 600.0
+offset_bottom = 178.0
 
 [node name="BossLabel" type="Label" parent="HUD/Root" unique_id=1998014686]
 layout_mode = 0
@@ -392,6 +392,7 @@ horizontal_alignment = 1
 [node name="DialoguePanel" type="Panel" parent="HUD/Root" unique_id=1661240413]
 layout_mode = 0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = -120.0
@@ -469,6 +470,26 @@ layout_mode = 2
 text = "Completar pentes — 30 moedas"
 
 [node name="ShopLeave" type="Button" parent="HUD/Root/ShopPanel/VBox" unique_id=53702026]
+[node name="BuyShield" type="Button" parent="HUD/Root/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Escudo +1 carga — 90 moedas"
+
+[node name="BuyDamage" type="Button" parent="HUD/Root/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Dano +10% — 80 moedas"
+
+[node name="BuySpeed" type="Button" parent="HUD/Root/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Velocidade +5% — 60 moedas"
+
+[node name="BuyMaxHp" type="Button" parent="HUD/Root/ShopPanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Vida maxima +20 — 70 moedas"
+
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Sair (fim da slice) — ENTER"
