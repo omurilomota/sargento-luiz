@@ -25,6 +25,7 @@ InputSetup="*res://scripts/systems/input_setup.gd"
 SaveSystem="*res://scripts/systems/save_system.gd"
 RunState="*res://scripts/systems/run_state.gd"
 AudioDirector="*res://scripts/systems/audio_director.gd"
+Achievements="*res://scripts/systems/achievements.gd"
 
 [display]
 

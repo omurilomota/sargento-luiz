@@ -21,4 +21,11 @@ func _ready() -> void:
 	var img2 := get_viewport().get_texture().get_image()
 	var erro2 := img2.save_png("user://gameplay_shop.png")
 	print("CAPTURE SHOP erro=", erro2)
-	get_tree().quit(0 if erro == OK and erro2 == OK else 1)
+	hud.call("show_shop", false)
+	hud.call("toggle_pause")
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img3 := get_viewport().get_texture().get_image()
+	var erro3 := img3.save_png("user://gameplay_pause.png")
+	print("CAPTURE PAUSE erro=", erro3)
+	get_tree().quit(0 if erro == OK and erro2 == OK and erro3 == OK else 1)

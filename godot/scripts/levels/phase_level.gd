@@ -48,6 +48,9 @@ var _intro_idx: int = 0
 var _wave_total: int = 0 ## inimigos da onda atual (barra de progresso)
 var _hud_timer: float = 0.0 ## throttle do minimapa/barra do chefe (0,25s)
 var _minimap_walls: Array = [] ## celulas de parede do TileMapLayer
+var _queda_left: float = 45.0 ## relogio da queda da ponte (M3 do TS)
+var _queda_avisada: bool = false
+var _shake_left: float = 0.0
 
 @onready var walls: TileMapLayer = $Walls
 @onready var player: Player = $Player
@@ -95,9 +98,25 @@ func _ready() -> void:
 	var run0 := get_node_or_null("/root/RunState")
 	if run0 != null:
 		hud.set_score(int(run0.get("score")))
+	var ficha: Array = []
+	for w in player.controller.weapons:
+		ficha.append({"nome": w.weapon_name,
+			"dano": int(round(w.damage * player.controller.class_damage_mult)),
+			"cad": w.shoot_rate, "pente": w.magazine_size,
+			"recarga": w.reload_time * player.controller.reload_mult,
+			"dps": int(round(w.damage / w.shoot_rate)),
+			"extra": " · PERFURA" if w.pierce else (" · EXPLOSIVO" if w.explosive else "")})
+	hud.set_weapon_sheet(ficha)
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
+	player.medkits_changed.connect(hud.set_medkits)
+	var run_med := get_node_or_null("/root/RunState")
+	if run_med != null:
+		hud.set_medkits(int(run_med.get("medkits")))
+	var ach0 := get_node_or_null("/root/Achievements")
+	if ach0 != null:
+		ach0.unlocked.connect(func(_id: String, nome: String) -> void: hud.toast("Conquista: " + nome))
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
@@ -209,6 +228,7 @@ func _process(delta: float) -> void:
 	if state == "done":
 		return
 	_manter_bots(delta)
+	_tick_ponte(delta)
 	_atualizar_hud(delta)
 	var celula := _flow.cell_of(player.global_position)
 	if celula != _player_cell:
@@ -259,6 +279,34 @@ func _voltar_ao_menu() -> void:
 		get_tree().reload_current_scene()
 
 
+## Ponte (M3): contagem no detalhe do objetivo; ao zerar, a ponte cai —
+## dano, tremor de camera e o relogio rearma.
+func _tick_ponte(delta: float) -> void:
+	var cam := player.get_node_or_null("Camera2D") as Camera2D
+	if _shake_left > 0.0:
+		_shake_left -= delta
+		if cam != null:
+			cam.offset = Vector2(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0)) \
+				if _shake_left > 0.0 else Vector2.ZERO
+	if phase.map_key != "ponte":
+		return
+	if state != "combat" and state != "boss":
+		return
+	_queda_left -= delta
+	hud.set_objective_detail("A PONTE CAI EM %.0fs" % maxf(_queda_left, 0.0))
+	if _queda_left <= 10.0 and not _queda_avisada:
+		_queda_avisada = true
+		hud.toast("A PONTE VAI CAIR")
+		_audio("play_sfx", "explosion")
+	if _queda_left <= 0.0:
+		_queda_left = 45.0
+		_queda_avisada = false
+		_shake_left = 0.5
+		hud.toast("A PONTE CAIU!")
+		_audio("play_sfx", "explosion")
+		player.take_damage(20.0, 2)
+
+
 func _atualizar_hud(delta: float) -> void:
 	hud.set_reload_progress(player.controller.reload_progress())
 	if _wave_total > 0 and state == "combat":
@@ -291,7 +339,10 @@ func _atualizar_hud(delta: float) -> void:
 func skip_intro() -> void:
 	if state != "intro":
 		return
-	_audio("play_music", "combat")
+	var trilhas := {"fabrica": "combat_industrial", "refinaria": "combat_industrial",
+		"subestacao": "combat_industrial", "espaco": "combat_terminal",
+		"bunker": "combat_terminal", "castelo": "combat_longa"}
+	_audio("play_music", String(trilhas.get(phase.map_key, "combat_longa")))
 	hud.set_hint("")
 	hud.set_dialogue("")
 	state = "combat"
@@ -309,6 +360,7 @@ func _start_wave(index: int) -> void:
 	var total := 3 + index * 2
 	_wave_total = total
 	hud.set_wave_progress(0.0)
+	_audio("play_sfx", "waveStart")
 	for i in range(total):
 		var caminho: String = phase.enemy_pool[i % phase.enemy_pool.size()]
 		_spawn_enemy(load(caminho))
@@ -384,11 +436,18 @@ func _spawn_next_boss() -> void:
 	hud.set_objective("Derrube o chefe")
 
 
-func _somar_score(n: int) -> void:
+func _somar_score(n: int, foi_chefe: bool = false) -> void:
 	var run := get_node_or_null("/root/RunState")
 	if run != null and n != 0:
 		run.set("score", int(run.get("score")) + n)
 		hud.set_score(int(run.get("score")))
+		hud.registrar_abate()
+		var save_node := get_node_or_null("/root/SaveSystem")
+		if save_node != null:
+			save_node.call("set_best_score", int(run.get("score")))
+		var ach := get_node_or_null("/root/Achievements")
+		if ach != null:
+			ach.call("registrar_abate", n, foi_chefe)
 
 
 func _on_enemy_died(enemy: Node) -> void:
@@ -399,7 +458,7 @@ func _on_enemy_died(enemy: Node) -> void:
 	hud.set_coins(coins)
 	if enemy != null and enemy.is_in_group("boss"):
 		_audio("play_sfx", "bossDeath")
-		_somar_score(500)
+		_somar_score(500, true)
 		_boss_alive = false
 		if not _boss_queue.is_empty():
 			_spawn_next_boss()
@@ -484,6 +543,9 @@ func _win_phase() -> void:
 	var save_node := get_node_or_null("/root/SaveSystem")
 	if save_node != null:
 		save_node.call("record_phase_cleared", phase.map_key)
+	var ach_f := get_node_or_null("/root/Achievements")
+	if ach_f != null:
+		ach_f.call("registrar_fase", phase.map_key, _eh_hardcore())
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	_enemies_alive = 0
@@ -582,6 +644,9 @@ func buy_upgrade(kind: String) -> void:
 	coins -= preco
 	hud.set_coins(coins)
 	_audio("play_sfx", "buy")
+	var ach_u := get_node_or_null("/root/Achievements")
+	if ach_u != null:
+		ach_u.call("registrar_compra")
 	var run := get_node_or_null("/root/RunState")
 	if run != null:
 		var chave := "up_" + kind
@@ -593,10 +658,17 @@ func buy_upgrade(kind: String) -> void:
 func buy_heal() -> void:
 	if state != "shop" or _eh_hardcore():
 		return
-	if coins >= 50 and player.health < player.max_health:
+	if coins >= 50:
 		coins -= 50
-		player.heal(30.0)
 		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		var run := get_node_or_null("/root/RunState")
+		if run != null:
+			run.set("medkits", int(run.get("medkits")) + 1)
+			hud.set_medkits(int(run.get("medkits")))
+		var ach := get_node_or_null("/root/Achievements")
+		if ach != null:
+			ach.call("registrar_compra")
 
 
 func buy_refill() -> void:
