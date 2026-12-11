@@ -17,3 +17,4 @@ preferred_range_min = 180.0
 preferred_range_max = 330.0
 tint = Color(0.353, 0.478, 0.353, 1)
 sprite = ExtResource("2")
+goo_color = Color(0.5, 0.85, 0.4, 1)

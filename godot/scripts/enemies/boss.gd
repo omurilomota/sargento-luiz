@@ -17,7 +17,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_flash_left = maxf(0.0, _flash_left - delta)
 	if _flash_left <= 0.0:
-		body.modulate = data.tint
+		body.modulate = _tint_real
 	_contact_left = maxf(0.0, _contact_left - delta)
 	_charge_cooldown = maxf(0.0, _charge_cooldown - delta)
 

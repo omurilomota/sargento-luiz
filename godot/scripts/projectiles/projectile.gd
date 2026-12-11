@@ -21,9 +21,14 @@ var _life_left: float = 2.0
 var _dead: bool = false
 var _hits_done: int = 0
 var _last_rid: RID = RID()
+var _tex: Texture2D = null
+var _tint: Color = Color.WHITE
+var _escala: float = 1.0
+
+@onready var sprite: Sprite2D = $Sprite2D
 
 
-func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int, p_explosive: bool = false, p_radius: float = 0.0, p_pierce: bool = false) -> void:
+func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int, p_explosive: bool = false, p_radius: float = 0.0, p_pierce: bool = false, p_tex: Texture2D = null, p_tint: Color = Color.WHITE, p_escala: float = 1.0) -> void:
 	direction = p_direction.normalized()
 	speed = p_speed
 	damage = p_damage
@@ -31,11 +36,22 @@ func setup(p_direction: Vector2, p_speed: float, p_damage: float, p_faction: int
 	explosive = p_explosive
 	explosion_radius = p_radius
 	pierce = p_pierce
+	_tex = p_tex
+	_tint = p_tint
+	_escala = p_escala
 	_life_left = clampf(MAX_DISTANCE / maxf(speed, 1.0), 0.3, 3.0)
 
 
 func _ready() -> void:
 	rotation = direction.angle()
+	if _tex != null:
+		sprite.texture = _tex
+		# arte de bala e vertical (ponta para cima): gira pro eixo da direcao
+		if _tex.get_height() > _tex.get_width():
+			sprite.rotation = PI / 2.0
+	if _tint != Color.WHITE:
+		sprite.modulate = _tint
+	sprite.scale = Vector2(0.5, 0.5) * _escala
 
 
 func _mask() -> int:

@@ -20,3 +20,5 @@ extends Resource
 @export var melee_range: float = 0.0
 @export var melee_arc: float = 0.0 ## radianos cheios do arco
 @export var pose: String = "gun" ## stand | hold | gun | machine | silencer | reload
+@export var projectile_tint: Color = Color(1, 1, 1) ## tinta da bala (laser/raios/gel)
+@export var projectile_scale: float = 1.0
