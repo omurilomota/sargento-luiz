@@ -5,7 +5,21 @@ Reconstrução do jogo (hoje TypeScript + Vite + Canvas 2D em `../src`) em
 TypeScript continua sendo a referência comparável até a vertical slice ser
 aprovada; nada em `../src` é alterado pela migração.
 
-## Estado — Sprint 8 (2026-12-11): HUD/loja temáticos, asfalto da Rodovia, boca da arma
+## Estado — Sprint 9 (2026-12-11): áudio por buses, loja tela cheia, balas/gosma e chefes
+
+Volume e mute dos buses `Music`/`SFX` (layout versionado), com
+sliders no menu e na pausa. Loja em tela cheia: escurece o mundo,
+duas colunas (itens + detalhe com ícone/preço/nível), navegação
+W/S/ENTER/ESC. Boca da arma filha do sprite — o tiro nasce sempre
+onde a arma está, sem deriva de bob/recoil/tween. Projéteis com arte
+de bala do pack, tinta por arma e clarão na boca; cuspe gosmento dos
+tipos `goo_color`, borrifo no hit e decalque no chão na morte.
+Tint dos inimigos levantada (zumbis legíveis) e os 17 chefes com
+sprite e escala próprios das famílias Kenney já licenciadas.
+Trabalho commitado em fluxo gitmoji/gitflow (s4 → develop, s5),
+sem build/export novo e sem Steam nesta rodada.
+
+## Estado anterior — Sprint 8 (2026-12-11): HUD/loja temáticos, asfalto da Rodovia, boca da arma
 
 Placas com borda latão atrás dos clusters (esquerda, centro, chefe e
 minimapa) e ficha da arma com ícone no canto inferior direito; loja
