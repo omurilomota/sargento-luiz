@@ -387,7 +387,7 @@ func _atualizar_hud(delta: float) -> void:
 		var telegraph := cl is float and float(cl) > 0.0
 		if dados != null:
 			hud.set_boss_health(float(boss.get("health")), dados.health,
-				dados.display_name.to_upper(), telegraph)
+				dados.nome_mostrar().to_upper(), telegraph)
 	else:
 		hud.set_boss_health(0.0, 1.0, "")
 	var extra := _player2.global_position if _player2 != null else Vector2(-1, -1)
@@ -584,6 +584,10 @@ func _maybe_start_boss() -> void:
 func _start_boss() -> void:
 	if _boss_alive or state == "boss":
 		return
+	if phase.map_key == "ponte":
+		# A Ponte não tem chefe: atravessar É o chefe. A simetria morre aqui.
+		_win_phase()
+		return
 	state = "boss"
 	_boss_queue = phase.boss_queue.duplicate()
 	if _boss_queue.is_empty() and phase.boss_path != "":
@@ -774,15 +778,16 @@ func _win_phase() -> void:
 		e.queue_free()
 	_enemies_alive = 0
 	hud.set_boss("")
+	var fim_texto := "A ponte foi atravessada" if phase.map_key == "ponte" else "Chefe abatido"
 	if _eh_hardcore():
 		state = "done"
-		hud.set_objective("Chefe abatido — sem loja no HARDCORE")
+		hud.set_objective(fim_texto + " — sem loja no HARDCORE")
 		var run_hc := get_node_or_null("/root/RunState")
 		if run_hc != null and get_tree().current_scene == self:
 			run_hc.set("coins", coins)
 			run_hc.call("advance_after_phase")
 		return
-	hud.set_objective("Chefe abatido — a loja abre")
+	hud.set_objective(fim_texto + " — a loja abre")
 	_audio("play_music", "shop")
 	hud.show_shop(true)
 
