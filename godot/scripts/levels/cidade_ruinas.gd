@@ -359,7 +359,7 @@ func _ao_protegido_morrer(_npc: Node) -> void:
 	var save := get_node_or_null("/root/SaveSystem")
 	if save != null:
 		save.call("add_flag", FLAG_MENSAGEIRO)
-	hud.set_dialogue("Vale: O mensageiro caiu. Isso não se desanda no retry — atravessa com isso.")
+	hud.set_dialogue("Vale: O mensageiro caiu. Isso não se desanda no retry — atravessa com isso.", true)
 	hud.toast("Mensageiro morto — perda permanente")
 
 
@@ -425,7 +425,7 @@ func _ao_coletar_cracha(_pickup: Node2D) -> void:
 	player.receber_cracha(25.0)
 	_audio("play_sfx", "piece")
 	hud.toast("Crachá roubado — registrados param por 25s")
-	hud.set_dialogue("Vale: Pegou o crachá. Com isso os registrados param e olham pro chão.")
+	hud.set_dialogue("Vale: Pegou o crachá. Com isso os registrados param e olham pro chão.", true)
 
 
 func _spawn_boss() -> void:
@@ -785,7 +785,7 @@ func alternar_lembranca(id: String) -> void:
 	if equip.has(id):
 		_audio("play_sfx", "piece")
 		if id == "radio_vale":
-			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
+			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.", true)
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

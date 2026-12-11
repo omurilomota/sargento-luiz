@@ -60,7 +60,22 @@ func _ready() -> void:
 	_check(bool((hud.get("_portrait") as TextureRect).visible), "retrato do Luiz aparece")
 	hud.call("complete_typing")
 	_check(not bool(hud.call("is_typing")), "complete_typing termina a fala")
+	var chip := hud.get("_speaker_chip") as Label
+	_check(chip.offset_bottom <= (hud.get("dialogue_label") as Label).offset_top - 4.0,
+		"nome do falante não sobrepõe a primeira linha")
+	hud.call("set_dialogue", "Vale: Linha curta de combate", true)
+	_check(bool(hud.get("_dialogue_transitorio")), "fala de combate marcada transitória")
+	hud.call("_avancar_dialogo")
+	_check(not bool(hud.call("is_typing")), "avanço completa a digitação da fala de combate")
+	hud.call("_avancar_dialogo")
+	_check(str(hud.get("_dialogue_full")) == "", "segundo avanço fecha a caixa de combate")
+	hud.call("set_dialogue", "Vale: Fecha sozinha", true)
+	hud.call("complete_typing")
+	hud.call("_process", 3.0)
+	_check(str(hud.get("_dialogue_full")) == "", "fala transitória fecha sozinha após a leitura")
 
+	hud.call("set_dialogue", "Luiz: Teste de typewriter")
+	hud.call("complete_typing")
 	var painel_dialogo := hud.get("dialogue_panel") as Control
 	var painel_loja := hud.get("shop_panel") as Control
 	hud.call("show_shop", true)

@@ -94,6 +94,8 @@ const LOJA_ITENS: Array = [
 ]
 var _dialogue_full: String = ""
 var _dialogue_shown: int = 0
+var _dialogue_transitorio: bool = false ## fala de combate: fecha no avanço ou sozinha
+var _dialogue_hide_left: float = 0.0 ## segundos ate fechar após a digitação (transitório)
 var _hp_frac: float = 1.0
 var _pause_buttons: Dictionary = {}
 
@@ -653,10 +655,23 @@ func _montar_layout() -> void:
 	_colocar(_hint_label, 0, 1, 1, 1, 0, -128, 0, -112)
 	_estilo(end_label, 16, COR_TEXTO, true)
 
-	# dialogo: chip do falante + retrato do pack
+	# dialogo: chip do falante em faixa própria no topo (y 8-24) e texto
+	# abaixo dela (y >= 30 com falante) — antes os dois se sobrepunham.
+	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_speaker_chip = _rotulo("", 11, COR_MOSTARDA, true)
 	dialogue_panel.add_child(_speaker_chip)
-	_colocar(_speaker_chip, 0, 0, 0, 0, 84, 4, 300, 20)
+	_colocar(_speaker_chip, 0, 0, 0, 0, 84, 8, 200, 24)
+	_speaker_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fundo_chip := StyleBoxFlat.new()
+	fundo_chip.bg_color = Color(0.16, 0.14, 0.10, 0.85)
+	fundo_chip.border_color = Color(0.784, 0.722, 0.565, 0.5)
+	fundo_chip.set_border_width_all(1)
+	fundo_chip.set_corner_radius_all(3)
+	fundo_chip.content_margin_left = 8
+	fundo_chip.content_margin_right = 8
+	fundo_chip.content_margin_top = 2
+	fundo_chip.content_margin_bottom = 2
+	_speaker_chip.add_theme_stylebox_override("normal", fundo_chip)
 	_speaker_chip.visible = false
 	_portrait = TextureRect.new()
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -666,6 +681,7 @@ func _montar_layout() -> void:
 	dialogue_panel.add_child(_portrait)
 	_colocar(_portrait, 0, 0, 0, 0, 12, 22, 76, 86)
 	_portrait.visible = false
+	dialogue_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_estilo(dialogue_label, 14, COR_TEXTO)
 
 
@@ -972,6 +988,15 @@ func _unhandled_input(event: InputEvent) -> void:
 					shop_left.emit()
 					_marcar_input()
 		return
+	# Diálogo transitório de combate (crachá/rádio): clique/ENTER avança.
+	# Sem isto a caixa ficava na tela até a loja — ninguém a fechava.
+	if _dialogue_transitorio and _dialogue_full != "" and not get_tree().paused:
+		if event.is_action_pressed("advance") \
+				or (event is InputEventMouseButton and event.is_pressed() \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+			_avancar_dialogo()
+			_marcar_input()
+			return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
 
@@ -1004,6 +1029,12 @@ func _process(delta: float) -> void:
 	if _dialogue_shown < _dialogue_full.length():
 		_dialogue_shown = mini(_dialogue_full.length(), _dialogue_shown + int(55.0 * delta) + 1)
 		dialogue_label.text = _dialogue_full.substr(0, _dialogue_shown)
+	# Transitório termina de digitar e fecha sozinho após o tempo de leitura.
+	if _dialogue_transitorio and _dialogue_full != "" \
+			and _dialogue_shown >= _dialogue_full.length():
+		_dialogue_hide_left -= delta
+		if _dialogue_hide_left <= 0.0:
+			set_dialogue("")
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		_toast_label.modulate.a = clampf(_toast_left / 0.8, 0.0, 1.0)
@@ -1137,15 +1168,21 @@ func toast(text: String) -> void:
 	_toast_label.modulate.a = 1.0
 
 
-func set_dialogue(text: String) -> void:
+## transitorio=true: fala de combate (crachá/rádio) — avança com
+## clique/ENTER e fecha sozinha; intro/eventos seguem manuais.
+func set_dialogue(text: String, transitorio: bool = false) -> void:
 	dialogue_panel.visible = text != "" and not shop_panel.visible
 	for no in _weapon_nodes:
 		(no as CanvasItem).visible = text == ""
 	if text == "":
 		_dialogue_full = ""
+		_dialogue_transitorio = false
+		_dialogue_hide_left = 0.0
 		_speaker_chip.visible = false
 		_portrait.visible = false
 		return
+	_dialogue_transitorio = transitorio
+	_dialogue_hide_left = 2.2
 	# "Falante: resto" vira chip + retrato; o typewriter revela o resto.
 	var corpo := text
 	var falante := ""
@@ -1162,8 +1199,12 @@ func set_dialogue(text: String) -> void:
 	_portrait.visible = caminho != "" and ResourceLoader.exists(caminho)
 	if _portrait.visible:
 		_portrait.texture = load(caminho)
-	dialogue_label.offset_left = 84.0 if _portrait.visible else 12.0
-	_speaker_chip.offset_left = 84.0 if _portrait.visible else 12.0
+	var chip_x := 84.0 if _portrait.visible else 12.0
+	dialogue_label.offset_left = chip_x
+	_speaker_chip.offset_left = chip_x
+	# Chip abraça o nome; texto desce pra faixa própria do falante.
+	_speaker_chip.offset_right = chip_x + 18.0 + float(falante.length()) * 8.0
+	dialogue_label.offset_top = 30.0 if falante != "" else 10.0
 
 
 func is_typing() -> bool:
@@ -1173,6 +1214,16 @@ func is_typing() -> bool:
 func complete_typing() -> void:
 	_dialogue_shown = _dialogue_full.length()
 	dialogue_label.text = _dialogue_full
+
+
+## Avanço da fala transitória: 1º toque completa, 2º fecha a caixa.
+func _avancar_dialogo() -> void:
+	if _dialogue_full == "":
+		return
+	if is_typing():
+		complete_typing()
+	elif _dialogue_transitorio:
+		set_dialogue("")
 
 
 ## Linhas de lembranças da loja (Travessia), reconstruidas a cada chamada:

@@ -1025,7 +1025,7 @@ func alternar_lembranca(id: String) -> void:
 	if equip.has(id):
 		_audio("play_sfx", "piece")
 		if id == "radio_vale":
-			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
+			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.", true)
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

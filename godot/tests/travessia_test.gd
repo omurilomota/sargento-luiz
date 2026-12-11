@@ -142,6 +142,13 @@ func _run() -> void:
 	for i in range(8):
 		await get_tree().process_frame
 	_check(float(player.get("badge_left")) > 0.0, "recolher o crachá liga o disfarce")
+	var hud_t := nivel.get_node("HUD")
+	_check(bool(hud_t.get("_dialogue_transitorio")),
+		"diálogo do crachá é transitório (não fica preso em combate)")
+	hud_t.call("_avancar_dialogo")
+	hud_t.call("_avancar_dialogo")
+	_check(str(hud_t.get("_dialogue_full")) == "",
+		"avanço fecha o diálogo do crachá")
 
 	# Obediência: com todo o resto morto, o agente parado não fere.
 	for e in get_tree().get_nodes_in_group("enemies"):
