@@ -67,6 +67,8 @@ var _det_desc: Label
 var _det_preco: Label
 var _det_nivel: Label
 var _loja_lista: VBoxContainer
+var _loja_rolagem: ScrollContainer
+var _boss_ativo: bool = false
 var _weapon_rows: Array = []
 var _perk_row: Button = null
 
@@ -98,7 +100,7 @@ class Minimap:
 	func _draw() -> void:
 		var mundo := Vector2(30, 20)
 		var cel := size / mundo
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.045, 0.85))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.04, 0.045, 0.45))
 		for c in walls:
 			var cell := c as Vector2i
 			draw_rect(Rect2(Vector2(cell.x, cell.y) * cel, cel), Color(0.5, 0.5, 0.5, 0.85))
@@ -200,7 +202,9 @@ func _barra(largura: float, altura: float, cor_fill: Color) -> ProgressBar:
 	return b
 
 
-## Placa tematica (mesma linguagem do menu): concreto escuro + borda latao.
+## HUD sem placa: texto sobre o mundo com sombra, como no TS
+## (painel sólido foi removido de lá — placa preta bloqueia a vista).
+## Mantém a API de _placa: o painel retornado fica fora da árvore.
 func _placa(parent: Control, ax: float, ay: float, bx: float, by: float,
 		ol: float, ot: float, orr: float, ob: float) -> Panel:
 	var p := Panel.new()
@@ -211,9 +215,8 @@ func _placa(parent: Control, ax: float, ay: float, bx: float, by: float,
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(4)
 	p.add_theme_stylebox_override("panel", s)
-	parent.add_child(p)
 	_colocar(p, ax, ay, bx, by, ol, ot, orr, ob)
-	parent.move_child(p, 0)
+	p.visible = false
 	return p
 
 
@@ -302,10 +305,19 @@ func _montar_loja() -> void:
 	corpo.add_theme_constant_override("separation", 16)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(corpo)
+	# Lista rolável: com armas/peças/perk são ~19 linhas — sem scroll o
+	# fim da lista era cortado para fora do painel.
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.follow_focus = true
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	corpo.add_child(rolagem)
+	_loja_rolagem = rolagem
 	var lista := VBoxContainer.new()
 	lista.add_theme_constant_override("separation", 8)
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	corpo.add_child(lista)
+	rolagem.add_child(lista)
 	_loja_rows.clear()
 	for i in range(LOJA_ITENS.size()):
 		var item: Dictionary = LOJA_ITENS[i]
@@ -397,6 +409,9 @@ func _selecionar_loja(indice: int) -> void:
 	_loja_idx = clampi(indice, 0, _loja_rows.size() - 1)
 	for i in range(_loja_rows.size()):
 		_estilo_botao((_loja_rows[i] as Dictionary)["button"] as Button, i == _loja_idx)
+	if _loja_rolagem != null:
+		var sel := (_loja_rows[_loja_idx] as Dictionary)["button"] as Button
+		_loja_rolagem.scroll_vertical = clampi(int(sel.position.y) - 40, 0, 100000)
 	var item: Dictionary = (_loja_rows[_loja_idx] as Dictionary)["item"]
 	if ResourceLoader.exists(str(item["icone"])):
 		_det_icon.texture = load(str(item["icone"]))
@@ -602,6 +617,10 @@ func _fill(cor: Color) -> StyleBoxFlat:
 func _estilo(l: Label, tamanho: int, cor: Color, bold: bool = false) -> void:
 	l.add_theme_font_size_override("font_size", tamanho)
 	l.add_theme_color_override("font_color", cor)
+	# leitura sobre o mundo sem placa: sombra dura 1px (receita do TS)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	if bold:
 		l.add_theme_font_override("font", _fonte_bold)
 
@@ -656,7 +675,7 @@ func _montar_pausa() -> void:
 	pause_panel.offset_right = 180
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
-	caixa.add_theme_constant_override("separation", 8)
+	caixa.add_theme_constant_override("separation", 12)
 	pause_panel.add_child(caixa)
 	var titulo := _rotulo("PAUSADO", 16, COR_TITULO, true)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -698,7 +717,7 @@ func _montar_pausa() -> void:
 func _criar_botao_pausa(caixa: VBoxContainer, chave: String, texto: String, ao_clicar: Callable) -> void:
 	var b := Button.new()
 	b.text = texto
-	b.custom_minimum_size = Vector2(0, 34)
+	b.custom_minimum_size = Vector2(0, 40)
 	_estilo_botao(b)
 	b.pressed.connect(ao_clicar)
 	caixa.add_child(b)
@@ -1005,10 +1024,11 @@ func set_boss(text: String) -> void:
 
 func set_boss_health(value: float, maximum: float, nome: String, telegraph: bool = false) -> void:
 	var ativo := maximum > 0.0 and value > 0.0
-	_boss_bar.visible = ativo
-	_boss_name.visible = ativo
+	_boss_ativo = ativo
+	_boss_bar.visible = ativo and not shop_panel.visible
+	_boss_name.visible = ativo and not shop_panel.visible
 	if _boss_plate != null:
-		_boss_plate.visible = ativo
+		_boss_plate.visible = ativo and not shop_panel.visible
 	_atualizar_placa_centro()
 	if ativo:
 		_boss_bar.max_value = maximum
@@ -1081,6 +1101,13 @@ func show_shop(value: bool) -> void:
 		_shop_dim.visible = value
 	if _minimap != null:
 		_minimap.visible = not value
+	# Chefe/combo não desenham sobre a loja aberta.
+	_boss_bar.visible = _boss_ativo and not value
+	_boss_name.visible = _boss_ativo and not value
+	if _boss_plate != null:
+		_boss_plate.visible = _boss_ativo and not value
+	_combo_label.visible = not value and _combo > 1
+	_hint_label.visible = not value and _hint_label.text != ""
 	if value:
 		_selecionar_loja(_loja_idx)
 
