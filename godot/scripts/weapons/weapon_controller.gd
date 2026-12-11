@@ -8,6 +8,25 @@ signal ammo_changed(current: int, magazine: int, weapon_name: String)
 signal reloading_changed(value: bool)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
+const BULLET_TEX: Texture2D = preload("res://assets/sprites/ui/large_bullet.png")
+const FLASH_TEX: Texture2D = preload("res://assets/sprites/particles/flare_01.png")
+
+
+## Clarao curto na boca da arma a cada disparo.
+func _clarao(na_boca: Vector2, direcao: Vector2) -> void:
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_tree().root
+	var f := Sprite2D.new()
+	f.texture = FLASH_TEX
+	f.scale = Vector2(0.55, 0.55)
+	f.rotation = direcao.angle()
+	f.modulate = Color(1.6, 1.3, 0.8, 0.9)
+	host.add_child(f)
+	f.global_position = na_boca
+	var tw := create_tween()
+	tw.tween_property(f, "modulate:a", 0.0, 0.05)
+	tw.tween_callback(f.queue_free)
 
 ## weapon_name (WeaponData) -> slug do arquivo em assets/audio/sfx/
 ## (mesmos nomes de SFX_FILES em src/systems/audio.ts).
@@ -116,6 +135,7 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 	_cooldown = w.shoot_rate
 	_ammo[_key(w)] = ammo_of_current() - 1
 	var base := direction.normalized()
+	_clarao(from, base)
 	for i in range(w.bullet_count):
 		var offset := 0.0
 		if w.spread > 0.0:
@@ -131,7 +151,10 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 			1,
 			w.explosive,
 			w.explosion_radius,
-			w.pierce)
+			w.pierce,
+			BULLET_TEX,
+			w.projectile_tint,
+			w.projectile_scale)
 		var host := get_tree().current_scene
 		if host == null:
 			host = get_tree().root

@@ -8,6 +8,7 @@ extends CharacterBody2D
 signal died(enemy: Enemy)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
+const FLARE_TEX: Texture2D = preload("res://assets/sprites/particles/flare_01.png")
 
 @export var data: EnemyData
 
@@ -17,6 +18,7 @@ var dead: bool = false
 var _shoot_left: float = 0.0
 var _contact_left: float = 0.0
 var _flash_left: float = 0.0
+var _tint_real: Color = Color.WHITE ## tint do dado levantada pro branco (o sprite nao pode ficar escuro)
 
 @onready var body: Sprite2D = $Body
 @onready var anim: BodyAnim = $BodyAnim
@@ -29,7 +31,11 @@ func _ready() -> void:
 	health = data.health
 	if data.sprite != null:
 		body.texture = data.sprite
-	body.modulate = data.tint
+	var lift := 0.35 if data is BossData else 0.55
+	_tint_real = data.tint.lerp(Color.WHITE, lift)
+	body.modulate = _tint_real
+	if data is BossData:
+		body.scale *= (data as BossData).visual_scale
 	var forma := CircleShape2D.new()
 	forma.radius = data.radius
 	shape_node.shape = forma
@@ -49,7 +55,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_flash_left = maxf(0.0, _flash_left - delta)
 	if _flash_left <= 0.0:
-		body.modulate = data.tint
+		body.modulate = _tint_real
 	_contact_left = maxf(0.0, _contact_left - delta)
 
 	var player := _target_node()
@@ -114,12 +120,60 @@ func _fire_at(target: Vector2) -> void:
 	anim.recoil(2.0)
 	var dir := (target - global_position).normalized().rotated(randf_range(-0.06, 0.06))
 	var p: Projectile = PROJECTILE_SCENE.instantiate()
-	p.setup(dir, data.bullet_speed, data.damage, 2)
+	var cuspe := data.goo_color.a > 0.0
+	p.setup(dir, data.bullet_speed, data.damage, 2, false, 0.0, false, null,
+		data.goo_color if cuspe else Color.WHITE, 1.8 if cuspe else 1.0)
 	var host := get_tree().current_scene
 	if host == null:
 		host = get_tree().root
 	host.add_child(p)
 	p.global_position = global_position + dir * (data.radius + 6.0)
+
+
+## Gosma do hit/morte: borrifo curto (voa e apaga) + decalque no chao
+## que fica alguns segundos. Pool simples pelo grupo "goo" (teto 40).
+func _gosma(qtd: int, decalque: bool = false) -> void:
+	if data == null or data.goo_color.a <= 0.0:
+		return
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_tree().root
+	var existentes := get_tree().get_nodes_in_group("goo")
+	while existentes.size() > 40:
+		(existentes[0] as Node).queue_free()
+		existentes.remove_at(0)
+	for i in range(qtd):
+		var s := Sprite2D.new()
+		s.texture = FLARE_TEX
+		var cor := data.goo_color
+		cor.a = 0.85
+		s.modulate = cor
+		s.rotation = randf() * TAU
+		s.scale = Vector2(0.4, 0.4) * randf_range(0.7, 1.3)
+		host.add_child(s)
+		s.add_to_group("goo")
+		s.global_position = global_position + Vector2(randf_range(-12.0, 12.0), randf_range(-12.0, 12.0))
+		var destino := s.global_position + Vector2(randf_range(-28.0, 28.0), randf_range(-28.0, 28.0))
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(s, "global_position", destino, 0.32)
+		tw.tween_property(s, "modulate:a", 0.0, 0.32)
+		tw.chain().tween_callback(s.queue_free)
+	if decalque:
+		var d := Sprite2D.new()
+		d.texture = FLARE_TEX
+		var cor2 := data.goo_color
+		cor2 = Color(cor2.r * 0.7, cor2.g * 0.7, cor2.b * 0.7, 0.5)
+		d.modulate = cor2
+		d.scale = Vector2(1.7, 0.6)
+		d.rotation = randf() * TAU
+		host.add_child(d)
+		d.add_to_group("goo")
+		d.global_position = global_position
+		var tw2 := create_tween()
+		tw2.tween_interval(4.0)
+		tw2.tween_property(d, "modulate:a", 0.0, 0.8)
+		tw2.tween_callback(d.queue_free)
 
 
 ## from_faction 1 = dano do jogador (projétil/explosao dele).
@@ -130,7 +184,9 @@ func take_damage(amount: float, from_faction: int = 0) -> void:
 	_flash_left = 0.09
 	body.modulate = Color(2.2, 1.4, 1.2)
 	anim.punch()
+	_gosma(3)
 	if health <= 0.0:
+		_gosma(5, true)
 		dead = true
 		died.emit(self)
 		# Corpo cai antes de sumir (play_death) — o sinal ja saiu, ento o

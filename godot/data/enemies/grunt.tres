@@ -13,3 +13,4 @@ radius = 16
 can_shoot = false
 tint = Color(0.545, 0.251, 0.251, 1)
 sprite = ExtResource("2")
+goo_color = Color(0.45, 0.78, 0.32, 1)

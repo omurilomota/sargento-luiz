@@ -15,4 +15,14 @@ func _ready() -> void:
 	var caminho := "user://menu_capture.png"
 	var erro := img.save_png(caminho)
 	print("CAPTURE MENU erro=", erro, " caminho=", caminho)
-	get_tree().quit(0 if erro == OK else 1)
+	# segunda foto: configuracoes abertas (sliders de volume visiveis?)
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_O
+	ev.pressed = true
+	menu.call("_unhandled_input", ev)
+	for i in range(15):
+		await get_tree().process_frame
+	var img2 := get_viewport().get_texture().get_image()
+	var erro2 := img2.save_png("user://menu_settings.png")
+	print("CAPTURE SETTINGS erro=", erro2)
+	get_tree().quit(0 if erro == OK and erro2 == OK else 1)

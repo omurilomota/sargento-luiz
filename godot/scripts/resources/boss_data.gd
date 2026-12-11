@@ -7,3 +7,4 @@ extends EnemyData
 @export var is_static: bool = false
 @export var can_charge: bool = true
 @export var enrage_below: float = 0.4
+@export var visual_scale: float = 1.0 ## escala do sprite (assinatura por chefe)

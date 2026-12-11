@@ -17,3 +17,4 @@ extends Resource
 @export var hunts_objective: bool = false ## archer do Castelo: ignora o jogador e caça o alvo do protect
 @export var sprite: Texture2D
 @export var tint: Color = Color(1, 1, 1)
+@export var goo_color: Color = Color(0, 0, 0, 0) ## gosma no hit/morte; alpha 0 = sem gosma

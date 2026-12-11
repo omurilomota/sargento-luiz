@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BossData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemies/robot.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/manBrown_gun.png" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,7 +11,8 @@ speed = 60
 damage = 20
 radius = 42
 can_shoot = false
-tint = Color(0.416, 0.353, 0.314, 1)
+tint = Color(0.8, 0.68, 0.4, 1)
 is_static = false
 can_charge = true
 sprite = ExtResource("2")
+visual_scale = 1.5
