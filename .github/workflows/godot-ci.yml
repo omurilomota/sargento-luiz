@@ -93,3 +93,8 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot res://tests/anim_test.tscn
+
+      - name: Audio test (buses Music/SFX e volumes)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/audio_test.tscn

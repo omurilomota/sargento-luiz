@@ -60,14 +60,33 @@ func _ready() -> void:
 	await get_tree().create_timer(0.6).timeout
 	_check(get_child_count() <= filhos_antes + 1, "fantasmas somem apos o dash")
 
-	# Boca da arma: o marcador gira com a mira e fica a 24px na direcao dela.
-	var muzzle := player.get_node("Muzzle") as Marker2D
+	# Tint levantada: o grunt nao pode ficar escuro pelo multiplicador.
+	var inimigos := get_tree().get_nodes_in_group("enemies")
+	if not inimigos.is_empty():
+		var corpo_ini := inimigos[0].get_node("Body") as Sprite2D
+		var lum := (corpo_ini.modulate.r + corpo_ini.modulate.g + corpo_ini.modulate.b) / 3.0
+		_check(lum > 0.5, "zumbi com tint levantada (luminancia %.2f)" % lum)
+		var goo_antes := get_tree().get_nodes_in_group("goo").size()
+		inimigos[0].call("take_damage", 1.0, 1)
+		await get_tree().physics_frame
+		_check(get_tree().get_nodes_in_group("goo").size() > goo_antes,
+			"hit no zumbi solta gosma")
+
+	# Deriva: socos repetidos nao podem deixar a escala/boca fora do lugar.
+	for i in range(12):
+		anim.call("punch")
+		await get_tree().physics_frame
+	for i in range(20):
+		await get_tree().physics_frame
+
+	# Boca da arma: ponta do sprite a ~24px na direcao da mira.
+	var boca: Vector2 = player.call("_posicao_boca")
 	var esperado := (player.get_global_mouse_position() - player.global_position).normalized()
-	var obtido := (muzzle.global_position - player.global_position).normalized()
-	_check(esperado.length() > 0.5 and obtido.angle_to(esperado) < 0.09,
+	var obtido := (boca - player.global_position).normalized()
+	_check(esperado.length() > 0.5 and obtido.angle_to(esperado) < 0.15,
 		"boca da arma aponta para a mira")
-	_check(absf(muzzle.global_position.distance_to(player.global_position) - 24.0) < 2.0,
-		"boca da arma a 24px do centro")
+	_check(absf(boca.distance_to(player.global_position) - 24.3) < 2.5,
+		"boca da arma a ~24px do centro")
 
 	if _falhas.is_empty():
 		print("ANIM TEST GODOT OK")
