@@ -8,6 +8,7 @@ signal died
 signal health_changed(value: float, maximum: float)
 signal skills_changed(text: String)
 signal shield_changed(charges: int, maximum: int)
+signal medkits_changed(count: int)
 
 const POSE_NAMES := ["stand", "hold", "gun", "machine", "silencer", "reload"]
 const BASE_SPEED := 230.0
@@ -153,6 +154,23 @@ func apply_class_by_id(class_id: String) -> void:
 		apply_class(load(caminho))
 
 
+## Usa um medkit do estoque da run: +30 HP (tecla H, como no TS).
+func usar_medkit() -> bool:
+	if dead:
+		return false
+	var run := get_node_or_null("/root/RunState")
+	if run == null:
+		return false
+	var n := int(run.get("medkits"))
+	if n <= 0 or health >= max_health:
+		return false
+	run.set("medkits", n - 1)
+	heal(30.0)
+	_sfx("powerup")
+	medkits_changed.emit(n - 1)
+	return true
+
+
 func unlock_fury() -> void:
 	fury_unlocked = true
 	_emit_skills()
@@ -223,6 +241,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_pressed("shoot") and aim_dir != Vector2.ZERO:
 			if controller.try_shoot(aim_dir, _posicao_boca()):
 				anim.recoil()
+		if Input.is_action_just_pressed("medkit"):
+			usar_medkit()
 		if Input.is_action_just_pressed("reload"):
 			controller.start_reload()
 		if Input.is_action_just_pressed("weapon_prev"):
