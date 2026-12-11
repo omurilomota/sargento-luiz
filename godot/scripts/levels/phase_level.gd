@@ -124,6 +124,8 @@ func _ready() -> void:
 	hud.set_shop_weapons(_itens_loja_armas())
 	hud.set_shop_perk(_proximo_perk_item())
 	hud.set_shop_skins(_itens_loja_skins())
+	hud.lembranca_requested.connect(alternar_lembranca)
+	hud.set_shop_lembrancas(_itens_loja_lembrancas())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -869,6 +871,16 @@ const SKINS: Array = [
 	{"nome": "Deserto", "preco": 200, "tinta": Color(1.15, 0.95, 0.8)},
 	{"nome": "Noturna", "preco": 350, "tinta": Color(0.8, 0.9, 1.2)},
 ]
+## Lembranças (Travessia) — espelho da Cidade (mesma regra nos dois níveis).
+const LEMBRANCAS: Array = [
+	{"id": "cracha_arthur", "nome": "Crachá do Arthur",
+		"desc": "dano +8% — o Arthur aceitou o implante e virou agente",
+		"preco": 150, "icone": "res://assets/sprites/ui/coinGold.png"},
+	{"id": "radio_vale", "nome": "Rádio do Vale",
+		"desc": "recarga 12% mais rápida — a voz dela guia a sintonia",
+		"preco": 150, "icone": "res://assets/sprites/player/soldier1_hold.png"},
+]
+const LEMBRANCA_SLOTS := 3
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
@@ -953,6 +965,67 @@ func _ao_pedir_skin(idx: int) -> void:
 		hud.set_shop_skins(_itens_loja_skins())
 	player.apply_skin(idx)
 	hud.refresh_detalhe()
+
+
+func _lembranca_def(id: String) -> Dictionary:
+	for d in LEMBRANCAS:
+		if str((d as Dictionary)["id"]) == id:
+			return d
+	return {}
+
+
+func _itens_loja_lembrancas() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("lembrancas_owned") if save != null else []
+	var equip: Array = save.call("lembrancas_equipped") if save != null else []
+	var itens: Array = []
+	for d in LEMBRANCAS:
+		var def := d as Dictionary
+		var id := str(def["id"])
+		itens.append({"id": id, "nome": str(def["nome"]), "desc": str(def["desc"]),
+			"preco": int(def["preco"]), "icone": str(def["icone"]),
+			"owned": possui.has(id), "equipada": equip.has(id)})
+	return itens
+
+
+## Clique na loja: sem posse compra e equipa; com posse alterna o
+## equipamento (slots limitados). Equipar o rádio dispara a memória.
+func alternar_lembranca(id: String) -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var def := _lembranca_def(id)
+	var save := get_node_or_null("/root/SaveSystem")
+	if def.is_empty() or save == null:
+		return
+	var possui: Array = save.call("lembrancas_owned")
+	var equip: Array = save.call("lembrancas_equipped")
+	if not possui.has(id):
+		var preco := int(def["preco"])
+		if coins < preco or equip.size() >= LEMBRANCA_SLOTS:
+			_audio("play_sfx", "error")
+			return
+		coins -= preco
+		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		possui.append(id)
+		save.call("set_lembrancas_owned", possui)
+		equip.append(id)
+	else:
+		if equip.has(id):
+			equip.erase(id)
+		elif equip.size() < LEMBRANCA_SLOTS:
+			equip.append(id)
+		else:
+			_audio("play_sfx", "error")
+			return
+	save.call("set_lembrancas_equipped", equip)
+	player.apply_run_upgrades()
+	hud.set_shop_lembrancas(_itens_loja_lembrancas())
+	hud.refresh_detalhe()
+	if equip.has(id):
+		_audio("play_sfx", "piece")
+		if id == "radio_vale":
+			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

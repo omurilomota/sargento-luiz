@@ -1,0 +1,201 @@
+extends Node
+## Teste do modo Travessia (slice da Cidade): ordem remixada por seed,
+## agente dropa crachá e para com o jogador disfarçado, lembranças na
+## loja com efeito recomposto, perda permanente do mensageiro e spawn
+## por orçamento com arquétipo novo por onda.
+##   godot --headless --path godot res://tests/travessia_test.tscn
+
+var _falhas: Array[String] = []
+
+const FLAG: String = "cidade_mensageiro_morreu"
+
+
+func _check(cond: bool, label: String) -> void:
+	print(("OK   " if cond else "FALHA ") + label)
+	if not cond:
+		_falhas.append(label)
+
+
+func _save() -> Node:
+	return get_node_or_null("/root/SaveSystem")
+
+
+func _limpar_estado_teste() -> void:
+	var save := _save()
+	if save == null:
+		return
+	var d: Dictionary = save.get("data")
+	var flags: Array = d.get("story_flags", [])
+	flags.erase(FLAG)
+	d["story_flags"] = flags
+	save.call("save_data")
+	save.call("set_lembrancas_owned", [])
+	save.call("set_lembrancas_equipped", [])
+
+
+func _instanciar_cidade() -> Node2D:
+	var cena: PackedScene = load("res://scenes/levels/cidade_ruinas.tscn")
+	var nivel: Node2D = cena.instantiate()
+	add_child(nivel)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	nivel.call("skip_intro")
+	await get_tree().physics_frame
+	return nivel
+
+
+func _liberar(nivel: Node2D) -> void:
+	nivel.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _agente_vivo() -> Node2D:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var dados := (e as Node).get("data") as EnemyData
+		if dados != null and dados.registrado and not bool((e as Node).get("dead")):
+			return e as Node2D
+	return null
+
+
+func _ready() -> void:
+	await _run()
+	_check(_concluiu_teste(), "teste da Travessia concluiu o roteiro (sem erro no meio)")
+	if _falhas.is_empty():
+		print("TRAVESSIA TEST GODOT OK")
+		get_tree().quit(0)
+	else:
+		push_error("TRAVESSIA TEST GODOT FALHAS: %d" % _falhas.size())
+		get_tree().quit(1)
+
+
+var _ok_roteiro: bool = false
+
+
+func _concluiu_teste() -> bool:
+	return _ok_roteiro
+
+
+func _run() -> void:
+	var run := get_node_or_null("/root/RunState")
+	_check(run != null, "RunState presente")
+	if run == null:
+		return
+	run.set("mode", "travessia")
+	run.set("travessia_seed", 42)
+	run.call("preparar_travessia")
+	var ordem: Array = run.get("travessia_order")
+	_check(ordem.size() == 16 and int(ordem[0]) == 0,
+		"Travessia: Cidade primeiro, 16 fases na ordem")
+	var vistos := {}
+	var permutacao := ordem.size() == 16
+	for i in ordem:
+		if vistos.has(int(i)):
+			permutacao = false
+		vistos[int(i)] = true
+	_check(permutacao, "Travessia: ordem é permutação das 16 fases")
+
+	_limpar_estado_teste()
+	var nivel := await _instanciar_cidade()
+	var player := nivel.get_node("Player") as Node2D
+
+	# Ritmo: fila da onda traz o agente (arquétipo novo da onda 1).
+	var fila: Array = nivel.get("_fila_spawn")
+	_check(fila.has("res://data/enemies/agente.tres") or _agente_vivo() != null,
+		"onda 1 traz agente registrado na fila ou em campo")
+	# Arquétipo novo da onda 3: a fila montada contém corredor.
+	nivel.call("_start_wave", 2)
+	var fila3: Array = nivel.get("_fila_spawn")
+	var tem_runner := fila3.has("res://data/enemies/runner.tres")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var dd := (e as Node).get("data") as EnemyData
+		if dd != null and dd.display_name == "runner":
+			tem_runner = true
+	_check(tem_runner, "onda 3 apresenta o corredor (arquétipo novo)")
+	# Volta pra onda 1 via _start_wave(0) pro roteiro do crachá.
+	nivel.call("_start_wave", 0)
+	var guarda := 0
+	while _agente_vivo() == null and guarda < 30:
+		nivel.call("_tick_spawn_travessia", 1.0)
+		await get_tree().process_frame
+		guarda += 1
+	var agente := _agente_vivo()
+	_check(agente != null, "gotejamento coloca o agente em campo")
+	if agente == null:
+		_ok_roteiro = true
+		return
+	var pos_agente := agente.global_position
+	agente.call("take_damage", 99999.0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(not get_tree().get_nodes_in_group("pickups").is_empty(),
+		"agente morto derruba o crachá")
+	var pickup := get_tree().get_first_node_in_group("pickups") as Node2D
+	if pickup != null:
+		player.global_position = pickup.global_position
+	for i in range(8):
+		await get_tree().process_frame
+	_check(float(player.get("badge_left")) > 0.0, "recolher o crachá liga o disfarce")
+
+	# Obediência: com todo o resto morto, o agente parado não fere.
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.call("take_damage", 99999.0, 1)
+	await get_tree().process_frame
+	var agente2 := nivel.call("_spawn_enemy", load("res://data/enemies/agente.tres")) as Node2D
+	agente2.global_position = player.global_position + Vector2(30, 0)
+	var pos2 := agente2.global_position
+	var hp_antes := float(player.get("health"))
+	for i in range(25):
+		await get_tree().physics_frame
+	_check(agente2.global_position.distance_to(pos2) < 3.0,
+		"registrado para com o jogador disfarçado")
+	_check(float(player.get("health")) == hp_antes,
+		"registrado parado não fere o jogador")
+	player.set("badge_left", 0.01)
+	for i in range(6):
+		await get_tree().physics_frame
+	_check(float(player.get("badge_left")) == 0.0, "disfarce expira")
+
+	# Lembranças: compra/equipamento com efeito recomposto.
+	nivel.set("coins", 600)
+	nivel.set("state", "shop")
+	var ctrl: Node = player.get_node("WeaponController")
+	var dano0 := float(ctrl.get("class_damage_mult"))
+	var rec0 := float(ctrl.get("reload_mult"))
+	nivel.call("alternar_lembranca", "cracha_arthur")
+	var save := _save()
+	_check(save != null and (save.call("lembrancas_owned") as Array).has("cracha_arthur")
+		and (save.call("lembrancas_equipped") as Array).has("cracha_arthur"),
+		"crachá do Arthur comprado e equipado")
+	_check(absf(float(ctrl.get("class_damage_mult")) - dano0 * 1.08) < 0.002,
+		"crachá do Arthur: dano +8% recomposto")
+	nivel.call("alternar_lembranca", "radio_vale")
+	_check(absf(float(ctrl.get("reload_mult")) - rec0 * 0.88) < 0.002,
+		"rádio do Vale: recarga -12% recomposta")
+	nivel.call("alternar_lembranca", "cracha_arthur")
+	_check(not (save.call("lembrancas_equipped") as Array).has("cracha_arthur")
+		and absf(float(ctrl.get("class_damage_mult")) - dano0) < 0.002,
+		"desequipar o crachá desfaz o bônus")
+	await _liberar(nivel)
+
+	# Perda permanente: protegido existe, morre, flag grava, retry não traz de volta.
+	_limpar_estado_teste()
+	nivel = await _instanciar_cidade()
+	var prot := nivel.get("_protegido") as Node2D
+	_check(prot != null, "Travessia: mensageiro presente no combate")
+	if prot != null:
+		prot.call("take_damage", 9999.0, 2)
+		for i in range(6):
+			await get_tree().process_frame
+	_check(save != null and bool(save.call("has_flag", FLAG)),
+		"morte do mensageiro grava a flag permanente")
+	await _liberar(nivel)
+	nivel = await _instanciar_cidade()
+	_check(nivel.get("_protegido") == null,
+		"retry: mensageiro não volta depois da perda")
+	await _liberar(nivel)
+
+	_limpar_estado_teste()
+	run.set("mode", "campaign")
+	_ok_roteiro = true

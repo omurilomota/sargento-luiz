@@ -41,6 +41,11 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] ECO-05 Perks em escada do TS (1 dos 3 casa com a build) + NPC de loja | evidência: godot/scripts/levels/phase_level.gd#buy_perk
 - [done] SHOP-01 Loja em seções como a do TS (Armas/Consumo/Peças/Upgrades/Perk/Skins/Diário), sem atirar com ela aberta e abertura animada | evidência: godot/scripts/ui/slice_hud.gd#_secao_loja
 - [done] PROP-01 Barril explosivo com cara de barril (tile_505 é braço de sofá do pack, não barril) | evidência: godot/assets/sprites/props/barril_00.png + godot/tools/gen_barrel.ps1
+- [done] TRAV-01 Modo Travessia no menu: ordem de fases remixada por run (seed, Cidade sempre primeira) | evidência: godot/scripts/systems/run_state.gd#preparar_travessia
+- [done] TRAV-02 Crachá roubável: agente registrado dropa, disfarce temporário faz os registrados pararem | evidência: godot/scripts/enemies/enemy.gd#registrado
+- [done] TRAV-03 Lembranças equipáveis na loja (Crachá do Arthur, Rádio do Vale; slots e posse persistida) | evidência: godot/scripts/levels/cidade_ruinas.gd#alternar_lembranca
+- [done] TRAV-04 Perda permanente na Cidade (Travessia): protegido morto grava flag no save, retry não desfaz | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_protegido_morrer
+- [done] TRAV-05 Ritmo Travessia: spawn por orçamento (trickle) e arquétipo novo por onda na Cidade | evidência: godot/scripts/levels/cidade_ruinas.gd#_tick_spawn_travessia
 
 ## A3 Chefes e objetivos
 
