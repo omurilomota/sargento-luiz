@@ -51,6 +51,7 @@ var _aim_dir: Vector2 = Vector2.LEFT ## mira persistida do P2 (ultima direcao)
 var shield_charges: int = 3
 var shield_max: int = 3 ## 3 + upgrades de loja (RunState.up_shield)
 var fury_unlocked: bool = false
+var badge_left: float = 0.0 ## segundos de disfarce com o crachá roubado (Travessia)
 var _shield_active_left: float = 0.0
 var _shield_recharge_left: float = 0.0
 var _fury_active_left: float = 0.0
@@ -253,8 +254,13 @@ func apply_run_upgrades() -> void:
 		pecas = save_p.call("pieces_owned")
 	if class_data != null:
 		var fator_peca := 1.08 if pecas.has("mira") else 1.0
-		controller.class_damage_mult = class_data.damage_mult * pow(1.10, float(up_dmg)) * fator_peca
-		controller.reload_mult = class_data.reload_mult * (0.85 if pecas.has("mola") else 1.0)
+		# Lembranças equipadas (Travessia) entram na recomposição como as
+		# peças: equipar/desequipar só muda o save, o efeito se recompõe.
+		var lems: Array = save_p.call("lembrancas_equipped") if save_p != null else []
+		var fator_lem_dano := 1.08 if lems.has("cracha_arthur") else 1.0
+		var fator_lem_recarga := 0.88 if lems.has("radio_vale") else 1.0
+		controller.class_damage_mult = class_data.damage_mult * pow(1.10, float(up_dmg)) * fator_peca * fator_lem_dano
+		controller.reload_mult = class_data.reload_mult * (0.85 if pecas.has("mola") else 1.0) * fator_lem_recarga
 		speed = BASE_SPEED * class_data.speed_mult * pow(1.05, float(up_spd))
 	controller.mag_bonus = 2 if pecas.has("cabo") else 0
 	var novo_bonus := 20 * up_hp
@@ -309,11 +315,18 @@ func unlock_fury() -> void:
 	_emit_skills()
 
 
+## Crachá roubado recolhido (Travessia): disfarce temporário.
+func receber_cracha(segundos: float = 25.0) -> void:
+	badge_left = maxf(badge_left, segundos)
+	_emit_skills()
+
+
 func _emit_skills() -> void:
 	var furia := "—"
 	if fury_unlocked:
 		furia = ("%.0fs" % _fury_active_left) if _fury_active_left > 0.0 else ("%.0fs" % _fury_cd_left if _fury_cd_left > 0.0 else "pronta [F]")
-	skills_changed.emit("E Escudo x%d   F Furia: %s" % [shield_charges, furia])
+	var cracha := "   Crachá %.0fs" % badge_left if badge_left > 0.0 else ""
+	skills_changed.emit("E Escudo x%d   F Furia: %s%s" % [shield_charges, furia, cracha])
 	shield_changed.emit(shield_charges, shield_max)
 
 
@@ -327,6 +340,10 @@ func _physics_process(delta: float) -> void:
 	_invuln_left = maxf(0.0, _invuln_left - delta)
 	_dash_cd_left = maxf(0.0, _dash_cd_left - delta)
 	_dash_left = maxf(0.0, _dash_left - delta)
+	if badge_left > 0.0:
+		badge_left = maxf(0.0, badge_left - delta)
+		if badge_left <= 0.0:
+			_emit_skills()
 
 	var move: Vector2
 	var aim_dir: Vector2

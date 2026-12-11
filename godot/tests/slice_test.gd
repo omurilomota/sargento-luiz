@@ -65,11 +65,15 @@ func _run() -> void:
 	hud.call("toggle_pause")
 	_check(not get_tree().paused, "pausa volta a rodar")
 
-	# Limpa as 3 ondas; o respiro entre elas e de 3s (BREATH_SECONDS).
+	# Limpa as 3 ondas: spawn por orçamento (gotejamento) — matar em
+	# lotes ate a fila da onda esvaziar e a próxima nascer.
 	for onda in range(3):
-		_matar_todos()
-		await get_tree().create_timer(3.4).timeout
-		await get_tree().physics_frame
+		var guarda := 0
+		while int(nivel.get("wave_index")) < onda + 1 and guarda < 80 \
+				and String(nivel.get("state")) == "wave":
+			_matar_todos()
+			await get_tree().create_timer(0.35).timeout
+			guarda += 1
 		if onda < 2:
 			_check(int(nivel.get("wave_index")) == onda + 1,
 				"onda %d limpa avanca para a %d" % [onda + 1, onda + 2])

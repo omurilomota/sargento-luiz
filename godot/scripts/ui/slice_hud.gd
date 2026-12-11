@@ -16,6 +16,7 @@ signal upgrade_requested(kind: String) ## "damage" | "speed" | "hp" | "shield" |
 signal weapon_requested(index: int)
 signal perk_requested()
 signal skin_requested(idx: int)
+signal lembranca_requested(id: String)
 
 const COR_TITULO := Color(0.784, 0.722, 0.565)
 const COR_TEXTO := Color(0.8, 0.8, 0.8)
@@ -72,6 +73,8 @@ var _boss_ativo: bool = false
 var _coluna_armas: VBoxContainer
 var _coluna_perk: VBoxContainer
 var _coluna_skins: VBoxContainer
+var _coluna_lembrancas: VBoxContainer
+var _lembranca_rows: Array = []
 var _skin_rows: Array = []
 var _loja_diario: Label
 var _shop_tween: Tween = null
@@ -341,6 +344,8 @@ func _montar_loja() -> void:
 	var col_upgrades := _coluna_secao(col_dir)
 	_secao_loja(col_dir, "PERK DA VEZ")
 	_coluna_perk = _coluna_secao(col_dir)
+	_secao_loja(col_dir, "LEMBRANÇAS")
+	_coluna_lembrancas = _coluna_secao(col_dir)
 	_loja_rows.clear()
 	for i in range(LOJA_ITENS.size()):
 		var item: Dictionary = LOJA_ITENS[i]
@@ -498,6 +503,8 @@ func _comprar_selecionado() -> void:
 			weapon_requested.emit(int(item["weapon_idx"]))
 		"skin":
 			skin_requested.emit(int(item["skin_idx"]))
+		"lembranca":
+			lembranca_requested.emit(str(item["lembranca_id"]))
 		"perk":
 			perk_requested.emit()
 		_:
@@ -1166,6 +1173,39 @@ func is_typing() -> bool:
 func complete_typing() -> void:
 	_dialogue_shown = _dialogue_full.length()
 	dialogue_label.text = _dialogue_full
+
+
+## Linhas de lembranças da loja (Travessia), reconstruidas a cada chamada:
+## comprar posseia, clicar de novo equipa/desequipa (slots no nível).
+func set_shop_lembrancas(itens: Array) -> void:
+	for linha in _lembranca_rows:
+		var b := (linha as Dictionary)["button"] as Button
+		_loja_rows.erase(linha)
+		if is_instance_valid(b):
+			b.get_parent().remove_child(b)
+			b.queue_free()
+	_lembranca_rows.clear()
+	for item in itens:
+		var d: Dictionary = item
+		var linha_item := {
+			"nome": "Lembranca_" + str(d["id"]),
+			"titulo": str(d["nome"]),
+			"desc": str(d["desc"]),
+			"preco": str(d["preco"]),
+			"icone": str(d["icone"]),
+			"kind": "lembranca",
+			"lembranca_id": str(d["id"]),
+			"nivel": ("equipada — clique tira" if bool(d.get("equipada", false))
+				else "na mochila — clique equipa" if bool(d.get("owned", false))
+				else "não comprada"),
+		}
+		if bool(d.get("owned", false)):
+			linha_item["preco"] = "—"
+		var b := _linha_loja(_coluna_lembrancas, _loja_rows.size(), linha_item)
+		var capturado := str(d["id"])
+		b.pressed.connect(func() -> void: lembranca_requested.emit(capturado))
+		_lembranca_rows.append(_loja_rows[_loja_rows.size() - 1])
+	_selecionar_loja(_loja_idx)
 
 
 ## Linhas de skins da loja (compradas ou equipadas), reconstruidas a cada chamada.

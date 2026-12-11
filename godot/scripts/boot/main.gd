@@ -1,14 +1,15 @@
 extends Control
 ## Menu inicial — replica de drawMenu (src/systems/renderer.ts) em nos
-## Control do editor: fundo de concreto do pack, modos (1-4), classes
-## (5-8), rodape de comandos e ENTER para jogar. Os 4 modos tem sistema
-## real no Godot (campanha/hardcore/bots/P2) — linha acesa so com efeito.
+## Control do editor: fundo de concreto do pack, modos (1-5), classes,
+## rodape de comandos e ENTER para jogar. Os 5 modos tem sistema real
+## no Godot (campanha/hardcore/bots/P2/travessia) — linha so com efeito.
 
 const MODES: Array = [
 	{"id": "campaign", "key": "1", "name": "CAMPANHA", "desc": "História com cutscenes", "color": Color(0.478, 0.604, 0.416), "enabled": true},
 	{"id": "competitive", "key": "2", "name": "COMPETITIVO", "desc": "Contra bots de IA", "color": Color(0.376, 0.502, 0.565), "enabled": true},
 	{"id": "local", "key": "3", "name": "LOCAL 2P", "desc": "Mesmo teclado", "color": Color(0.691, 0.439, 0.314), "enabled": true},
 	{"id": "hardcore", "key": "4", "name": "HARDCORE", "desc": "Sem loja, sem cura", "color": Color(0.545, 0.251, 0.251), "enabled": true},
+	{"id": "travessia", "key": "9", "name": "TRAVESSIA", "desc": "Ordem e perdas por run", "color": Color(0.784, 0.722, 0.565), "enabled": true},
 ]
 
 const CLASS_IDS: Array[String] = ["soldado", "sobrevivente", "robo", "medico"]
@@ -264,7 +265,12 @@ func _iniciar(continuar: bool) -> void:
 	_audio_call("play_sfx", "menuSelect")
 	var save := _save()
 	var inicio := 0
-	if continuar and save != null:
+	if str(run.get("mode")) == "travessia":
+		# Run nova sempre remixa; continuar cai na primeira da ordem atual.
+		run.set("travessia_seed", 0)
+		run.call("preparar_travessia")
+		inicio = int(run.call("travessia_primeira_fase"))
+	elif continuar and save != null:
 		inicio = int(save.call("last_phase_index"))
 	var err: int = int(run.call("start_at", inicio))
 	if err != OK:
@@ -430,6 +436,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_mode_index = i
 				_audio_call("play_sfx", "menuMove")
 				_refrescar_linhas()
+		KEY_9:
+			_mode_index = MODES.size() - 1
+			_audio_call("play_sfx", "menuMove")
+			_refrescar_linhas()
 		KEY_5, KEY_6, KEY_7, KEY_8:
 			_selecionar_classe(int(event.physical_keycode - KEY_5))
 		KEY_C:

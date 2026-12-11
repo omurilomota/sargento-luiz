@@ -12,6 +12,8 @@ const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/bosses/boss.tscn")
 const GRUNT_DATA := "res://data/enemies/grunt.tres"
 const SPITTER_DATA := "res://data/enemies/spitter.tres"
+const RUNNER_DATA := "res://data/enemies/runner.tres"
+const AGENTE_DATA := "res://data/enemies/agente.tres"
 const VIGIA_DATA := "res://data/bosses/vigia.tres"
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const BOT_PATHS: Array[String] = [
@@ -23,10 +25,13 @@ const BOT_COINS := {"bot_easy": 8, "bot_medium": 15, "bot_hard": 25}
 const BOT_SCORE := {"bot_easy": 50, "bot_medium": 100, "bot_hard": 200} ## bots.ts
 const BREATH_SECONDS := 3.0
 
+## Ritmo Travessia: cada onda apresenta um arquétipo novo (agente na 1ª,
+## cuspidor na 2ª, corredor na 3ª) e nasce por orçamento — lote inicial
+## na hora, resto em gotejamento (ver _tick_spawn_travessia).
 const WAVES: Array = [
-	{"grunt": 4, "spitter": 0},
-	{"grunt": 5, "spitter": 2},
-	{"grunt": 6, "spitter": 3},
+	{"grunt": 5, "spitter": 0, "runner": 0, "agente": 1},
+	{"grunt": 5, "spitter": 2, "runner": 0, "agente": 1},
+	{"grunt": 6, "spitter": 3, "runner": 3, "agente": 2},
 ]
 const INTRO_LINES: Array[String] = [
 	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
@@ -61,6 +66,9 @@ var _hud_timer: float = 0.0 ## throttle do minimapa/barra do chefe (0,25s)
 var _minimap_walls: Array = [] ## celulas de parede do TileMapLayer
 var _bot_timer: float = 0.0 ## COMPETITIVO: relogio do proximo bot (tempo, nao frame)
 var _bot_next_in: float = 2.0
+var _fila_spawn: Array = [] ## caminhos de EnemyData aguardando o gotejamento
+var _spawn_timer: float = 0.0
+var _protegido: Node2D = null ## mensageiro da Travessia (perda permanente)
 
 @onready var walls: TileMapLayer = $Walls
 @onready var player: Player = $Player
@@ -123,6 +131,8 @@ func _ready() -> void:
 	hud.set_shop_weapons(_itens_loja_armas())
 	hud.set_shop_perk(_proximo_perk_item())
 	hud.set_shop_skins(_itens_loja_skins())
+	hud.lembranca_requested.connect(alternar_lembranca)
+	hud.set_shop_lembrancas(_itens_loja_lembrancas())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -174,6 +184,8 @@ func _process(delta: float) -> void:
 	if state == "done":
 		return
 	_manter_bots(delta)
+	if state == "wave":
+		_tick_spawn_travessia(delta)
 	_atualizar_hud(delta)
 	if state != "shop":
 		var celula := _flow.cell_of(player.global_position)
@@ -284,6 +296,10 @@ func _atualizar_hud(delta: float) -> void:
 	hud.set_minimap(_minimap_walls, player.global_position, inimigos, boss_pos, extra)
 
 
+const FLAG_MENSAGEIRO: String = "cidade_mensageiro_morreu"
+const CRACHA_PICKUP_SCRIPT := "res://scripts/objects/cracha_pickup.gd"
+
+
 func _enter_combat() -> void:
 	_audio("play_music", "combat_ruinas")
 	_combat_time = 0.0
@@ -292,21 +308,97 @@ func _enter_combat() -> void:
 	player.set_physics_process(true)
 	if _player2 != null:
 		_player2.set_physics_process(true)
+	_spawn_protegido_travessia()
 	_start_wave(0)
+
+
+## Mensageiro do batalhão do norte (só Travessia): acompanha o jogador e
+## morre por fogo inimigo. Se a flag já está no save, ele nem vem — a
+## perda é permanente e o retry não a desfaz.
+func _spawn_protegido_travessia() -> void:
+	var run := get_node_or_null("/root/RunState")
+	if run == null or not bool(run.call("eh_travessia")):
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and bool(save.call("has_flag", FLAG_MENSAGEIRO)):
+		hud.toast("O mensageiro não voltou desta travessia")
+		return
+	var npc := CharacterBody2D.new()
+	npc.set_script(load("res://scripts/objects/npc.gd"))
+	npc.collision_layer = 2
+	npc.collision_mask = 1
+	var spr := Sprite2D.new()
+	spr.name = "Body"
+	spr.texture = load("res://assets/sprites/player/manBrown_stand.png")
+	spr.scale = Vector2(0.9, 0.9)
+	npc.add_child(spr)
+	var forma := CollisionShape2D.new()
+	forma.name = "CollisionShape2D"
+	var circ := CircleShape2D.new()
+	circ.radius = 16.0
+	forma.shape = circ
+	npc.add_child(forma)
+	var rot := Label.new()
+	rot.text = "Mensageiro"
+	rot.position = Vector2(-40, -36)
+	rot.add_theme_font_size_override("font_size", 11)
+	rot.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	npc.add_child(rot)
+	add_child(npc)
+	npc.global_position = player.global_position + Vector2(60, 0)
+	npc.set("ancora", player)
+	npc.set("health", 40.0)
+	npc.add_to_group("objective_target")
+	npc.died.connect(_ao_protegido_morrer)
+	_protegido = npc
+
+
+func _ao_protegido_morrer(_npc: Node) -> void:
+	_protegido.remove_from_group("objective_target")
+	_protegido = null
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null:
+		save.call("add_flag", FLAG_MENSAGEIRO)
+	hud.set_dialogue("Vale: O mensageiro caiu. Isso não se desanda no retry — atravessa com isso.")
+	hud.toast("Mensageiro morto — perda permanente")
 
 
 func _start_wave(index: int) -> void:
 	wave_index = index
 	var def: Dictionary = WAVES[index]
-	_wave_total = int(def["grunt"]) + int(def["spitter"])
+	_wave_total = int(def["grunt"]) + int(def["spitter"]) \
+		+ int(def.get("runner", 0)) + int(def.get("agente", 0))
 	hud.set_wave_progress(0.0)
 	_audio("play_sfx", "waveStart")
 	hud.set_wave("ONDA %d/%d" % [index + 1, WAVES.size()])
 	hud.set_objective("Limpe a onda — cobertura segura tiro: use os caixotes")
+	# Orçamento da onda: fila embaralhada; lote inicial já nasce e o resto
+	# entra em gotejamento (sem despejar o mapa inteiro de uma vez).
+	_fila_spawn.clear()
 	for i in range(int(def["grunt"])):
-		_spawn_enemy(load(GRUNT_DATA))
+		_fila_spawn.append(GRUNT_DATA)
 	for i in range(int(def["spitter"])):
-		_spawn_enemy(load(SPITTER_DATA))
+		_fila_spawn.append(SPITTER_DATA)
+	for i in range(int(def.get("runner", 0))):
+		_fila_spawn.append(RUNNER_DATA)
+	for i in range(int(def.get("agente", 0))):
+		_fila_spawn.append(AGENTE_DATA)
+	_fila_spawn.shuffle()
+	_spawn_timer = 0.0
+	for i in range(mini(4, _fila_spawn.size())):
+		_spawn_enemy(load(str(_fila_spawn.pop_front())))
+
+
+## Gotejamento da onda: um inimigo a cada 0,85s até a fila esvaziar
+## (teto de 12 vivos — o resto espera a vez, como orçamento).
+func _tick_spawn_travessia(delta: float) -> void:
+	if _fila_spawn.is_empty():
+		return
+	_spawn_timer -= delta
+	if _spawn_timer > 0.0 or _enemies_alive >= 12:
+		return
+	_spawn_timer = 0.85
+	_spawn_enemy(load(str(_fila_spawn.pop_front())))
 
 
 func _spawn_enemy(data: EnemyData) -> Node2D:
@@ -319,6 +411,21 @@ func _spawn_enemy(data: EnemyData) -> Node2D:
 	_enemies_alive += 1
 	e.connect("died", _on_enemy_died)
 	return e
+
+
+## Crachá roubado no chão onde o agente caiu.
+func _spawn_cracha(pos: Vector2) -> void:
+	var p: Node2D = load(CRACHA_PICKUP_SCRIPT).new()
+	p.global_position = pos
+	add_child(p)
+	p.coletado.connect(_ao_coletar_cracha)
+
+
+func _ao_coletar_cracha(_pickup: Node2D) -> void:
+	player.receber_cracha(25.0)
+	_audio("play_sfx", "piece")
+	hud.toast("Crachá roubado — registrados param por 25s")
+	hud.set_dialogue("Vale: Pegou o crachá. Com isso os registrados param e olham pro chão.")
 
 
 func _spawn_boss() -> void:
@@ -343,6 +450,9 @@ func debug_spawn_boss() -> void:
 
 
 func _farthest_spawn() -> Vector2:
+	# Longe do jogador, mas sorteado entre os pontos distantes: o campo
+	# não nasce sempre do mesmo canto do mapa.
+	var distantes: Array = []
 	var melhor: Marker2D = null
 	var maior := -1.0
 	for filho in spawns.get_children():
@@ -350,9 +460,13 @@ func _farthest_spawn() -> Vector2:
 		if m == null:
 			continue
 		var d := m.global_position.distance_to(player.global_position)
+		if d > 480.0:
+			distantes.append(m.global_position)
 		if d > maior:
 			maior = d
 			melhor = m
+	if not distantes.is_empty():
+		return distantes[randi() % distantes.size()]
 	return melhor.global_position if melhor != null else player.global_position + Vector2(600, 0)
 
 
@@ -385,7 +499,12 @@ func _on_enemy_died(enemy: Node) -> void:
 		return
 	_audio("play_sfx", "abate")
 	_somar_score(10)
-	if state == "wave" and _enemies_alive <= 0 and not _boss_alive:
+	# Agente registrado morto derruba o crachá: recolher = disfarce.
+	var dados_morto := enemy.get("data") as EnemyData if enemy != null else null
+	if dados_morto != null and dados_morto.registrado:
+		_spawn_cracha((enemy as Node2D).global_position)
+	if state == "wave" and _enemies_alive <= 0 and not _boss_alive \
+			and _fila_spawn.is_empty():
 		if wave_index + 1 < WAVES.size():
 			state = "wave"
 			hud.set_wave("ONDA LIMPA — respire")
@@ -510,6 +629,18 @@ const SKINS: Array = [
 	{"nome": "Deserto", "preco": 200, "tinta": Color(1.15, 0.95, 0.8)},
 	{"nome": "Noturna", "preco": 350, "tinta": Color(0.8, 0.9, 1.2)},
 ]
+## Lembranças (Travessia): objeto da história vira item equipável com
+## efeito passivo. O efeito se recompõe em Player.apply_run_upgrades a
+## partir do save — aqui só posse/equipamento/slots (máx. 3).
+const LEMBRANCAS: Array = [
+	{"id": "cracha_arthur", "nome": "Crachá do Arthur",
+		"desc": "dano +8% — o Arthur aceitou o implante e virou agente",
+		"preco": 150, "icone": "res://assets/sprites/ui/coinGold.png"},
+	{"id": "radio_vale", "nome": "Rádio do Vale",
+		"desc": "recarga 12% mais rápida — a voz dela guia a sintonia",
+		"preco": 150, "icone": "res://assets/sprites/player/soldier1_hold.png"},
+]
+const LEMBRANCA_SLOTS := 3
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
@@ -594,6 +725,67 @@ func _ao_pedir_skin(idx: int) -> void:
 		hud.set_shop_skins(_itens_loja_skins())
 	player.apply_skin(idx)
 	hud.refresh_detalhe()
+
+
+func _lembranca_def(id: String) -> Dictionary:
+	for d in LEMBRANCAS:
+		if str((d as Dictionary)["id"]) == id:
+			return d
+	return {}
+
+
+func _itens_loja_lembrancas() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("lembrancas_owned") if save != null else []
+	var equip: Array = save.call("lembrancas_equipped") if save != null else []
+	var itens: Array = []
+	for d in LEMBRANCAS:
+		var def := d as Dictionary
+		var id := str(def["id"])
+		itens.append({"id": id, "nome": str(def["nome"]), "desc": str(def["desc"]),
+			"preco": int(def["preco"]), "icone": str(def["icone"]),
+			"owned": possui.has(id), "equipada": equip.has(id)})
+	return itens
+
+
+## Clique na loja: sem posse compra e equipa; com posse alterna o
+## equipamento (slots limitados). Equipar o rádio dispara a memória.
+func alternar_lembranca(id: String) -> void:
+	if state != "shop" or _eh_hardcore():
+		return
+	var def := _lembranca_def(id)
+	var save := get_node_or_null("/root/SaveSystem")
+	if def.is_empty() or save == null:
+		return
+	var possui: Array = save.call("lembrancas_owned")
+	var equip: Array = save.call("lembrancas_equipped")
+	if not possui.has(id):
+		var preco := int(def["preco"])
+		if coins < preco or equip.size() >= LEMBRANCA_SLOTS:
+			_audio("play_sfx", "error")
+			return
+		coins -= preco
+		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		possui.append(id)
+		save.call("set_lembrancas_owned", possui)
+		equip.append(id)
+	else:
+		if equip.has(id):
+			equip.erase(id)
+		elif equip.size() < LEMBRANCA_SLOTS:
+			equip.append(id)
+		else:
+			_audio("play_sfx", "error")
+			return
+	save.call("set_lembrancas_equipped", equip)
+	player.apply_run_upgrades()
+	hud.set_shop_lembrancas(_itens_loja_lembrancas())
+	hud.refresh_detalhe()
+	if equip.has(id):
+		_audio("play_sfx", "piece")
+		if id == "radio_vale":
+			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

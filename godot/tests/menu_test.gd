@@ -34,7 +34,7 @@ func _ready() -> void:
 
 	var modos: Node = menu.get_node("ModeRows")
 	var classes: Node = menu.get_node("ClassRows")
-	_check(modos.get_child_count() == 4, "4 linhas de modo")
+	_check(modos.get_child_count() == 5, "5 linhas de modo (com TRAVESSIA)")
 	_check(classes.get_child_count() == 4, "4 linhas de classe")
 	_check(not (modos.get_child(0) as Button).disabled, "CAMPANHA habilitada")
 	_check(not (modos.get_child(1) as Button).disabled, "COMPETITIVO habilitado (bots)")

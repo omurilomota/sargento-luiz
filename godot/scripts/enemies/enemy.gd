@@ -85,6 +85,15 @@ func _physics_process(delta: float) -> void:
 	if dist > 1.0:
 		yaw = to_player.angle()
 
+	# Agente de crachá (Travessia): com o jogador disfarçado pelo crachá
+	# roubado, para, não atira e não encosta — obedece o "registro".
+	if data.registrado and float(player.get("badge_left")) > 0.0 \
+			and not data.hunts_objective:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		anim.update_anim(delta, Vector2.ZERO, yaw)
+		return
+
 	var move_dir := _direction_to(player.global_position)
 	if data.can_shoot:
 		if dist > maxf(data.preferred_range_max, 1.0):
@@ -107,6 +116,14 @@ func _physics_process(delta: float) -> void:
 		_contact_left = 0.8
 		if player.has_method("take_damage"):
 			player.call("take_damage", data.damage * dmg_scale, 2)
+	# Encostou no protegido (mensageiro da Travessia): o fogo morde ele.
+	var prot := get_tree().get_first_node_in_group("objective_target") as Node2D
+	if prot != null and prot != player and is_instance_valid(prot) \
+			and _contact_left <= 0.0 \
+			and global_position.distance_to(prot.global_position) <= data.radius + 18.0:
+		_contact_left = 0.8
+		if prot.has_method("take_damage") and not bool(prot.get("dead")):
+			prot.call("take_damage", data.damage * dmg_scale, 2)
 
 
 func _direction_to(target: Vector2) -> Vector2:
