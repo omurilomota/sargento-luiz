@@ -68,3 +68,28 @@ jobs:
         run: >
           "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           --headless --path godot res://tests/save_test.tscn
+
+      - name: Menu test (menu fiel + campanha encadeada)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/menu_test.tscn
+
+      - name: Gameplay test (intro destravada + movimento)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/gameplay_test.tscn
+
+      - name: Modes test (LOCAL 2P + COMPETITIVO bots + upgrades)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/modes_test.tscn
+
+      - name: HUD test (3 colunas + minimapa + chefe)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/hud_test.tscn
+
+      - name: Anim test (passo, idle e rastro do dash)
+        run: >
+          "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          --headless --path godot res://tests/anim_test.tscn

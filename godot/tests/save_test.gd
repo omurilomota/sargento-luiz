@@ -32,7 +32,8 @@ func _ready() -> void:
 	f.store_string("{isto nao e json")
 	f = null
 	SaveSystem.load_data()
-	_check(int(SaveSystem.data["version"]) == 1, "save corrompido volta ao padrao limpo")
+	_check(int(SaveSystem.data["version"]) == 2, "save corrompido volta ao padrao limpo (v2)")
+	_check(String(SaveSystem.data["selected_class"]) == "soldado", "padrao limpo traz a classe SOLDADO")
 
 	if _falhas.is_empty():
 		print("SAVE TEST GODOT OK")

@@ -1,0 +1,71 @@
+extends Node
+## Teste do HUD 3 colunas (headless): minimapa alimentado com paredes e
+## inimigos, barra do chefe ao spawna-lo, escudo estruturado, typewriter
+## com retrato do falante e pausa com botoes.
+##   godot --headless --path godot res://tests/hud_test.tscn
+
+var _falhas: Array[String] = []
+
+
+func _check(cond: bool, label: String) -> void:
+	if cond:
+		print("OK   ", label)
+	else:
+		_falhas.append(label)
+		print("FALHA ", label)
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	var cena: PackedScene = load("res://scenes/levels/cidade_ruinas.tscn")
+	var nivel: Node2D = cena.instantiate()
+	add_child(nivel)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hud: Node = nivel.get_node("HUD")
+
+	nivel.call("skip_intro")
+	await get_tree().physics_frame
+	nivel.call("_atualizar_hud", 0.3)
+	var minimap: Node = hud.get("_minimap")
+	_check(minimap != null, "minimapa montado no HUD")
+	_check(minimap != null and (minimap.get("walls") as Array).size() > 100,
+		"minimapa recebeu as paredes do TileMapLayer")
+	_check(minimap != null and (minimap.get("enemy_positions") as Array).size() >= 4,
+		"minimapa recebeu os inimigos da onda 1")
+
+	var shield_label := hud.get("_shield_label") as Label
+	_check(shield_label != null and shield_label.text.contains("●●●"),
+		"escudo estruturado mostra 3 cargas")
+
+	hud.call("set_reload_progress", 0.5)
+	var reload_bar := hud.get("_reload_bar") as ProgressBar
+	_check(reload_bar != null and reload_bar.visible and reload_bar.value == 50.0,
+		"barra de recarga aparece a metade")
+
+	nivel.call("debug_spawn_boss")
+	await get_tree().physics_frame
+	nivel.call("_atualizar_hud", 0.3)
+	var boss_bar := hud.get("_boss_bar") as ProgressBar
+	_check(boss_bar != null and boss_bar.visible and boss_bar.value > 0.0,
+		"barra do chefe aparece com vida cheia")
+
+	hud.call("set_dialogue", "Luiz: Teste de typewriter")
+	_check(bool(hud.call("is_typing")), "dialogo comeca digitando")
+	_check(bool((hud.get("_speaker_chip") as Label).visible), "chip do falante aparece")
+	_check(bool((hud.get("_portrait") as TextureRect).visible), "retrato do Luiz aparece")
+	hud.call("complete_typing")
+	_check(not bool(hud.call("is_typing")), "complete_typing termina a fala")
+
+	hud.call("toggle_pause")
+	var botoes: Dictionary = hud.get("_pause_buttons")
+	_check(get_tree().paused and botoes.size() >= 4, "pausa abre com botoes (continuar/musica/efeitos/menu)")
+	hud.call("toggle_pause")
+	_check(not get_tree().paused, "pausa fecha e o mundo volta")
+
+	if _falhas.is_empty():
+		print("HUD TEST GODOT OK")
+		get_tree().quit(0)
+	else:
+		push_error("HUD TEST GODOT FALHAS: %d" % _falhas.size())
+		get_tree().quit(1)
