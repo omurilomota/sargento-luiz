@@ -60,13 +60,13 @@ func _ler_save() -> void:
 	var save := _save()
 	if save == null:
 		return
-	var classe := String(save.call("selected_class"))
+	var classe := str(save.call("selected_class"))
 	var idx := CLASS_IDS.find(classe)
 	if idx >= 0:
 		_class_index = idx
-	var modo := String(save.call("selected_mode"))
+	var modo := str(save.call("selected_mode"))
 	for i in range(MODES.size()):
-		if String(MODES[i]["id"]) == modo and bool(MODES[i]["enabled"]):
+		if str(MODES[i]["id"]) == modo and bool(MODES[i]["enabled"]):
 			_mode_index = i
 
 
@@ -162,8 +162,8 @@ func _montar_linhas() -> void:
 	var modos_box: VBoxContainer = $ModeRows
 	for i in range(MODES.size()):
 		var m: Dictionary = MODES[i]
-		var desc := String(m["desc"]) if bool(m["enabled"]) else "%s · em breve" % String(m["desc"])
-		var linha := _montar_linha(i, String(m["key"]), String(m["name"]), desc,
+		var desc := str(m["desc"]) if bool(m["enabled"]) else "%s · em breve" % str(m["desc"])
+		var linha := _montar_linha(i, str(m["key"]), str(m["name"]), desc,
 			m["color"], 42.0)
 		var botao: Button = linha["button"]
 		botao.disabled = not bool(m["enabled"])
@@ -257,7 +257,7 @@ func _iniciar(continuar: bool) -> void:
 	if run == null:
 		_mostrar_erro("RunState nao carregou — o jogo nao sai do menu.")
 		return
-	run.set("mode", String(MODES[_mode_index]["id"]))
+	run.set("mode", str(MODES[_mode_index]["id"]))
 	run.set("class_id", CLASS_IDS[_class_index])
 	if not continuar:
 		run.call("reset_upgrades")
@@ -398,7 +398,7 @@ func _alternar_dev() -> void:
 			_estilizar_botao_simples(b)
 			var capturado := i
 			b.pressed.connect(func() -> void:
-				run.set("mode", String(MODES[_mode_index]["id"]))
+				run.set("mode", str(MODES[_mode_index]["id"]))
 				run.set("class_id", CLASS_IDS[_class_index])
 				run.call("start_at", capturado))
 			grade.add_child(b)
