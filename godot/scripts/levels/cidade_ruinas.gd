@@ -122,6 +122,7 @@ func _ready() -> void:
 	hud.perk_requested.connect(buy_perk)
 	hud.set_shop_weapons(_itens_loja_armas())
 	hud.set_shop_perk(_proximo_perk_item())
+	hud.set_shop_skins(_itens_loja_skins())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -132,7 +133,7 @@ func _ready() -> void:
 	var ach0 := get_node_or_null("/root/Achievements")
 	if ach0 != null:
 		ach0.unlocked.connect(func(_id: String, nome: String) -> void: hud.toast("Conquista: " + nome))
-	hud.skin_requested.connect(player.apply_skin)
+	hud.skin_requested.connect(_ao_pedir_skin)
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
@@ -504,6 +505,11 @@ const PERKS: Array = [
 	{"nome": "Mira da tropa II", "desc": "Dano +10%", "kind": "damage", "preco": 90},
 	{"nome": "Fôlego de trincheira", "desc": "Velocidade +5%", "kind": "speed", "preco": 90},
 ]
+const SKINS: Array = [
+	{"nome": "Padrão", "preco": 0, "tinta": Color.WHITE},
+	{"nome": "Deserto", "preco": 200, "tinta": Color(1.15, 0.95, 0.8)},
+	{"nome": "Noturna", "preco": 350, "tinta": Color(0.8, 0.9, 1.2)},
+]
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
@@ -552,6 +558,42 @@ func _verificar_combos() -> void:
 			mostrados.append(par[0])
 			run.set("combo_shown", mostrados)
 			hud.toast(str(par[1]))
+
+
+func _itens_loja_skins() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var possui: Array = save.call("owned_skins") if save != null else [0]
+	var atual := int(save.call("skin_idx")) if save != null else 0
+	var itens: Array = []
+	for i in range(SKINS.size()):
+		itens.append({"index": i, "nome": String(SKINS[i]["nome"]),
+			"preco": int(SKINS[i]["preco"]), "tinta": SKINS[i]["tinta"],
+			"owned": possui.has(i), "equipada": i == atual})
+	return itens
+
+
+## Skin pedida (pausa cicla só possuídas; loja compra as demais).
+func _ao_pedir_skin(idx: int) -> void:
+	if idx < 0 or idx >= SKINS.size():
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var possui: Array = save.call("owned_skins")
+	if not possui.has(idx):
+		var preco := int(SKINS[idx]["preco"])
+		if state != "shop" or coins < preco:
+			_audio("play_sfx", "error")
+			return
+		coins -= preco
+		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		possui.append(idx)
+		possui.sort()
+		save.call("set_owned_skins", possui)
+		hud.set_shop_skins(_itens_loja_skins())
+	player.apply_skin(idx)
+	hud.refresh_detalhe()
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

@@ -69,6 +69,12 @@ var _det_nivel: Label
 var _loja_lista: VBoxContainer
 var _loja_rolagem: ScrollContainer
 var _boss_ativo: bool = false
+var _coluna_armas: VBoxContainer
+var _coluna_perk: VBoxContainer
+var _coluna_skins: VBoxContainer
+var _skin_rows: Array = []
+var _loja_diario: Label
+var _shop_tween: Tween = null
 var _weapon_rows: Array = []
 var _perk_row: Button = null
 
@@ -305,8 +311,8 @@ func _montar_loja() -> void:
 	corpo.add_theme_constant_override("separation", 24)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(corpo)
-	# Lista rolável: com armas/peças/perk são ~19 linhas — sem scroll o
-	# fim da lista era cortado para fora do painel.
+	# Rolagem única com as duas colunas de seções (layout do TS: seções
+	# empilhadas com cabeçalho, skins e diário embaixo das colunas).
 	var rolagem := ScrollContainer.new()
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rolagem.follow_focus = true
@@ -314,15 +320,43 @@ func _montar_loja() -> void:
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	corpo.add_child(rolagem)
 	_loja_rolagem = rolagem
-	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 12)
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rolagem.add_child(lista)
+	var raiz_col := VBoxContainer.new()
+	raiz_col.add_theme_constant_override("separation", 14)
+	raiz_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(raiz_col)
+	_loja_lista = raiz_col
+	var colunas := HBoxContainer.new()
+	colunas.add_theme_constant_override("separation", 24)
+	colunas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	raiz_col.add_child(colunas)
+	var col_esq := _coluna_secao(colunas)
+	var col_dir := _coluna_secao(colunas)
+	_secao_loja(col_esq, "ARMAS")
+	_coluna_armas = _coluna_secao(col_esq)
+	_secao_loja(col_esq, "CONSUMO")
+	var col_consumo := _coluna_secao(col_esq)
+	_secao_loja(col_esq, "PEÇAS")
+	var col_pecas := _coluna_secao(col_esq)
+	_secao_loja(col_dir, "UPGRADES")
+	var col_upgrades := _coluna_secao(col_dir)
+	_secao_loja(col_dir, "PERK DA VEZ")
+	_coluna_perk = _coluna_secao(col_dir)
 	_loja_rows.clear()
 	for i in range(LOJA_ITENS.size()):
 		var item: Dictionary = LOJA_ITENS[i]
-		_linha_loja(lista, i, item)
-	_loja_lista = lista
+		var kind_item := str(item["kind"])
+		var destino: VBoxContainer = col_consumo
+		if kind_item.begins_with("piece:"):
+			destino = col_pecas
+		elif kind_item in ["damage", "speed", "hp", "shield"]:
+			destino = col_upgrades
+		_linha_loja(destino, i, item)
+	_secao_loja(raiz_col, "SKINS")
+	_coluna_skins = _coluna_secao(raiz_col)
+	_secao_loja(raiz_col, "DIÁRIO")
+	_loja_diario = _rotulo("", 11, COR_DIM)
+	_loja_diario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	raiz_col.add_child(_loja_diario)
 
 	var detalhe := Panel.new()
 	detalhe.custom_minimum_size = Vector2(300, 0)
@@ -369,6 +403,23 @@ func _montar_loja() -> void:
 	_selecionar_loja(0)
 
 
+func _coluna_secao(pai: Container) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pai.add_child(v)
+	return v
+
+
+## Cabeçalho de seção da loja (ARMAS/CONSUMO/PEÇAS/UPGRADES... como no TS).
+func _secao_loja(pai: Container, titulo: String) -> void:
+	var rot := _rotulo(titulo, 13, COR_TITULO, true)
+	pai.add_child(rot)
+	var linha_sep := HSeparator.new()
+	linha_sep.modulate.a = 0.35
+	pai.add_child(linha_sep)
+
+
 func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 	var b := Button.new()
 	b.name = str(item["nome"])
@@ -382,6 +433,7 @@ func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.texture_filter = TextureRect.TEXTURE_FILTER_NEAREST
+		img.modulate = item.get("tinta", Color.WHITE)
 		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(img)
 		_colocar(img, 0, 0, 0, 0, 12, 12, 48, 48)
@@ -444,6 +496,8 @@ func _comprar_selecionado() -> void:
 			refill_requested.emit()
 		"weapon":
 			weapon_requested.emit(int(item["weapon_idx"]))
+		"skin":
+			skin_requested.emit(int(item["skin_idx"]))
 		"perk":
 			perk_requested.emit()
 		_:
@@ -474,7 +528,7 @@ func set_shop_weapons(itens: Array) -> void:
 		}
 		if bool(d["owned"]):
 			linha_item["preco"] = "—"
-		var b := _linha_loja(_loja_lista, _loja_rows.size(), linha_item)
+		var b := _linha_loja(_coluna_armas, _loja_rows.size(), linha_item)
 		var capturado := int(d["index"])
 		b.pressed.connect(func() -> void: weapon_requested.emit(capturado))
 		_weapon_rows.append(_loja_rows[_loja_rows.size() - 1])
@@ -493,7 +547,7 @@ func set_shop_perk(item: Dictionary) -> void:
 	if item.is_empty():
 		_selecionar_loja(_loja_idx)
 		return
-	_perk_row = _linha_loja(_loja_lista, _loja_rows.size(), item)
+	_perk_row = _linha_loja(_coluna_perk, _loja_rows.size(), item)
 	_perk_row.pressed.connect(func() -> void: perk_requested.emit())
 	_selecionar_loja(_loja_idx)
 
@@ -774,11 +828,16 @@ const SKIN_NOMES: Array[String] = ["Padrão", "Deserto", "Noturna"]
 
 
 func _ciclar_skin() -> void:
+	# Na pausa, cicla só skins já possuídas (comprar é na loja).
 	var save := get_node_or_null("/root/SaveSystem")
 	if save == null:
 		return
-	var novo := (int(save.call("skin_idx")) + 1) % 3
-	skin_requested.emit(novo)
+	var possui: Array = save.call("owned_skins")
+	if possui.is_empty():
+		return
+	var pos := possui.find(int(save.call("skin_idx")))
+	var proximo: int = possui[(pos + 1) % possui.size()]
+	skin_requested.emit(proximo)
 	_atualizar_botoes_pausa()
 
 
@@ -875,10 +934,19 @@ func registrar_abate() -> void:
 	_combo_label.text = "COMBO x%d" % _combo
 
 
+## Marca o input como tratado se houver viewport (a cena pode estar
+## sendo trocada/liberada quando a tecla chega — sem viewport, ignora).
+func _marcar_input() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("sheet"):
-		_sheet_panel.visible = not _sheet_panel.visible
-		get_viewport().set_input_as_handled()
+		if not shop_panel.visible:
+			_sheet_panel.visible = not _sheet_panel.visible
+		_marcar_input()
 		return
 	if shop_panel.visible:
 		# Loja aberta: W/S escolhe, ENTER compra, ESC sai (sem pausar junto).
@@ -886,16 +954,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			match event.physical_keycode:
 				KEY_W, KEY_UP:
 					_selecionar_loja(_loja_idx - 1)
-					get_viewport().set_input_as_handled()
+					_marcar_input()
 				KEY_S, KEY_DOWN:
 					_selecionar_loja(_loja_idx + 1)
-					get_viewport().set_input_as_handled()
+					_marcar_input()
 				KEY_ENTER, KEY_KP_ENTER:
 					_comprar_selecionado()
-					get_viewport().set_input_as_handled()
+					_marcar_input()
 				KEY_ESCAPE:
 					shop_left.emit()
-					get_viewport().set_input_as_handled()
+					_marcar_input()
 		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
@@ -913,8 +981,10 @@ func toggle_pause() -> void:
 		_atualizar_botoes_pausa()
 		if _pause_buttons.has("resume"):
 			(_pause_buttons["resume"] as Button).grab_focus()
-	elif get_viewport().gui_get_focus_owner() != null:
-		get_viewport().gui_get_focus_owner().release_focus()
+	else:
+		var vp := get_viewport()
+		if vp != null and vp.gui_get_focus_owner() != null:
+			vp.gui_get_focus_owner().release_focus()
 
 
 func _process(delta: float) -> void:
@@ -1061,7 +1131,7 @@ func toast(text: String) -> void:
 
 
 func set_dialogue(text: String) -> void:
-	dialogue_panel.visible = text != ""
+	dialogue_panel.visible = text != "" and not shop_panel.visible
 	for no in _weapon_nodes:
 		(no as CanvasItem).visible = text == ""
 	if text == "":
@@ -1098,8 +1168,61 @@ func complete_typing() -> void:
 	dialogue_label.text = _dialogue_full
 
 
+## Linhas de skins da loja (compradas ou equipadas), reconstruidas a cada chamada.
+func set_shop_skins(itens: Array) -> void:
+	for linha in _skin_rows:
+		var b := (linha as Dictionary)["button"] as Button
+		_loja_rows.erase(linha)
+		if is_instance_valid(b):
+			b.get_parent().remove_child(b)
+			b.queue_free()
+	_skin_rows.clear()
+	for item in itens:
+		var d: Dictionary = item
+		var linha_item := {
+			"nome": "BuySkin%d" % int(d["index"]),
+			"titulo": str(d["nome"]),
+			"desc": "skin do personagem",
+			"preco": str(d["preco"]),
+			"icone": "res://assets/sprites/player/manBlue_stand.png",
+			"tinta": d["tinta"],
+			"kind": "skin",
+			"skin_idx": int(d["index"]),
+			"nivel": ("equipada" if bool(d["equipada"]) else "na mochila" if bool(d["owned"]) else "não comprada"),
+		}
+		if bool(d["owned"]):
+			linha_item["preco"] = "—"
+		var b := _linha_loja(_coluna_skins, _loja_rows.size(), linha_item)
+		var capturado := int(d["index"])
+		b.pressed.connect(func() -> void: skin_requested.emit(capturado))
+		_skin_rows.append(_loja_rows[_loja_rows.size() - 1])
+	_selecionar_loja(_loja_idx)
+
+
+func _atualizar_diario_loja() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null or _loja_diario == null:
+		return
+	var entradas: Array = save.call("diary_entries")
+	if entradas.is_empty():
+		_loja_diario.text = "Nenhuma entrada ainda — feche fases para registrar."
+		return
+	var ultimas: Array = []
+	for i in range(maxi(0, entradas.size() - 3), entradas.size()):
+		ultimas.append(str((entradas[i] as Dictionary)["texto"]))
+	_loja_diario.text = " · ".join(ultimas)
+
+
 func show_shop(value: bool) -> void:
 	shop_panel.visible = value
+	# Loja é modal: dim+painel sobem pra frente de TODO o HUD (rótulos,
+	# diálogo e ficha desenhados depois não vazam por cima da loja).
+	if value and _shop_dim != null:
+		var raiz := $Root as Control
+		raiz.move_child(_shop_dim, raiz.get_child_count() - 1)
+		raiz.move_child(shop_panel, raiz.get_child_count() - 1)
+	dialogue_panel.visible = not value and _dialogue_full != "" \
+		and not get_tree().paused
 	if _shop_dim != null:
 		_shop_dim.visible = value
 	if _minimap != null:
@@ -1112,6 +1235,22 @@ func show_shop(value: bool) -> void:
 	_combo_label.visible = not value and _combo > 1
 	_hint_label.visible = not value and _hint_label.text != ""
 	if value:
+		# Abertura não é um corte seco: escurece e assenta o painel.
+		_atualizar_diario_loja()
+		if _shop_tween != null and _shop_tween.is_valid():
+			_shop_tween.kill()
+		shop_panel.pivot_offset = shop_panel.size / 2.0
+		shop_panel.modulate.a = 0.0
+		shop_panel.scale = Vector2(0.97, 0.97)
+		if _shop_dim != null:
+			_shop_dim.color.a = 0.0
+		_shop_tween = create_tween()
+		_shop_tween.set_parallel(true)
+		_shop_tween.tween_property(shop_panel, "modulate:a", 1.0, 0.22)
+		_shop_tween.tween_property(shop_panel, "scale", Vector2.ONE, 0.28) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		if _shop_dim != null:
+			_shop_tween.tween_property(_shop_dim, "color:a", 0.55, 0.22)
 		_selecionar_loja(_loja_idx)
 
 

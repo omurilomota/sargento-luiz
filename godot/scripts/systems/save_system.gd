@@ -58,6 +58,7 @@ func _padrao() -> Dictionary:
 		"diary": [],
 		"counters": {},
 		"owned_weapons": [0],
+		"owned_skins": [0],
 		"pieces_owned": [],
 		"story_flags": [],
 		"skin_idx": 0,
@@ -241,6 +242,24 @@ func owned_weapons() -> Array:
 
 func set_owned_weapons(lista: Array) -> void:
 	data["owned_weapons"] = lista
+	save_data()
+
+
+func owned_skins() -> Array:
+	var lista: Array = data.get("owned_skins", [0])
+	var limpa: Array = []
+	for i in lista:
+		var idx := int(i)
+		if idx >= 0 and idx <= 2 and not limpa.has(idx):
+			limpa.append(idx)
+	if limpa.is_empty():
+		limpa = [0]
+	limpa.sort()
+	return limpa
+
+
+func set_owned_skins(lista: Array) -> void:
+	data["owned_skins"] = lista
 	save_data()
 
 

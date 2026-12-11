@@ -39,6 +39,8 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] ECO-03 Comprar/equipar armas na loja com progressão de posse (começar só com a pistola) | evidência: godot/scripts/levels/phase_level.gd#buy_weapon
 - [done] ECO-04 Condição/qualidade da arma, jam, peças equipáveis e combos de sinergia | evidência: godot/scripts/weapons/weapon_controller.gd#is_jammed
 - [done] ECO-05 Perks em escada do TS (1 dos 3 casa com a build) + NPC de loja | evidência: godot/scripts/levels/phase_level.gd#buy_perk
+- [done] SHOP-01 Loja em seções como a do TS (Armas/Consumo/Peças/Upgrades/Perk/Skins/Diário), sem atirar com ela aberta e abertura animada | evidência: godot/scripts/ui/slice_hud.gd#_secao_loja
+- [done] PROP-01 Barril explosivo com cara de barril (tile_505 é braço de sofá do pack, não barril) | evidência: godot/assets/sprites/props/barril_00.png + godot/tools/gen_barrel.ps1
 
 ## A3 Chefes e objetivos
 

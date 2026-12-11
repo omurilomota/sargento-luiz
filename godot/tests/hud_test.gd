@@ -17,6 +17,10 @@ func _check(cond: bool, label: String) -> void:
 
 func _ready() -> void:
 	await get_tree().process_frame
+	var hud_solo := SliceHud.new()
+	hud_solo._marcar_input()
+	hud_solo.free()
+	_check(true, "marcar input sem viewport não crasha")
 	var cena: PackedScene = load("res://scenes/levels/cidade_ruinas.tscn")
 	var nivel: Node2D = cena.instantiate()
 	add_child(nivel)
@@ -56,6 +60,15 @@ func _ready() -> void:
 	_check(bool((hud.get("_portrait") as TextureRect).visible), "retrato do Luiz aparece")
 	hud.call("complete_typing")
 	_check(not bool(hud.call("is_typing")), "complete_typing termina a fala")
+
+	var painel_dialogo := hud.get("dialogue_panel") as Control
+	var painel_loja := hud.get("shop_panel") as Control
+	hud.call("show_shop", true)
+	_check(not painel_dialogo.visible, "loja aberta esconde o dialogo")
+	_check(painel_loja.get_index() > painel_dialogo.get_index(),
+		"painel da loja fica na frente do dialogo")
+	hud.call("show_shop", false)
+	_check(painel_dialogo.visible, "fechar a loja restaura o dialogo")
 
 	hud.call("toggle_pause")
 	var botoes: Dictionary = hud.get("_pause_buttons")
