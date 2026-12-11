@@ -4,7 +4,7 @@ extends Node2D
 ## e cadencia — os contratos que o TS corrigiu depois de bugs reais
 ## (weaponAmmo.test). WeaponData (Resource) e so o dado estatico.
 
-signal ammo_changed(current: int, magazine: int, weapon_name: String)
+signal ammo_changed(current: int, magazine: int, weapon_name: String, reserva: int)
 signal reloading_changed(value: bool)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
@@ -53,6 +53,17 @@ var damage_mult: float = 1.0 ## furia do jogador (x2); inimigo nao usa este cont
 var class_damage_mult: float = 1.0 ## classe (SOLDADO 1.15) — compoe com a furia, nao sobrescreve
 var reload_mult: float = 1.0 ## classe (ROBO 0.8 encurta a recarga)
 var mag_bonus: int = 0 ## peca CABO: +2 no pente efetivo
+## Munição é recurso por calibre: pente por arma, reserva finita por
+## família. Recarregar consome a reserva; sem reserva, seca a arma.
+const FAMILIA_POR_ARMA := {
+	"Pistola": "leve", "M. Quebrada": "leve", "Metralhadora": "leve",
+	"Shotgun": "grossa", "Sniper": "grossa", "Destruidor": "grossa",
+	"Laser": "energia", "Raios": "energia", "Gel": "energia", "BFG": "energia",
+	"RPG": "explosiva", "Granada": "explosiva", "Mina": "explosiva",
+}
+const RESERVA_MAX := {"leve": 150, "grossa": 48, "energia": 72, "explosiva": 10}
+var _reserva: Dictionary = {} ## familia -> tiros na reserva
+
 var _ammo: Dictionary = {} ## chave: resource_path (ou nome) -> municao no pente
 var _condition: Dictionary = {} ## chave -> desgaste 0..100 (condicao da arma)
 var _jammed: Dictionary = {} ## chave -> engasgada (limpa na recarga)
@@ -94,7 +105,36 @@ func _registrar_tiro(w: WeaponData, pode_engasgar: bool) -> void:
 		_jammed[chave] = true
 
 
+func familia_de(w: WeaponData) -> String:
+	return str(FAMILIA_POR_ARMA.get(w.weapon_name, "leve")) if w != null else "leve"
+
+
+func reserva_de(fam: String) -> int:
+	return int(_reserva.get(fam, 0))
+
+
+func reserva_da_atual() -> int:
+	return reserva_de(familia_de(current()))
+
+
+## Drop de inimigo: atirador devolve energia, bruto devolve grossa,
+## melee devolve leve. (Explosiva só de chefe/loja.)
+func familia_do_inimigo(dados: EnemyData) -> String:
+	if dados == null:
+		return "leve"
+	if dados.can_shoot:
+		return "energia"
+	return "grossa" if dados.health >= 70.0 else "leve"
+
+
+func add_reserve(fam: String, qtd: int) -> void:
+	var teto := int(RESERVA_MAX.get(fam, 0))
+	_reserva[fam] = clampi(reserva_de(fam) + qtd, 0, teto)
+	_emit_ammo()
+
+
 func setup(p_weapons: Array) -> void:
+	_reserva = RESERVA_MAX.duplicate()
 	weapons.clear()
 	for w in p_weapons:
 		if w is WeaponData:
@@ -139,7 +179,12 @@ func _process(delta: float) -> void:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
 			var w := current()
-			_ammo[_key(w)] = effective_magazine(w)
+			# Recarregar consome a reserva do calibre (pode vir parcial).
+			var fam := familia_de(w)
+			var falta := effective_magazine(w) - ammo_of_current()
+			var pega := mini(falta, reserva_de(fam))
+			_reserva[fam] = reserva_de(fam) - pega
+			_ammo[_key(w)] = ammo_of_current() + pega
 			_jammed[_key(w)] = false
 			_shots[_key(w)] = 0
 			_reloading = false
@@ -216,6 +261,12 @@ func start_reload() -> void:
 	var w := current()
 	if w == null or _reloading or ammo_of_current() >= effective_magazine(w):
 		return
+	if reserva_da_atual() <= 0:
+		# Calibre seco: clique seco, sem recarga fantasma.
+		if _jam_sfx_left <= 0.0:
+			_sfx("jammed")
+			_jam_sfx_left = 0.4
+		return
 	_reloading = true
 	_sfx(str(SFX_RECARGA.get(w.weapon_name, "reload_pistola")))
 	_reload_left = w.reload_time * reload_mult
@@ -224,6 +275,7 @@ func start_reload() -> void:
 
 
 func refill_all() -> void:
+	_reserva = RESERVA_MAX.duplicate()
 	for w in weapons:
 		_ammo[_key(w)] = effective_magazine(w)
 		_jammed[_key(w)] = false
@@ -249,4 +301,4 @@ func cycle() -> void:
 func _emit_ammo() -> void:
 	var w := current()
 	if w != null:
-		ammo_changed.emit(ammo_of_current(), effective_magazine(w), w.weapon_name)
+		ammo_changed.emit(ammo_of_current(), effective_magazine(w), w.weapon_name, reserva_da_atual())

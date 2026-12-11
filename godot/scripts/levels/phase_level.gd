@@ -103,7 +103,7 @@ func _ready() -> void:
 	# conexao — hidrata o HUD ja na entrada (nao espera o 1o tiro).
 	var arma0 := player.controller.current()
 	if arma0 != null:
-		hud.set_ammo(player.controller.ammo_of_current(), arma0.magazine_size, arma0.weapon_name)
+		hud.set_ammo(player.controller.ammo_of_current(), arma0.magazine_size, arma0.weapon_name, player.controller.reserva_da_atual())
 	hud.set_skills("E Escudo x%d   F Furia: %s" % [player.shield_charges,
 		"pronta [F]" if player.fury_unlocked else "bloqueada"])
 	hud.set_phase_name(phase.phase_name)
@@ -663,6 +663,7 @@ func _on_enemy_died(enemy: Node) -> void:
 	if enemy != null and enemy.is_in_group("boss"):
 		_audio("play_sfx", "bossDeath")
 		_somar_score(500, true)
+		player.controller.add_reserve("explosiva", 2)
 		_boss_alive = false
 		var dados_boss := enemy.get("data") as EnemyData
 		var nome_boss := dados_boss.display_name if dados_boss != null else ""
@@ -695,6 +696,11 @@ func _on_enemy_died(enemy: Node) -> void:
 		return
 	_audio("play_sfx", "abate")
 	_somar_score(10)
+	if randf() < 0.35:
+		var fam_drop := player.controller.familia_do_inimigo(
+			enemy.get("data") as EnemyData if enemy != null else null)
+		var qtd_drop := 12 if fam_drop == "leve" else 4 if fam_drop == "grossa" else 6
+		player.controller.add_reserve(fam_drop, qtd_drop)
 	if state == "combat" and _enemies_alive <= 0:
 		if _objective_done or phase.objective == "clear":
 			_start_boss()
@@ -1030,7 +1036,7 @@ func alternar_lembranca(id: String) -> void:
 	if equip.has(id):
 		_audio("play_sfx", "piece")
 		if id == "radio_vale":
-			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.", true)
+			hud.radio_line("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.
