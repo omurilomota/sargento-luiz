@@ -37,6 +37,7 @@ var up_speed: int = 0 ## +5% de velocidade por nivel
 var up_hp: int = 0 ## +20 de vida maxima por nivel
 var up_shield: int = 0 ## +1 de carga maxima de escudo por nivel
 var score: int = 0 ## pontos de abates na run (HUD central)
+var medkits: int = 0 ## estoque de medkits da run (tecla H)
 
 
 func reset_upgrades() -> void:
@@ -45,6 +46,7 @@ func reset_upgrades() -> void:
 	up_hp = 0
 	up_shield = 0
 	score = 0
+	medkits = 0
 
 
 func phase_count() -> int:

@@ -36,6 +36,12 @@ var _weapon_icon: TextureRect
 var _center_plate: Panel
 var _weapon_nodes: Array = [] ## ficha da arma some com o dialogo por cima
 var _boss_telegraph: bool = false
+var _medkits_label: Label
+var _combo_label: Label
+var _combo: int = 0
+var _combo_left: float = 0.0
+var _sheet_panel: Panel
+var _sheet_rows: VBoxContainer
 var _reload_bar: ProgressBar
 var _shield_label: Label
 var _hint_label: Label
@@ -398,15 +404,18 @@ func _montar_layout() -> void:
 	_shield_label = _rotulo("", 11, COR_DIM)
 	$Root.add_child(_shield_label)
 	_colocar(_shield_label, 0, 0, 0, 0, 12, 46, 340, 62)
-	_colocar(coins_label, 0, 0, 0, 0, 12, 64, 340, 82)
+	_colocar(coins_label, 0, 0, 0, 0, 12, 64, 150, 82)
 	_estilo(coins_label, 13, COR_MOSTARDA, true)
+	_medkits_label = _rotulo("Medkit: 0 [H]", 12, COR_DIM, true)
+	$Root.add_child(_medkits_label)
+	_colocar(_medkits_label, 0, 0, 0, 0, 150, 64, 340, 82)
 	_colocar(skills_label, 0, 0, 0, 0, 12, 84, 420, 102)
 	_estilo(skills_label, 11, COR_DIM)
 	_criar_placa_esquerda()
 	_criar_ficha_arma()
 
 	# centro: fase, barra+rotulo de onda, objetivo(+detalhe), chefe
-	_center_plate = _placa($Root, 0.5, 0, 0.5, 0, -272, 6, 272, 92)
+	_center_plate = _placa($Root, 0.5, 0, 0.5, 0, -272, 6, 272, 104)
 	_center_plate.visible = false
 	_phase_label = _rotulo("", 11, COR_DIM, true)
 	$Root.add_child(_phase_label)
@@ -426,6 +435,12 @@ func _montar_layout() -> void:
 	$Root.add_child(_objective_detail)
 	_objective_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_colocar(_objective_detail, 0, 0, 1, 0, 0, 72, 0, 88)
+	_combo_label = _rotulo("", 13, COR_MOSTARDA, true)
+	$Root.add_child(_combo_label)
+	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_colocar(_combo_label, 0, 0, 1, 0, 0, 86, 0, 104)
+	_combo_label.visible = false
+	_criar_ficha_tab()
 	_boss_name = _rotulo("", 12, COR_PERIGO, true)
 	$Root.add_child(_boss_name)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -523,6 +538,7 @@ func _estilizar_paineis() -> void:
 	_estilo_painel(dialogue_panel)
 	_estilo_painel(shop_panel)
 	_estilo_painel(pause_panel)
+	_estilo_painel(_sheet_panel)
 	_selecionar_loja(_loja_idx)
 	var sair_b := _botao_loja("ShopLeave")
 	if sair_b != null:
@@ -625,7 +641,60 @@ func _atualizar_botoes_pausa() -> void:
 			"LIGADOS" if bool(save.call("sfx_on")) else "DESLIGADOS")
 
 
+## Ficha TAB da arma: painel central com os stats das armas da run.
+func _criar_ficha_tab() -> void:
+	_sheet_panel = Panel.new()
+	_sheet_panel.visible = false
+	$Root.add_child(_sheet_panel)
+	_colocar(_sheet_panel, 0.5, 0.5, 0.5, 0.5, -290, -210, 290, 210)
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caixa.offset_left = 16
+	caixa.offset_right = -16
+	caixa.offset_top = 12
+	caixa.offset_bottom = -12
+	caixa.add_theme_constant_override("separation", 6)
+	_sheet_panel.add_child(caixa)
+	var titulo := _rotulo("FICHA DA ARMA", 16, COR_TITULO, true)
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(titulo)
+	_sheet_rows = VBoxContainer.new()
+	_sheet_rows.add_theme_constant_override("separation", 3)
+	caixa.add_child(_sheet_rows)
+	var dica := _rotulo("TAB fecha", 10, COR_DIM)
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(dica)
+
+
+func set_weapon_sheet(itens: Array) -> void:
+	for filho in _sheet_rows.get_children():
+		_sheet_rows.remove_child(filho)
+		filho.queue_free()
+	for item in itens:
+		var d: Dictionary = item
+		var l := _rotulo("%s — dano %d · cad %.2fs · pente %d · recarga %.1fs · DPS %d%s" % [
+			String(d["nome"]), int(d["dano"]), float(d["cad"]), int(d["pente"]),
+			float(d["recarga"]), int(d["dps"]), String(d.get("extra", ""))], 12, COR_TEXTO)
+		_sheet_rows.add_child(l)
+
+
+func set_medkits(n: int) -> void:
+	_medkits_label.text = "Medkit: %d [H]" % n
+
+
+## Combo de abates: sobe a cada kill e decai em 4s sem matar.
+func registrar_abate() -> void:
+	_combo += 1
+	_combo_left = 4.0
+	_combo_label.visible = _combo > 1
+	_combo_label.text = "COMBO x%d" % _combo
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("sheet"):
+		_sheet_panel.visible = not _sheet_panel.visible
+		get_viewport().set_input_as_handled()
+		return
 	if shop_panel.visible:
 		# Loja aberta: W/S escolhe, ENTER compra, ESC sai (sem pausar junto).
 		if event is InputEventKey and event.is_pressed() and not event.is_echo():
@@ -659,6 +728,11 @@ func toggle_pause() -> void:
 
 
 func _process(delta: float) -> void:
+	if _combo_left > 0.0:
+		_combo_left -= delta
+		if _combo_left <= 0.0:
+			_combo = 0
+			_combo_label.visible = false
 	# typewriter do dialogo (55 caracteres/s)
 	if _dialogue_shown < _dialogue_full.length():
 		_dialogue_shown = mini(_dialogue_full.length(), _dialogue_shown + int(55.0 * delta) + 1)

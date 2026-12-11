@@ -12,6 +12,32 @@ var data: Dictionary = {}
 
 func _ready() -> void:
 	load_data()
+	_migrar_do_ts_web()
+
+
+## Migracao uma vez do save do TS web (localStorage 'luiz.save'):
+## fase/score/moedas viram o progresso inicial do Godot. So na web e
+## so quando ainda nao ha progresso nativo (nunca sobrescreve save Godot).
+func _migrar_do_ts_web() -> void:
+	if not OS.has_feature("web"):
+		return
+	var bruta: Variant = null
+	var bridge := Engine.get_singleton("JavaScriptBridge")
+	if bridge != null:
+		bruta = bridge.call("eval", "localStorage.getItem('luiz.save')")
+	if bruta == null or String(bruta) == "":
+		return
+	var parsed: Variant = JSON.parse_string(String(bruta))
+	if not (parsed is Dictionary):
+		return
+	if has_progress():
+		return
+	var ts: Dictionary = parsed
+	data["last_phase_index"] = clampi(int(ts.get("phase", 0)), 0, 15)
+	data["last_phase"] = "migrado_ts"
+	data["bank_coins"] = int(ts.get("coins", 0))
+	data["best_score"] = int(ts.get("score", 0))
+	save_data()
 
 
 func _padrao() -> Dictionary:
@@ -27,6 +53,10 @@ func _padrao() -> Dictionary:
 		"sfx_on": true,
 		"music_vol": 1.0,
 		"sfx_vol": 1.0,
+		"achievements": [],
+		"best_score": 0,
+		"diary": [],
+		"counters": {},
 	}
 
 
@@ -135,3 +165,58 @@ func sfx_volume() -> float:
 func set_sfx_volume(value: float) -> void:
 	data["sfx_vol"] = clampf(value, 0.0, 1.0)
 	save_data()
+
+
+## --- conquistas, recordes, diario e contadores (meta-sistemas) ---
+
+func achievements() -> Array:
+	var lista: Array = data.get("achievements", [])
+	return lista if lista is Array else []
+
+
+func add_achievement(id: String) -> bool:
+	var lista := achievements()
+	if lista.has(id):
+		return false
+	lista.append(id)
+	data["achievements"] = lista
+	save_data()
+	return true
+
+
+func best_score() -> int:
+	return int(data.get("best_score", 0))
+
+
+func set_best_score(value: int) -> void:
+	if value > best_score():
+		data["best_score"] = value
+		save_data()
+
+
+func add_counter(chave: String, n: int = 1) -> int:
+	var contadores: Dictionary = data.get("counters", {})
+	var total := int(contadores.get(chave, 0)) + n
+	contadores[chave] = total
+	data["counters"] = contadores
+	save_data()
+	return total
+
+
+func get_counter(chave: String) -> int:
+	var contadores: Dictionary = data.get("counters", {})
+	return int(contadores.get(chave, 0))
+
+
+func add_diary(texto: String) -> void:
+	var diario: Array = data.get("diary", [])
+	diario.append({"t": int(Time.get_unix_time_from_system()), "texto": texto})
+	while diario.size() > 50:
+		diario.remove_at(0)
+	data["diary"] = diario
+	save_data()
+
+
+func diary_entries() -> Array:
+	var diario: Array = data.get("diary", [])
+	return diario if diario is Array else []

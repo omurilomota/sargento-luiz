@@ -29,9 +29,16 @@ const WAVES: Array = [
 	{"grunt": 6, "spitter": 3},
 ]
 const INTRO_LINES: Array[String] = [
-	"Vale, no radio: reagrupar no batalhao do norte. So isso. [ENTER ou clique]",
-	"O esquadrao nao esta mais aqui. Ninguem respondeu a chamada. [ENTER ou clique]",
-	"Cobri o rosto do mais novo com a capa dele. Depois eu ando. [ENTER ou clique]",
+	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
+	"Sete caras do esquadrão no pátio. Nenhum se mexe. O cheiro vem antes da luz.",
+	"Rádio: [ TRANSMISSÃO INTERCEPTADA — 12/03/2087 ]",
+	"Vale: Alpha-1, aqui é Vale. Se você tá me ouvindo, você é o que sobrou.",
+	"Luiz: Ouvi, comandante. Sete no pátio. Todos meus.",
+	"Vale: ...Porra. Luiz, escuta. O batalhão do norte ainda marca ponto no mapa.",
+	"Luiz: O norte. Isso é atravessar o país inteiro.",
+	"Vale: Atravessa. É a única ordem que me resta. Chegue no outro batalhão, Luiz.",
+	"Luiz: E se não tiver ninguém lá?",
+	"Vale: Aí você para. Me conta. Mas você vai. Vai por eles.",
 ]
 
 var state: String = "intro" ## intro | wave | boss | shop | done | gameover
@@ -98,9 +105,25 @@ func _ready() -> void:
 	var run0 := get_node_or_null("/root/RunState")
 	if run0 != null:
 		hud.set_score(int(run0.get("score")))
+	var ficha: Array = []
+	for w in player.controller.weapons:
+		ficha.append({"nome": w.weapon_name,
+			"dano": int(round(w.damage * player.controller.class_damage_mult)),
+			"cad": w.shoot_rate, "pente": w.magazine_size,
+			"recarga": w.reload_time * player.controller.reload_mult,
+			"dps": int(round(w.damage / w.shoot_rate)),
+			"extra": " · PERFURA" if w.pierce else (" · EXPLOSIVO" if w.explosive else "")})
+	hud.set_weapon_sheet(ficha)
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
+	player.medkits_changed.connect(hud.set_medkits)
+	var run_med := get_node_or_null("/root/RunState")
+	if run_med != null:
+		hud.set_medkits(int(run_med.get("medkits")))
+	var ach0 := get_node_or_null("/root/Achievements")
+	if ach0 != null:
+		ach0.unlocked.connect(func(_id: String, nome: String) -> void: hud.toast("Conquista: " + nome))
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
@@ -189,7 +212,7 @@ func _show_line() -> void:
 		hud.set_dialogue("")
 		_enter_combat()
 		return
-	hud.set_dialogue(INTRO_LINES[_line_index])
+	hud.set_dialogue(INTRO_LINES[_line_index] + " [ENTER ou clique]")
 
 
 ## Ponto usado pelo teste da slice (e pelo jogador, via ENTER).
@@ -228,7 +251,7 @@ func _atualizar_hud(delta: float) -> void:
 
 
 func _enter_combat() -> void:
-	_audio("play_music", "combat")
+	_audio("play_music", "combat_ruinas")
 	hud.set_hint("")
 	state = "wave"
 	player.set_physics_process(true)
@@ -242,6 +265,7 @@ func _start_wave(index: int) -> void:
 	var def: Dictionary = WAVES[index]
 	_wave_total = int(def["grunt"]) + int(def["spitter"])
 	hud.set_wave_progress(0.0)
+	_audio("play_sfx", "waveStart")
 	hud.set_wave("ONDA %d/%d" % [index + 1, WAVES.size()])
 	hud.set_objective("Limpe a onda — cobertura segura tiro: use os caixotes")
 	for i in range(int(def["grunt"])):
@@ -293,11 +317,18 @@ func _farthest_spawn() -> Vector2:
 	return melhor.global_position if melhor != null else player.global_position + Vector2(600, 0)
 
 
-func _somar_score(n: int) -> void:
+func _somar_score(n: int, foi_chefe: bool = false) -> void:
 	var run := get_node_or_null("/root/RunState")
 	if run != null and n != 0:
 		run.set("score", int(run.get("score")) + n)
 		hud.set_score(int(run.get("score")))
+		hud.registrar_abate()
+		var save_node := get_node_or_null("/root/SaveSystem")
+		if save_node != null:
+			save_node.call("set_best_score", int(run.get("score")))
+		var ach := get_node_or_null("/root/Achievements")
+		if ach != null:
+			ach.call("registrar_abate", n, foi_chefe)
 
 
 func _on_enemy_died(enemy: Node) -> void:
@@ -308,7 +339,7 @@ func _on_enemy_died(enemy: Node) -> void:
 	hud.set_coins(coins)
 	if enemy != null and enemy.is_in_group("boss"):
 		_audio("play_sfx", "bossDeath")
-		_somar_score(500)
+		_somar_score(500, true)
 		_boss_alive = false
 		_win_slice()
 		return
@@ -333,6 +364,9 @@ func _win_slice() -> void:
 	var save_node := get_node_or_null("/root/SaveSystem")
 	if save_node != null:
 		save_node.call("record_phase_cleared", "cidade")
+	var ach_f := get_node_or_null("/root/Achievements")
+	if ach_f != null:
+		ach_f.call("registrar_fase", "cidade", _eh_hardcore())
 	# A fase fecha na queda do chefe: o resto do campo cai junto.
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
@@ -433,6 +467,9 @@ func buy_upgrade(kind: String) -> void:
 	coins -= preco
 	hud.set_coins(coins)
 	_audio("play_sfx", "buy")
+	var ach_u := get_node_or_null("/root/Achievements")
+	if ach_u != null:
+		ach_u.call("registrar_compra")
 	var run := get_node_or_null("/root/RunState")
 	if run != null:
 		var chave := "up_" + kind
@@ -444,10 +481,17 @@ func buy_upgrade(kind: String) -> void:
 func buy_heal() -> void:
 	if state != "shop" or _eh_hardcore():
 		return
-	if coins >= 50 and player.health < player.max_health:
+	if coins >= 50:
 		coins -= 50
-		player.heal(30.0)
 		hud.set_coins(coins)
+		_audio("play_sfx", "buy")
+		var run := get_node_or_null("/root/RunState")
+		if run != null:
+			run.set("medkits", int(run.get("medkits")) + 1)
+			hud.set_medkits(int(run.get("medkits")))
+		var ach := get_node_or_null("/root/Achievements")
+		if ach != null:
+			ach.call("registrar_compra")
 
 
 func buy_refill() -> void:
