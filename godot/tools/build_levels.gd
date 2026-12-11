@@ -199,8 +199,13 @@ func _build_hud(root: Node2D) -> void:
 	fim.visible = false
 
 
+## Reivindica só nós novos do builder. NÃO desce em subárvore de
+## instância (owner já é o nó-raiz da instância): forçar owner=raiz ali
+## fazia o pack gravar os filhos da instância duplicados no .tscn.
 func _dono_recursivo(node: Node, root: Node) -> void:
 	for filho in node.get_children():
+		if filho.owner != null:
+			continue
 		filho.owner = root
 		_dono_recursivo(filho, root)
 

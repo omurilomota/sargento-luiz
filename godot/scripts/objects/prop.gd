@@ -57,9 +57,13 @@ func _ready() -> void:
 	_garantir_filhos()
 	# Mesmo pack fora do editor das cenas: duplicado vira inerte
 	# (invisível/desabilitado) — remover apagava o nó mantido junto.
+	# Aqui o ÚLTIMO é o snapshot com a textura do builder (carro/barril),
+	# então a varredura é de trás pra frente mantendo o último par.
 	var vistos := {}
 	var objetos := {}
-	for f in get_children():
+	var filhos := get_children()
+	filhos.reverse()
+	for f in filhos:
 		if objetos.has(f.get_instance_id()):
 			continue
 		objetos[f.get_instance_id()] = true
@@ -75,6 +79,14 @@ func _ready() -> void:
 			f.process_mode = Node.PROCESS_MODE_DISABLED
 	body = get_node_or_null("Body") as Sprite2D
 	shape_node = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	# O merge do loader pode manter a textura-base (caixa) no lugar da
+	# do kind (carro/barril): força textura/escala do kind no ready.
+	var tex_kind := str(TEX_POR_KIND.get(kind, ""))
+	if tex_kind != "" and ResourceLoader.exists(tex_kind):
+		body.texture = load(tex_kind)
+	body.scale = Vector2(0.45, 0.45) if kind == "car" else Vector2(0.14, 0.14) if kind == "rocket" else Vector2(0.8, 0.8)
+	if kind == "barrel":
+		body.modulate = Color(1.15, 0.82, 0.62)
 	match kind:
 		"barrel":
 			max_health = 20.0
