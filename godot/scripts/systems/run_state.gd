@@ -42,9 +42,10 @@ var medkits: int = 0 ## estoque de medkits da run (tecla H)
 var perk_level: int = 0 ## degrau atual da escada de perks da loja
 var combo_shown: Array = [] ## sinergias ja anunciadas nesta run
 
-## Travessia: a travessia sempre começa na Cidade (onde o quartel caiu);
-## o resto da ordem é remixado por seed a cada run. Mapas continuam
-## autorais — o que remixa é ordem, ondas e o que se carrega (lembranças).
+## Travessia: só lugares ancorados em alguém entram no sorteio (Cidade,
+## Hospital, Caverna do Arthur, Fábrica do Fernando, Refinaria, Castelo,
+## Núcleo) — o resto da campanha segue campanha, sem virar tema de
+## tileset. Começa sempre na Cidade; o resto remixa por seed a cada run.
 var travessia_seed: int = 0
 var travessia_order: Array = []
 var travessia_pos: int = 0
@@ -59,9 +60,7 @@ func preparar_travessia() -> void:
 		travessia_seed = randi()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = travessia_seed
-	var resto: Array = []
-	for i in range(1, PHASES.size()):
-		resto.append(i)
+	var resto: Array = [3, 4, 5, 9, 13, 15] ## pool ancorado (sem a Cidade, sempre a primeira)
 	for i in range(resto.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var troca: Variant = resto[i]

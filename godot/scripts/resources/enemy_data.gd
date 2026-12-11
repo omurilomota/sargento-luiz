@@ -16,6 +16,12 @@ extends Resource
 @export var preferred_range_max: float = 0.0 ## atirador avanca acima disto
 @export var hunts_objective: bool = false ## archer do Castelo: ignora o jogador e caça o alvo do protect
 @export var registrado: bool = false ## agente de crachá (Travessia): para e não atira com o jogador disfarçado
+@export var nome_exibicao: String = "" ## nome que vai pra tela (display_name segue como chave interna)
+
+
+## Nome mostrado em HUD/diálogo: o funcional quando definido, o id senão.
+func nome_mostrar() -> String:
+	return nome_exibicao if nome_exibicao != "" else display_name
 @export var sprite: Texture2D
 @export var tint: Color = Color(1, 1, 1)
 @export var goo_color: Color = Color(0, 0, 0, 0) ## gosma no hit/morte; alpha 0 = sem gosma

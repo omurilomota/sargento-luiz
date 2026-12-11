@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "gargula"
+nome_exibicao = "Gárgula"
 health = 580
 speed = 85
 damage = 28

@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "reiMutante"
+nome_exibicao = "Progenitor"
 health = 630
 speed = 55
 damage = 38

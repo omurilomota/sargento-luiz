@@ -66,8 +66,14 @@ func _run() -> void:
 		_check(int(nivel.call("active_enemy_count")) > 0, "%s: onda 1 nasceu" % chave)
 		nivel.call("debug_complete_objective")
 		await get_tree().physics_frame
-		_check(get_tree().get_nodes_in_group("boss").size() >= 1 or String(nivel.get("state")) == "boss",
-			"%s: chefe spawna apos o objetivo" % chave)
+		if chave == "ponte":
+			# Simetria quebrada de propósito: a Ponte não tem chefe.
+			_check(get_tree().get_nodes_in_group("boss").is_empty()
+				and String(nivel.get("state")) == "shop",
+				"ponte: atravessar abre a loja sem chefe")
+		else:
+			_check(get_tree().get_nodes_in_group("boss").size() >= 1 or String(nivel.get("state")) == "boss",
+				"%s: chefe spawna apos o objetivo" % chave)
 		await _matar_chefes(nivel)
 		_check(String(nivel.get("state")) == "shop", "%s: chefe cai e a loja abre" % chave)
 		nivel.queue_free()

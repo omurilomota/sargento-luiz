@@ -158,7 +158,7 @@ offset_top = 192.0
 offset_bottom = 210.0
 horizontal_alignment = 1
 label_settings = SubResource("LS_Section")
-text = "SELECIONE O MODO (1-4)"
+text = "SELECIONE O MODO"
 
 [node name="ModeRows" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -242,7 +242,7 @@ text = "C: Continuar jogo salvo"
 layout_mode = 2
 horizontal_alignment = 1
 label_settings = SubResource("LS_Enter")
-text = "ENTER para jogar"
+text = "ENTER · ATRAVESSA O PAÍS"
 
 [node name="MusicCredit" type="Label" parent="."]
 layout_mode = 1

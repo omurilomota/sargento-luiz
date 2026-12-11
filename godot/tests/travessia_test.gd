@@ -85,15 +85,23 @@ func _run() -> void:
 	run.set("travessia_seed", 42)
 	run.call("preparar_travessia")
 	var ordem: Array = run.get("travessia_order")
-	_check(ordem.size() == 16 and int(ordem[0]) == 0,
-		"Travessia: Cidade primeiro, 16 fases na ordem")
+	_check(ordem.size() == 7 and int(ordem[0]) == 0,
+		"Travessia: Cidade primeiro num pool de 7 lugares ancorados")
 	var vistos := {}
-	var permutacao := ordem.size() == 16
+	var permutacao := ordem.size() == 7
 	for i in ordem:
 		if vistos.has(int(i)):
 			permutacao = false
 		vistos[int(i)] = true
-	_check(permutacao, "Travessia: ordem é permutação das 16 fases")
+	_check(permutacao, "Travessia: ordem sem repetição dentro do pool")
+	_check(ordem.has(4) and ordem.has(5) and not ordem.has(1),
+		"Travessia: Caverna/Fábrica dentro, Rodovia fora do sorteio")
+	var disp: EnemyData = load("res://data/bosses/mothership.tres")
+	_check(disp.nome_mostrar() == "Dispersor",
+		"MOTHERSHIP virou Dispersor na tela")
+	var port: EnemyData = load("res://data/bosses/sentinel.tres")
+	_check(port.nome_mostrar() == "Porteiro" and port.display_name == "sentinel",
+		"SENTINEL virou Porteiro sem trocar a chave interna")
 
 	_limpar_estado_teste()
 	var nivel := await _instanciar_cidade()
@@ -112,6 +120,8 @@ func _run() -> void:
 		if dd != null and dd.display_name == "runner":
 			tem_runner = true
 	_check(tem_runner, "onda 3 apresenta o corredor (arquétipo novo)")
+	_check(fila3.has("vigia_elite"),
+		"onda 3 da Travessia traz o Vigia de volta como elite")
 	# Volta pra onda 1 via _start_wave(0) pro roteiro do crachá — com o
 	# campo limpo, senão o teto de vivos do gotejamento trava a fila.
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -208,6 +218,19 @@ func _run() -> void:
 	_check(nivel.get("_protegido") == null,
 		"retry: mensageiro não volta depois da perda")
 	await _liberar(nivel)
+
+	# Simetria quebrada: a Ponte não tem chefe — atravessar abre a loja.
+	var cena_ponte: PackedScene = load("res://scenes/levels/ponte.tscn")
+	var ponte: Node2D = cena_ponte.instantiate()
+	add_child(ponte)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ponte.call("debug_spawn_boss")
+	await get_tree().process_frame
+	_check(get_tree().get_nodes_in_group("boss").is_empty()
+		and String(ponte.get("state")) == "shop",
+		"Ponte sem chefe: o pedido de chefe abre a loja direto")
+	await _liberar(ponte)
 
 	_limpar_estado_teste()
 	run.set("mode", "campaign")

@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 		_charge_left = 0.7
 		_charge_cooldown = 5.0
 		anim.punch(1.12)
-		telegraphed.emit("%s AVANÇA — SAIA DA LINHA" % data.display_name.to_upper())
+		telegraphed.emit("%s AVANÇA — SAIA DA LINHA" % data.nome_mostrar().to_upper())
 
 	var fracao := health / maxf(data.health, 1.0)
 	while not _summon_marks.is_empty() and fracao < _summon_marks[0]:

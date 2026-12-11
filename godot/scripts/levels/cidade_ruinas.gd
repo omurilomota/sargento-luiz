@@ -147,10 +147,51 @@ func _ready() -> void:
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_minimap_walls.append(cell)
+	_montar_desgaste_cidade()
 	player.set_physics_process(false)
 	_spawn_p2()
 	_atualizar_hud(0.3)
 	_show_line()
+
+
+## Desgaste colocado à mão (especificação do ladrilho do hospital):
+## mancha de uso sob cada prop conforme o que ele é — fuligem sob
+## barril, óleo sob carro, pisoteio sob caixote — mais os pontos de
+## passagem do spawn. Lugar vivido, não scatter aleatório.
+func _montar_desgaste_cidade() -> void:
+	var tex: Texture2D = load("res://assets/sprites/particles/flare_01.png")
+	var camada := Node2D.new()
+	camada.name = "Desgaste"
+	camada.z_index = -5
+	add_child(camada)
+	var i := 0
+	for p in get_tree().get_nodes_in_group("props"):
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.global_position = (p as Node2D).global_position
+		s.rotation = float((i * 53) % 360) * PI / 180.0
+		match str(p.get("kind")):
+			"barrel":
+				s.modulate = Color(0.08, 0.06, 0.05, 0.38)
+				s.scale = Vector2(1.7, 1.2)
+			"car":
+				s.modulate = Color(0.08, 0.08, 0.09, 0.32)
+				s.scale = Vector2(2.4, 1.3)
+			_:
+				s.modulate = Color(0.35, 0.28, 0.18, 0.20)
+				s.scale = Vector2(1.3, 1.0)
+		camada.add_child(s)
+		i += 1
+	for pos in [Vector2(1056, 928), Vector2(928, 992), Vector2(1120, 864),
+			Vector2(864, 800), Vector2(1344, 1056)]:
+		var s2 := Sprite2D.new()
+		s2.texture = tex
+		s2.global_position = pos
+		s2.rotation = float((i * 71) % 360) * PI / 180.0
+		s2.modulate = Color(0.32, 0.26, 0.16, 0.16)
+		s2.scale = Vector2(2.2, 1.4)
+		camada.add_child(s2)
+		i += 1
 
 
 func _build_flow() -> void:
@@ -289,7 +330,7 @@ func _atualizar_hud(delta: float) -> void:
 		var telegraph := cl is float and float(cl) > 0.0
 		if dados != null:
 			hud.set_boss_health(float(boss.get("health")), dados.health,
-				dados.display_name.to_upper(), telegraph)
+				dados.nome_mostrar().to_upper(), telegraph)
 	else:
 		hud.set_boss_health(0.0, 1.0, "")
 	var extra := _player2.global_position if _player2 != null else Vector2(-1, -1)
@@ -383,10 +424,33 @@ func _start_wave(index: int) -> void:
 		_fila_spawn.append(RUNNER_DATA)
 	for i in range(int(def.get("agente", 0))):
 		_fila_spawn.append(AGENTE_DATA)
+	# Simetria quebrada (Travessia): o Vigia volta como tropa de choque.
+	var run_tw := get_node_or_null("/root/RunState")
+	if index == 2 and run_tw != null and bool(run_tw.call("eh_travessia")):
+		_fila_spawn.append("vigia_elite")
+		_wave_total += 1
 	_fila_spawn.shuffle()
 	_spawn_timer = 0.0
 	for i in range(mini(4, _fila_spawn.size())):
-		_spawn_enemy(load(str(_fila_spawn.pop_front())))
+		_spawn_da_fila(str(_fila_spawn.pop_front()))
+
+
+func _spawn_da_fila(caminho: String) -> Node2D:
+	if caminho == "vigia_elite":
+		return _spawn_vigia_elite()
+	return _spawn_enemy(load(caminho))
+
+
+## O chefe da fase 1 volta como elite comum na onda 3 da Travessia:
+## menor, com HP de tropa — chefe que a travessia cobra duas vezes.
+func _spawn_vigia_elite() -> Node2D:
+	var e := _spawn_enemy(load(VIGIA_DATA))
+	var corpo := e.get_node_or_null("Body") as Sprite2D
+	if corpo != null:
+		corpo.scale *= 0.55
+	e.set("health", 90.0)
+	hud.toast("O Vigia voltou como tropa de choque")
+	return e
 
 
 ## Gotejamento da onda: um inimigo a cada 0,85s até a fila esvaziar
@@ -398,7 +462,7 @@ func _tick_spawn_travessia(delta: float) -> void:
 	if _spawn_timer > 0.0 or _enemies_alive >= 12:
 		return
 	_spawn_timer = 0.85
-	_spawn_enemy(load(str(_fila_spawn.pop_front())))
+	_spawn_da_fila(str(_fila_spawn.pop_front()))
 
 
 func _spawn_enemy(data: EnemyData) -> Node2D:

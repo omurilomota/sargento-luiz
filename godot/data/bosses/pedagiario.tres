@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "pedagiario"
+nome_exibicao = "Pedagiário"
 health = 320
 speed = 60
 damage = 20

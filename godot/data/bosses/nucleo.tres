@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "nucleo"
+nome_exibicao = "Núcleo"
 health = 1060
 speed = 34
 damage = 46
