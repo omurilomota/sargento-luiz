@@ -404,6 +404,28 @@ No relatório final ao usuário voltar, listar as decisões que ele pode querer 
 
 ---
 
+## Checklist Completo — Anti-Perda (regra permanente)
+
+> Nenhum pedido do dono pode se perder entre sessões. A fonte única do que
+> falta é `docs/CHECKLIST-COMPLETO.md`; a prova mecânica é
+> `node tools/verificar_tudo.mjs`.
+
+0. **Todo pedido novo vira item na checklist ANTES de executar**, com
+   evidência esperada (teste/arquivo). Pedido sem item não começa.
+1. **Item só vira `done` com evidência conferível**: o caminho existe e o
+   símbolo está nele (o auditor confere). "Acho que fiz" não é evidência.
+2. **Nunca dizer "falta X" fora da checklist.** Se não está lá, ou vira item
+   na hora (com status honesto) ou não é uma pendência conhecida.
+3. **Uma frente por vez** (`in_progress` único; regra 11/12 do fluxo).
+   Item que falhar vira `bloqueado` com o motivo na linha — nunca some.
+4. **Fim de sessão exige auditoria**: `node tools/verificar_tudo.mjs` deve
+   retornar zero `pendente` executável. Bloqueados são listados ao dono
+   com o motivo (conta, servidor, decisão dele aguardando).
+5. **A auditoria é independente de mim**: ela lê disco, não a minha
+   memória da conversa. Se o auditor reprova, a sessão não fecha.
+
+---
+
 ## Paleta de Cores do Jogo (Referência)
 
 O jogo é **pós-apocalíptico**. A paleta deve refletir desgaste, sobrevivência, natureza morta.

@@ -1,0 +1,75 @@
+# Checklist completo — réplica Godot do Sargento Luiz
+
+Fonte única de verdade do que falta. Formato por item:
+
+`- [done|pendente|bloqueado] ID título | evidência: caminho#símbolo`
+
+`done` exige evidência que o auditor (`node tools/verificar_tudo.mjs`)
+confere: o caminho existe e o símbolo aparece nele. Item sem
+evidência válida reprova na auditoria. Pedido novo do dono entra
+aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
+
+## Base já provada (revalidar no gate final)
+
+- [done] BASE-01 Menu fiel ao TS (modos/classes/rodapé) | evidência: godot/tests/menu_test.gd#MENU TEST GODOT OK
+- [done] BASE-02 Campanha encadeada fase→loja→próxima→menu | evidência: godot/tests/menu_test.gd#Phase_rodovia
+- [done] BASE-03 Intro destravada (clique/ENTER/movimento) e boneco anda | evidência: godot/tests/gameplay_test.gd#GAMEPLAY TEST GODOT OK
+- [done] BASE-04 Classes como .tres aplicadas (dano/vel/recarga/cura) | evidência: godot/scripts/player/player.gd#apply_class
+- [done] BASE-05 4 modos funcionais (campanha/hardcore/bots/P2) | evidência: godot/tests/modes_test.gd#MODES TEST GODOT OK
+- [done] BASE-06 Áudio por buses Music/SFX com persistência | evidência: godot/tests/audio_test.gd#AUDIO TEST GODOT OK
+- [done] BASE-07 Asfalto da Rodovia desenhado | evidência: godot/tests/gameplay_test.gd#Roads
+- [done] BASE-08 Boca da arma sem deriva (filha do sprite) | evidência: godot/scripts/player/player.gd#_posicao_boca
+- [done] BASE-09 HUD 3 colunas + minimapa + barra de chefe | evidência: godot/tests/hud_test.gd#HUD TEST GODOT OK
+- [done] BASE-10 Animação corporal (passo/idle/dash fantasma) | evidência: godot/tests/anim_test.gd#ANIM TEST GODOT OK
+- [done] BASE-11 Tint levantada e gosma dos zumbis | evidência: godot/scripts/enemies/enemy.gd#_gosma
+- [done] BASE-12 Sprites e escala próprios dos 17 chefes | evidência: godot/scripts/resources/boss_data.gd#visual_scale
+- [done] BASE-13 Gitflow+gitmoji: s4→develop e s5→develop mergeados | evidência: godot/docs/DECISIONS-GODOT.md#G15
+
+## A1 Cutscenes
+
+- [done] CUT-01 Falas de abertura completas das 16 fases (story.ts) | evidência: godot/scripts/systems/intro_lines.gd#cidade
+- [done] CUT-02 Typewriter: 1º avanço completa, 2º avança; retrato do falante | evidência: godot/scripts/ui/slice_hud.gd#complete_typing
+- [pendente] CUT-03 Sequências de evento da campanha (Amigo/Médico/Júlio/Nando/Virada/Pós-morte/Pós-doutor/fogete) com flags persistentes | evidência: godot/scripts/systems/intro_lines.gd#SEQUENCIA
+- [pendente] CUT-04 Epílogo jogável após o NÚCLEO (cena própria, não só linhas) | evidência: godot/scripts/systems/intro_lines.gd#EPÍLOGO
+
+## A2 Loja e economia
+
+- [done] ECO-01 Medkit em estoque (H usa) + upgrades permanentes da run | evidência: godot/scripts/player/player.gd#usar_medkit
+- [done] ECO-02 Score de abates e combo com decay no HUD | evidência: godot/scripts/ui/slice_hud.gd#registrar_abate
+- [pendente] ECO-03 Comprar/equipar armas na loja com progressão de posse (começar só com a pistola) | evidência: godot/scripts/ui/slice_hud.gd#BuyHeal
+- [pendente] ECO-04 Condição/qualidade da arma, jam, peças equipáveis e combos de sinergia | evidência: godot/scripts/weapons/weapon_controller.gd#jammed
+- [pendente] ECO-05 Perks em escada do TS (1 dos 3 casa com a build) + NPC de loja | evidência: godot/scripts/levels/phase_level.gd#buy_upgrade
+
+## A3 Chefes e objetivos
+
+- [done] BOS-01 Padrões base: leque por faixa de HP, investida telegrafada, enrage por dado | evidência: godot/scripts/enemies/boss.gd#enrage_below
+- [done] BOS-02 Invocação de reforços nos marcos de 66%/33% do HP | evidência: godot/scripts/enemies/boss.gd#_invocar
+- [pendente] BOS-03 Padrão único completo por chefe contra o pattern do TS (summons variados, fases, estruturas) | evidência: godot/scripts/enemies/boss.gd#summon_path
+- [done] BOS-04 Relógio da queda da ponte (aviso, dano, tremor, rearme) | evidência: godot/scripts/levels/phase_level.gd#_tick_ponte
+- [done] BOS-05 Os 6 objetivos fechando fase (parity das 16) | evidência: godot/tests/parity_test.gd#PARITY TEST GODOT OK
+
+## A4 HUD restante
+
+- [done] HUD-01 Ficha TAB da arma com stats | evidência: godot/scripts/ui/slice_hud.gd#set_weapon_sheet
+- [done] HUD-02 Loja em tela cheia com detalhe do item | evidência: godot/scripts/ui/slice_hud.gd#_selecionar_loja
+- [pendente] HUD-03 Inventário HudData do TS item a item (powerups ativos, avisos ambientais, countdown de fim de fase) | evidência: godot/scripts/ui/slice_hud.gd#set_objective_detail
+
+## A5 Meta-sistemas
+
+- [done] META-01 Conquistas persistentes com toast e SFX (8 definições) | evidência: godot/scripts/systems/achievements.gd#registrar_abate
+- [done] META-02 Recorde de score e contadores persistidos | evidência: godot/scripts/systems/save_system.gd#set_best_score
+- [done] META-03 Diário gravado a cada fase fechada (dados) | evidência: godot/scripts/systems/save_system.gd#add_diary
+- [pendente] META-04 Telas de diário, recordes/leaderboard e skins equipáveis | evidência: godot/scripts/systems/save_system.gd#diary_entries
+- [pendente] META-05 Tutorial contextual completo do primeiro minuto e dificuldade dinâmica | evidência: godot/scripts/levels/phase_level.gd#set_hint
+
+## A6 Save e migração
+
+- [done] SAVE-01 Save v2 com recuperação de corrupto e roundtrip | evidência: godot/tests/save_test.gd#SAVE TEST GODOT OK
+- [done] SAVE-02 Migração do save TS web (luiz.save) quando não há progresso Godot | evidência: godot/scripts/systems/save_system.gd#_migrar_do_ts_web
+- [pendente] SAVE-03 Prova em navegador real: persistência web (IDBFS) e migração ponta a ponta | evidência: godot/scripts/systems/save_system.gd#_migrar_do_ts_web
+
+## A7 Publicação (bloqueada por instrução vigente do dono)
+
+- [bloqueado] PUB-01 Build/export novo (web/windows) — não fazer build nesta fase | evidência: godot/export_presets.cfg#Web
+- [bloqueado] PUB-02 Publicação web/Steam — não postar; conta e loja são do dono | evidência: godot/export_presets.cfg#Windows
+- [bloqueado] PUB-03 Push para o remoto — aguardando ordem explícita | evidência: godot/docs/DECISIONS-GODOT.md#G9
