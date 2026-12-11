@@ -73,6 +73,13 @@ func _ready() -> void:
 	hud.call("complete_typing")
 	hud.call("_process", 3.0)
 	_check(str(hud.get("_dialogue_full")) == "", "fala transitória fecha sozinha após a leitura")
+	var grain := hud.get("_grain_rect") as ColorRect
+	_check(grain != null and grain.material != null, "grain de tela montado no HUD")
+	if grain != null:
+		var antes := grain.visible
+		hud.call("_alternar_grain")
+		_check(grain.visible == not antes, "toggle da pausa liga/desliga o grain")
+		hud.call("_alternar_grain")
 
 	hud.call("set_dialogue", "Luiz: Teste de typewriter")
 	hud.call("complete_typing")
