@@ -46,13 +46,18 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] TRAV-03 Lembranças equipáveis na loja (Crachá do Arthur, Rádio do Vale; slots e posse persistida) | evidência: godot/scripts/levels/cidade_ruinas.gd#alternar_lembranca
 - [done] TRAV-04 Perda permanente na Cidade (Travessia): protegido morto grava flag no save, retry não desfaz | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_protegido_morrer
 - [done] TRAV-05 Ritmo Travessia: spawn por orçamento (trickle) e arquétipo novo por onda na Cidade | evidência: godot/scripts/levels/cidade_ruinas.gd#_tick_spawn_travessia
-- [done] DIA-01 Diálogo de combate transitório (crachá/rádio): avança com clique/ENTER e fecha sozinho; nome do falante sem sobrepor o texto | evidência: godot/scripts/ui/slice_hud.gd#_avancar_dialogo
+- [done] DIA-01 Diálogo de combate transitório (crachá/rádio): avança com clique/ENTER e fecha sozinho; nome do falante sem sobrepor o texto | evidência: godot/scripts/ui/slice_hud.gd#radio_line
 - [done] DESIA-01 Chefes com nome funcional (Dispersor, Porteiro, Fundidor…), sem PRIME/QUEEN/MOTHERSHIP na tela | evidência: godot/scripts/resources/enemy_data.gd#nome_mostrar
 - [done] DESIA-02 Assinatura visual: grain+dither em tela cheia com toggle na pausa | evidência: godot/shaders/grain.gdshader
 - [done] DESIA-03 Desgaste manual na Cidade (manchas de uso à mão, especificação do ladrilho do hospital) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_desgaste_cidade
 - [done] DESIA-04 Pool da Travessia só com lugares ancorados em alguém (ordem por seed dentro do pool) | evidência: godot/scripts/systems/run_state.gd#preparar_travessia
 - [done] DESIA-05 Simetrias quebradas: Vigia volta como elite na onda 3 e a Ponte não tem chefe | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_vigia_elite
 - [done] DESIA-06 Sem marketing de contador no jogo (frase-cápsula no lugar de "16 fases/chefes") | evidência: godot/scripts/boot/main.gd
+- [done] DOC-01 Consolidação documental: REGRAS-DO-PRODUTO.md curto; TODO/STATUS/PENDENCIAS/FUTURO/IDEIAS/DECISIONS/REVIEW congelados em docs/archive/ | evidência: docs/REGRAS-DO-PRODUTO.md
+- [done] MEC-01 Scroll da loja: hover não rola (só teclado W/S e abertura) | evidência: godot/scripts/ui/slice_hud.gd#_selecionar_loja
+- [done] MEC-02 Fala de combate vira legenda de rádio no topo (sem caixa grande) | evidência: godot/scripts/ui/slice_hud.gd#radio_line
+- [done] MEC-03 Munição por calibre: reserva finita por família, drop por tipo de inimigo, loja por calibre | evidência: godot/scripts/weapons/weapon_controller.gd#add_reserve
+- [done] HIST-01 História viva na Cidade: intro menor, beats de rádio no cenário/ondas e diário por evento | evidência: godot/scripts/levels/cidade_ruinas.gd#_beat_historia
 
 ## A3 Chefes e objetivos
 

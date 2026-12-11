@@ -3,8 +3,7 @@
 // - Reprova (exit 1) se houver item `pendente` ou item `done` cuja
 //   evidência (caminho#símbolo) não confira no disco.
 // - `bloqueado` é reportado à parte, com o motivo na própria linha.
-// - Itens `- [ ]` soltos no TODO.md aparecem como avulsos (só lista,
-//   não reprova: o TODO tem backlog histórico do TS inteiro).
+// - Itens `- [ ]` no TODO arquivado só contam como histórico (não reprova).
 import { readFileSync, existsSync } from 'node:fs';
 
 const raiz = new URL('..', import.meta.url).pathname.replace(/^\/([a-zA-Z]:)/, '$1');
@@ -44,12 +43,12 @@ for (const item of itens) {
 
 let avulsos = 0;
 try {
-  const todo = readFileSync(new URL('../TODO.md', import.meta.url), 'utf8');
+  const todo = readFileSync(new URL('../docs/archive/TODO.md', import.meta.url), 'utf8');
   avulsos = (todo.match(/^- \[ \]/gm) || []).length;
-} catch { /* sem TODO, segue */ }
+} catch { /* sem TODO arquivado, segue */ }
 
 console.log(`\nItens: done=${contagem.done} pendente=${contagem.pendente} bloqueado=${contagem.bloqueado}`);
-console.log(`TODO.md com ${avulsos} item(ns) aberto(s) fora da checklist (backlog histórico)`);
+console.log(`TODO arquivado com ${avulsos} item(ns) histórico(s) fora da checklist (congelado, não reprova)`);
 if (falhas > 0) {
   console.log(`AUDITORIA REPROVOU: ${falhas} problema(s)`);
   process.exit(1);

@@ -63,16 +63,17 @@ func _ready() -> void:
 	var chip := hud.get("_speaker_chip") as Label
 	_check(chip.offset_bottom <= (hud.get("dialogue_label") as Label).offset_top - 4.0,
 		"nome do falante não sobrepõe a primeira linha")
-	hud.call("set_dialogue", "Vale: Linha curta de combate", true)
-	_check(bool(hud.get("_dialogue_transitorio")), "fala de combate marcada transitória")
-	hud.call("_avancar_dialogo")
-	_check(not bool(hud.call("is_typing")), "avanço completa a digitação da fala de combate")
-	hud.call("_avancar_dialogo")
-	_check(str(hud.get("_dialogue_full")) == "", "segundo avanço fecha a caixa de combate")
-	hud.call("set_dialogue", "Vale: Fecha sozinha", true)
-	hud.call("complete_typing")
-	hud.call("_process", 3.0)
-	_check(str(hud.get("_dialogue_full")) == "", "fala transitória fecha sozinha após a leitura")
+	hud.call("radio_line", "Vale: Linha curta de combate")
+	var radio := hud.get("_radio_label") as Label
+	_check(radio != null and radio.visible and radio.text.begins_with("VALE"),
+		"legenda de rádio aparece no topo em combate")
+	hud.call("_avancar_radio")
+	_check(not radio.visible, "clique/ENTER dispensa a legenda de rádio")
+	hud.call("radio_line", "Vale: Fecha sozinha")
+	hud.call("_process", 5.0)
+	_check(not radio.visible, "legenda de rádio fecha sozinha após a leitura")
+	_check(str(hud.get("_dialogue_full")) == "Teste de typewriter",
+		"legenda de rádio não toca na caixa de diálogo da intro")
 	var grain := hud.get("_grain_rect") as ColorRect
 	_check(grain != null and grain.material != null, "grain de tela montado no HUD")
 	if grain != null:

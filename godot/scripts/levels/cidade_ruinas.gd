@@ -33,15 +33,14 @@ const WAVES: Array = [
 	{"grunt": 5, "spitter": 2, "runner": 0, "agente": 1},
 	{"grunt": 6, "spitter": 3, "runner": 3, "agente": 2},
 ]
+## Intro enxuta: o resto da história mora no mundo (beats de rádio por
+## onda/chefe e entradas de diário — ver _beat_historia).
 const INTRO_LINES: Array[String] = [
 	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
-	"Sete caras do esquadrão no pátio. Nenhum se mexe. O cheiro vem antes da luz.",
-	"Rádio: [ TRANSMISSÃO INTERCEPTADA — 12/03/2087 ]",
+	"Sete caras do esquadrão no pátio. Nenhum se mexe.",
 	"Vale: Alpha-1, aqui é Vale. Se você tá me ouvindo, você é o que sobrou.",
-	"Luiz: Ouvi, comandante. Sete no pátio. Todos meus.",
-	"Vale: ...Porra. Luiz, escuta. O batalhão do norte ainda marca ponto no mapa.",
-	"Luiz: O norte. Isso é atravessar o país inteiro.",
-	"Vale: Atravessa. É a única ordem que me resta. Chegue no outro batalhão, Luiz.",
+	"Luiz: Ouvi, comandante. Sete no meu pátio. Todos meus.",
+	"Vale: O batalhão do norte ainda marca ponto no mapa. Atravessa o país, Luiz. É a única ordem que me resta.",
 	"Luiz: E se não tiver ninguém lá?",
 	"Vale: Aí você para. Me conta. Mas você vai. Vai por eles.",
 ]
@@ -110,7 +109,7 @@ func _ready() -> void:
 	# conexao — hidrata o HUD ja na entrada (nao espera o 1o tiro).
 	var arma0 := player.controller.current()
 	if arma0 != null:
-		hud.set_ammo(player.controller.ammo_of_current(), arma0.magazine_size, arma0.weapon_name)
+		hud.set_ammo(player.controller.ammo_of_current(), arma0.magazine_size, arma0.weapon_name, player.controller.reserva_da_atual())
 	hud.set_skills("E Escudo x%d   F Furia: %s" % [player.shield_charges,
 		"pronta [F]" if player.fury_unlocked else "bloqueada"])
 	hud.set_phase_name("Cidade em Ruínas")
@@ -350,7 +349,25 @@ func _enter_combat() -> void:
 	if _player2 != null:
 		_player2.set_physics_process(true)
 	_spawn_protegido_travessia()
+	_beat_historia("Vale: O pátio tá cheio deles. Não para de andar.",
+		"dia_cidade_patio", "O pátio do quartel. Sete caras, nenhum se mexe.")
 	_start_wave(0)
+
+
+## Beat de história no mundo: fala curta de rádio no lugar onde acontece
+## + entrada de diário uma única vez (flag no save).
+func _beat_historia(texto: String, flag: String, diario: String) -> void:
+	hud.radio_line(texto)
+	_registrar_diario(flag, diario)
+
+
+func _registrar_diario(flag: String, texto: String) -> void:
+	if texto == "":
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and not bool(save.call("has_flag", flag)):
+		save.call("add_flag", flag)
+		save.call("add_diary", texto)
 
 
 ## Mensageiro do batalhão do norte (só Travessia): acompanha o jogador e
@@ -400,7 +417,7 @@ func _ao_protegido_morrer(_npc: Node) -> void:
 	var save := get_node_or_null("/root/SaveSystem")
 	if save != null:
 		save.call("add_flag", FLAG_MENSAGEIRO)
-	hud.set_dialogue("Vale: O mensageiro caiu. Isso não se desanda no retry — atravessa com isso.", true)
+	hud.radio_line("Vale: O mensageiro caiu. Sem volta, Luiz. Segue.")
 	hud.toast("Mensageiro morto — perda permanente")
 
 
@@ -433,6 +450,13 @@ func _start_wave(index: int) -> void:
 	_spawn_timer = 0.0
 	for i in range(mini(4, _fila_spawn.size())):
 		_spawn_da_fila(str(_fila_spawn.pop_front()))
+	# O inimigo novo entra pela voz de quem já viu o pátio.
+	if index == 1:
+		_beat_historia("Vale: Cuspidor no pátio. Cobertura segura o cuspe.",
+			"dia_cidade_cuspidor", "")
+	elif index == 2:
+		_beat_historia("Vale: Tão vindo os rápidos. Não deixa fechar o cerco.",
+			"dia_cidade_rapidos", "")
 
 
 func _spawn_da_fila(caminho: String) -> Node2D:
@@ -487,9 +511,11 @@ func _spawn_cracha(pos: Vector2) -> void:
 
 func _ao_coletar_cracha(_pickup: Node2D) -> void:
 	player.receber_cracha(25.0)
+	_registrar_diario("dia_cracha_roubado",
+		"Peguei o crachá de um deles. Com ele no peito, os registrados baixam a arma.")
 	_audio("play_sfx", "piece")
 	hud.toast("Crachá roubado — registrados param por 25s")
-	hud.set_dialogue("Vale: Pegou o crachá. Com isso os registrados param e olham pro chão.", true)
+	hud.radio_line("Vale: Crachá na mão. Eles baixam a arma — aproveita.")
 
 
 func _spawn_boss() -> void:
@@ -504,6 +530,8 @@ func _spawn_boss() -> void:
 	_enemies_alive += 1
 	boss.connect("died", _on_enemy_died)
 	boss.connect("telegraphed", func(texto: String) -> void: hud.set_boss(texto))
+	_beat_historia("Vale: O Vigia subiu na marquise. Sai da linha dele.",
+		"dia_cidade_vigia", "")
 	hud.set_boss("VIGIA — observe o aviso e saia da linha da investida")
 	hud.set_objective("Derrube o VIGIA")
 
@@ -558,6 +586,7 @@ func _on_enemy_died(enemy: Node) -> void:
 	if enemy != null and enemy.is_in_group("boss"):
 		_audio("play_sfx", "bossDeath")
 		_somar_score(500, true)
+		player.controller.add_reserve("explosiva", 2)
 		_boss_alive = false
 		_win_slice()
 		return
@@ -567,6 +596,11 @@ func _on_enemy_died(enemy: Node) -> void:
 	var dados_morto := enemy.get("data") as EnemyData if enemy != null else null
 	if dados_morto != null and dados_morto.registrado:
 		_spawn_cracha((enemy as Node2D).global_position)
+	# Munição do calibre do morto, direto pra reserva (sem item no chão).
+	if randf() < 0.35:
+		var fam := player.controller.familia_do_inimigo(dados_morto)
+		var qtd := 12 if fam == "leve" else 4 if fam == "grossa" else 6
+		player.controller.add_reserve(fam, qtd)
 	if state == "wave" and _enemies_alive <= 0 and not _boss_alive \
 			and _fila_spawn.is_empty():
 		if wave_index + 1 < WAVES.size():
@@ -582,6 +616,7 @@ func _on_enemy_died(enemy: Node) -> void:
 
 
 func _win_slice() -> void:
+	_registrar_diario("dia_cidade_vigia_caiu", "O Vigia caiu no pátio do quartel.")
 	_ending = true
 	state = "shop"
 	var save_node := get_node_or_null("/root/SaveSystem")
@@ -849,7 +884,7 @@ func alternar_lembranca(id: String) -> void:
 	if equip.has(id):
 		_audio("play_sfx", "piece")
 		if id == "radio_vale":
-			hud.set_dialogue("Vale: Alpha-1, segue vivo. O chiado some por um segundo.", true)
+			hud.radio_line("Vale: Alpha-1, segue vivo. O chiado some por um segundo.")
 
 
 ## Compra arma da loja: entra na posse persistida e ja equipa.

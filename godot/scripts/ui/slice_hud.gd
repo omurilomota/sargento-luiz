@@ -84,7 +84,7 @@ var _perk_row: Button = null
 
 const LOJA_ITENS: Array = [
 	{"nome": "BuyHeal", "titulo": "Medkit", "desc": "+30 HP na hora", "preco": "50", "icone": "res://assets/sprites/tiles/tile_129.png", "kind": "heal"},
-	{"nome": "BuyAmmo", "titulo": "Repor pentes", "desc": "todas as armas cheias", "preco": "30", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "ammo"},
+	{"nome": "BuyAmmo", "titulo": "Repor munição", "desc": "reservas cheias por calibre", "preco": "30", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "ammo"},
 	{"nome": "BuyDamage", "titulo": "Dano +10%", "desc": "permanente nesta run, empilha com a classe e a fúria", "preco": "80", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "damage"},
 	{"nome": "BuySpeed", "titulo": "Velocidade +5%", "desc": "permanente nesta run", "preco": "60", "icone": "res://assets/sprites/player/survivor1_stand.png", "kind": "speed"},
 	{"nome": "BuyMaxHp", "titulo": "Vida máxima +20", "desc": "permanente nesta run · cura 20 na compra", "preco": "70", "icone": "res://assets/sprites/player/manBlue_stand.png", "kind": "hp"},
@@ -95,8 +95,8 @@ const LOJA_ITENS: Array = [
 ]
 var _dialogue_full: String = ""
 var _dialogue_shown: int = 0
-var _dialogue_transitorio: bool = false ## fala de combate: fecha no avanço ou sozinha
-var _dialogue_hide_left: float = 0.0 ## segundos ate fechar após a digitação (transitório)
+var _radio_label: Label = null ## legenda de rádio em combate (topo, sem caixa grande)
+var _radio_left: float = 0.0 ## segundos até a legenda sumir
 var _hp_frac: float = 1.0
 var _pause_buttons: Dictionary = {}
 
@@ -482,7 +482,7 @@ func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 	b.add_child(rot_preco)
 	rot_preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_colocar(rot_preco, 0, 0, 1, 0, -140, 18, -12, 42)
-	b.mouse_entered.connect(func() -> void: _selecionar_loja(indice))
+	b.mouse_entered.connect(func() -> void: _selecionar_loja(indice, false))
 	b.pressed.connect(func() -> void: _selecionar_loja(indice))
 	lista.add_child(b)
 	_loja_rows.append({"button": b, "item": item})
@@ -490,13 +490,16 @@ func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 
 
 ## Selecao da loja: destaca a linha e preenche o painel de detalhe.
-func _selecionar_loja(indice: int) -> void:
+## rolar=false no hover: o mouse só seleciona; rolar a loja é do jogador
+## (wheel/teclado) — forçar o scroll a cada linha sob o cursor brigava
+## com o wheel e flickava a loja inteira.
+func _selecionar_loja(indice: int, rolar: bool = true) -> void:
 	if _loja_rows.is_empty():
 		return
 	_loja_idx = clampi(indice, 0, _loja_rows.size() - 1)
 	for i in range(_loja_rows.size()):
 		_estilo_botao((_loja_rows[i] as Dictionary)["button"] as Button, i == _loja_idx)
-	if _loja_rolagem != null:
+	if rolar and _loja_rolagem != null:
 		var sel := (_loja_rows[_loja_idx] as Dictionary)["button"] as Button
 		_loja_rolagem.scroll_vertical = clampi(int(sel.position.y) - 40, 0, 100000)
 	var item: Dictionary = (_loja_rows[_loja_idx] as Dictionary)["item"]
@@ -643,6 +646,14 @@ func _montar_layout() -> void:
 	_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_colocar(_power_label, 0, 0, 1, 0, 0, 104, 0, 120)
 	_power_label.visible = false
+	# Legenda de rádio (combate): uma linha no topo, fora do caminho do tiro.
+	_radio_label = _rotulo("", 12, COR_TITULO, true)
+	$Root.add_child(_radio_label)
+	_radio_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_radio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_radio_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_colocar(_radio_label, 0.5, 0, 0.5, 0, -330, 124, 330, 150)
+	_radio_label.visible = false
 	_criar_ficha_tab()
 	_boss_name = _rotulo("", 12, COR_PERIGO, true)
 	$Root.add_child(_boss_name)
@@ -1020,13 +1031,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					shop_left.emit()
 					_marcar_input()
 		return
-	# Diálogo transitório de combate (crachá/rádio): clique/ENTER avança.
-	# Sem isto a caixa ficava na tela até a loja — ninguém a fechava.
-	if _dialogue_transitorio and _dialogue_full != "" and not get_tree().paused:
+	# Legenda de rádio em combate: clique/ENTER dispensa na hora.
+	if _radio_label != null and _radio_label.visible and not get_tree().paused:
 		if event.is_action_pressed("advance") \
 				or (event is InputEventMouseButton and event.is_pressed() \
 				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
-			_avancar_dialogo()
+			_avancar_radio()
 			_marcar_input()
 			return
 	if event.is_action_pressed("pause"):
@@ -1061,12 +1071,11 @@ func _process(delta: float) -> void:
 	if _dialogue_shown < _dialogue_full.length():
 		_dialogue_shown = mini(_dialogue_full.length(), _dialogue_shown + int(55.0 * delta) + 1)
 		dialogue_label.text = _dialogue_full.substr(0, _dialogue_shown)
-	# Transitório termina de digitar e fecha sozinho após o tempo de leitura.
-	if _dialogue_transitorio and _dialogue_full != "" \
-			and _dialogue_shown >= _dialogue_full.length():
-		_dialogue_hide_left -= delta
-		if _dialogue_hide_left <= 0.0:
-			set_dialogue("")
+	# Legenda de rádio some sozinha após a leitura.
+	if _radio_left > 0.0:
+		_radio_left -= delta
+		if _radio_left <= 0.0 and _radio_label != null:
+			_radio_label.visible = false
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		_toast_label.modulate.a = clampf(_toast_left / 0.8, 0.0, 1.0)
@@ -1098,8 +1107,9 @@ func set_shield(charges: int, maximum: int) -> void:
 	_shield_label.text = "Escudo %s (%d)" % [bolas, charges]
 
 
-func set_ammo(current: int, magazine: int, weapon_name: String) -> void:
-	ammo_label.text = "%s — %d/%d" % [weapon_name, current, magazine]
+func set_ammo(current: int, magazine: int, weapon_name: String, reserva: int = -1) -> void:
+	ammo_label.text = "%s — %d/%d" % [weapon_name, current, magazine] \
+		+ (" · reserva %d" % reserva if reserva >= 0 else "")
 	if _weapon_icon != null:
 		var pose := str(WEAPON_POSE.get(weapon_name, "gun"))
 		var caminho := "res://assets/sprites/player/manBlue_%s.png" % pose
@@ -1200,21 +1210,17 @@ func toast(text: String) -> void:
 	_toast_label.modulate.a = 1.0
 
 
-## transitorio=true: fala de combate (crachá/rádio) — avança com
-## clique/ENTER e fecha sozinha; intro/eventos seguem manuais.
-func set_dialogue(text: String, transitorio: bool = false) -> void:
+## Caixa grande de diálogo: só intro/eventos (avanço manual do nível).
+## Fala de combate vai pra legenda de rádio (radio_line).
+func set_dialogue(text: String) -> void:
 	dialogue_panel.visible = text != "" and not shop_panel.visible
 	for no in _weapon_nodes:
 		(no as CanvasItem).visible = text == ""
 	if text == "":
 		_dialogue_full = ""
-		_dialogue_transitorio = false
-		_dialogue_hide_left = 0.0
 		_speaker_chip.visible = false
 		_portrait.visible = false
 		return
-	_dialogue_transitorio = transitorio
-	_dialogue_hide_left = 2.2
 	# "Falante: resto" vira chip + retrato; o typewriter revela o resto.
 	var corpo := text
 	var falante := ""
@@ -1248,14 +1254,26 @@ func complete_typing() -> void:
 	dialogue_label.text = _dialogue_full
 
 
-## Avanço da fala transitória: 1º toque completa, 2º fecha a caixa.
-func _avancar_dialogo() -> void:
-	if _dialogue_full == "":
+## Legenda de rádio em combate: "Falante: corpo" vira uma linha só no
+## topo ("VALE · corpo"), some sozinha ou no clique/ENTER. Sem caixa.
+func radio_line(texto: String) -> void:
+	if _radio_label == null:
 		return
-	if is_typing():
-		complete_typing()
-	elif _dialogue_transitorio:
-		set_dialogue("")
+	var falante := ""
+	var corpo := texto
+	var corte := texto.find(": ")
+	if corte > 0 and corte < 16 and not texto.substr(0, corte).contains(" "):
+		falante = texto.substr(0, corte)
+		corpo = texto.substr(corte + 2)
+	_radio_label.text = (falante.to_upper() + " · " + corpo) if falante != "" else corpo
+	_radio_label.visible = true
+	_radio_left = minf(4.0, 2.0 + float(corpo.length()) * 0.02)
+
+
+func _avancar_radio() -> void:
+	_radio_left = 0.0
+	if _radio_label != null:
+		_radio_label.visible = false
 
 
 ## Linhas de lembranças da loja (Travessia), reconstruidas a cada chamada:

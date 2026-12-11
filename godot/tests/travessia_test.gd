@@ -26,8 +26,11 @@ func _limpar_estado_teste() -> void:
 		return
 	var d: Dictionary = save.get("data")
 	var flags: Array = d.get("story_flags", [])
-	flags.erase(FLAG)
+	for f in [FLAG, "dia_cidade_patio", "dia_cidade_cuspidor", "dia_cidade_rapidos",
+			"dia_cidade_vigia", "dia_cidade_vigia_caiu", "dia_cracha_roubado"]:
+		flags.erase(f)
 	d["story_flags"] = flags
+	d["diary"] = []
 	save.call("save_data")
 	save.call("set_lembrancas_owned", [])
 	save.call("set_lembrancas_equipped", [])
@@ -106,6 +109,16 @@ func _run() -> void:
 	_limpar_estado_teste()
 	var nivel := await _instanciar_cidade()
 	var player := nivel.get_node("Player") as Node2D
+	var radio_ini := (nivel.get_node("HUD").get("_radio_label") as Label)
+	_check(radio_ini != null and radio_ini.visible,
+		"história viva: beat de rádio dispara ao entrar no pátio")
+	var save_hist := _save()
+	var tem_diario_patio := false
+	if save_hist != null:
+		for e in save_hist.call("diary_entries"):
+			if str((e as Dictionary)["texto"]).contains("pátio do quartel"):
+				tem_diario_patio = true
+	_check(tem_diario_patio, "história viva: entrada de diário do pátio registrada")
 
 	# Ritmo: fila da onda traz o agente (arquétipo novo da onda 1).
 	var fila: Array = nivel.get("_fila_spawn")
@@ -153,12 +166,11 @@ func _run() -> void:
 		await get_tree().process_frame
 	_check(float(player.get("badge_left")) > 0.0, "recolher o crachá liga o disfarce")
 	var hud_t := nivel.get_node("HUD")
-	_check(bool(hud_t.get("_dialogue_transitorio")),
-		"diálogo do crachá é transitório (não fica preso em combate)")
-	hud_t.call("_avancar_dialogo")
-	hud_t.call("_avancar_dialogo")
-	_check(str(hud_t.get("_dialogue_full")) == "",
-		"avanço fecha o diálogo do crachá")
+	var radio_t := hud_t.get("_radio_label") as Label
+	_check(radio_t != null and radio_t.visible and radio_t.text.begins_with("VALE"),
+		"crachá recolhido vira legenda de rádio, não caixa grande")
+	hud_t.call("_avancar_radio")
+	_check(not radio_t.visible, "avanço fecha a legenda do crachá na hora")
 
 	# Obediência: com todo o resto morto, o agente parado não fere.
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -200,6 +212,15 @@ func _run() -> void:
 	_check(not (save.call("lembrancas_equipped") as Array).has("cracha_arthur")
 		and absf(float(ctrl.get("class_damage_mult")) - dano0) < 0.002,
 		"desequipar o crachá desfaz o bônus")
+	# Munição por calibre: reserva finita, clamp no teto e no zero.
+	ctrl.call("add_reserve", "leve", -9999)
+	_check(int(ctrl.call("reserva_de", "leve")) == 0, "reserva leve zera e não negativa")
+	ctrl.call("add_reserve", "leve", 7)
+	_check(int(ctrl.call("reserva_de", "leve")) == 7, "drop repõe a reserva por calibre")
+	var fam_grunt := str(ctrl.call("familia_do_inimigo", load("res://data/enemies/grunt.tres")))
+	var fam_spit := str(ctrl.call("familia_do_inimigo", load("res://data/enemies/spitter.tres")))
+	_check(fam_grunt == "leve" and fam_spit == "energia",
+		"família do drop segue o tipo do inimigo (melee leve, atirador energia)")
 	await _liberar(nivel)
 
 	# Perda permanente: protegido existe, morre, flag grava, retry não traz de volta.

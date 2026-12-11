@@ -1,3 +1,6 @@
+> CONGELADO em 2026-12-11 — historico, nao e documento vivo.
+> Regras vigentes: docs/REGRAS-DO-PRODUTO.md | Tarefas: docs/CHECKLIST-COMPLETO.md
+
 # SARGENTO LUIZ — Status Geral do Projeto
 
 > Atualizado: 2026-11-17 19:05 · branch `develop` (após merge do PR #1) · merge a registrar · código `a83066d`+docs ·

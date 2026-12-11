@@ -304,7 +304,7 @@ Regras que valem para toda IA neste projeto:
 
 ```
 Receber tarefa
-  → Ler TODO.md. Se for alterar, gravar apenas se o conteúdo lido for idêntico ao que será escrito (evitar sobrescrever mudanças de outra sessão)
+  → Ler docs/REGRAS-DO-PRODUTO.md + docs/CHECKLIST-COMPLETO.md. Se for alterar, gravar apenas se o conteúdo lido for idêntico ao que será escrito (evitar sobrescrever mudanças de outra sessão)
   → Entender o que foi pedido (não mais, não menos)
   → Explorar código relevante (não o projeto inteiro)
   → Implementar a mudança mínima necessária
@@ -355,13 +355,13 @@ Em **Modo Autônomo** (seção abaixo) o fluxo não termina em "Parar": ele volt
 3. **Não travar.** Se um caminho falhar (teste quebrado, hipótese errada, arquivo inesperado), registrar e seguir pelo próximo caminho. Só parar em bloqueio absoluto que impeça qualquer progresso.
 4. **Decidir e registrar.** Toda decisão tomada no lugar do usuário vai para o log (§ abaixo), com o motivo. O usuário audita depois em vez de responder pergunta a pergunta.
 5. **Encerrar quando o escopo acabar, não antes.** Se o pedido for "faça o plano inteiro", entregar o plano inteiro — sprint por sprint, sem para no meio para perguntar se continua.
-6. **Ter autoridade para criar tarefa e resolver pendência por conta própria.** Não é só executar o que foi pedido: enquanto o usuário estiver fora, o backlog é do projeto. Se aparecer bug, teste quebrado, código morto, inconsistência entre docs e código ou item do `TODO.md`/`STATUS.md` dentro do escopo do projeto, a IA cria a tarefa e resolve. Não precisa esperar alguém listar o que fazer.
+6. **Ter autoridade para criar tarefa e resolver pendência por conta própria.** Não é só executar o que foi pedido: enquanto o usuário estiver fora, o backlog é do projeto. Se aparecer bug, teste quebrado, código morto, inconsistência entre docs e código ou item do `docs/CHECKLIST-COMPLETO.md` dentro do escopo do projeto, a IA cria a tarefa e resolve. Não precisa esperar alguém listar o que fazer.
 
 ### O que a autoridade autônoma alcança
 
 Cobre, sem depender de novo pedido:
 
-- **Criar e gerenciar tarefas** — escrever no `TODO.md`/`STATUS.md` o que foi descoberto e o que foi entregue, para retomar de onde parou.
+- **Criar e gerenciar tarefas** - escrever no `docs/CHECKLIST-COMPLETO.md` o que foi descoberto e o que foi entregue, para retomar de onde parou.
 - **Corrigir bugs e testes quebrados** que aparecerem durante a execução, mesmo não tendo sido o alvo.
 - **Remover código morto** e reconciliar documentação desatualizada com o código real.
 - **Executar o plano inteiro** quando o pedido foi um plano, e só parar quando ele acabar.
