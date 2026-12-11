@@ -54,6 +54,19 @@ func _ready() -> void:
 	nivel.call("buy_upgrade", "shield")
 	_check(int(run.get("up_shield")) == 1, "compra de escudo acumula no RunState")
 	_check(int(player.get("shield_max")) == 4, "escudo maximo sobe para 4")
+	nivel.set("coins", 60)
+	nivel.call("buy_heal")
+	_check(int(run.get("medkits")) == 1, "medkit comprado vai pro estoque")
+	player.set("health", 40.0)
+	player.call("usar_medkit")
+	_check(float(player.get("health")) == 70.0 and int(run.get("medkits")) == 0,
+		"H consome o medkit e cura 30")
+	var ach := get_node_or_null("/root/Achievements")
+	if ach != null:
+		ach.call("registrar_abate", 10, false)
+	var save_node := get_node_or_null("/root/SaveSystem")
+	_check(save_node != null and (save_node.get("data")["achievements"] as Array).has("first_kill"),
+		"conquista de primeiro abate persistida no save")
 
 	# --- COMPETITIVO na Rodovia ---
 	run.set("mode", "competitive")

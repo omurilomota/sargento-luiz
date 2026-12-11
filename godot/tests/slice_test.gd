@@ -80,13 +80,18 @@ func _run() -> void:
 	await get_tree().create_timer(0.4).timeout
 	_check(String(nivel.get("state")) == "shop", "queda do chefe abre a loja (estado shop)")
 
-	# Loja: saldo sobe com os abates; medkit cura ate o teto.
+	# Loja: saldo sobe com os abates; medkit comprado vai pro estoque (H usa).
 	nivel.set("coins", 100)
 	var player: Node2D = nivel.get_node("Player")
 	player.set("health", 40.0)
 	nivel.call("buy_heal")
-	_check(float(player.get("health")) == 70.0, "medkit da loja cura 30")
+	var run_loja := get_node_or_null("/root/RunState")
+	_check(run_loja != null and int(run_loja.get("medkits")) == 1,
+		"medkit comprado entra no estoque da run")
+	_check(float(player.get("health")) == 40.0, "medkit nao cura na compra")
 	_check(int(nivel.get("coins")) == 50, "medkit custa 50 moedas")
+	player.call("usar_medkit")
+	_check(float(player.get("health")) == 70.0, "usar medkit (H) cura 30")
 
 	nivel.call("_finish_slice")
 	_check(String(nivel.get("state")) == "done", "sair da loja fecha a slice")

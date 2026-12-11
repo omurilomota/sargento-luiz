@@ -50,7 +50,7 @@ func _ready() -> void:
 
 	# Clique sobre a propria caixa de dialogo: 1o completa o typewriter,
 	# 2o avanca a fala — ate as 3 falas abrirem o combate.
-	for i in range(8):
+	for i in range(40):
 		await _clicar_em(painel.get_global_rect().get_center())
 		if String(nivel.get("state")) == "wave":
 			break
