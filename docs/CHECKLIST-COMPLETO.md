@@ -46,6 +46,7 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] TRAV-03 Lembranças equipáveis na loja (Crachá do Arthur, Rádio do Vale; slots e posse persistida) | evidência: godot/scripts/levels/cidade_ruinas.gd#alternar_lembranca
 - [done] TRAV-04 Perda permanente na Cidade (Travessia): protegido morto grava flag no save, retry não desfaz | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_protegido_morrer
 - [done] TRAV-05 Ritmo Travessia: spawn por orçamento (trickle) e arquétipo novo por onda na Cidade | evidência: godot/scripts/levels/cidade_ruinas.gd#_tick_spawn_travessia
+- [done] DIA-01 Diálogo de combate transitório (crachá/rádio): avança com clique/ENTER e fecha sozinho; nome do falante sem sobrepor o texto | evidência: godot/scripts/ui/slice_hud.gd#_avancar_dialogo
 
 ## A3 Chefes e objetivos
 
