@@ -52,11 +52,46 @@ var current_index: int = 0
 var damage_mult: float = 1.0 ## furia do jogador (x2); inimigo nao usa este controlador
 var class_damage_mult: float = 1.0 ## classe (SOLDADO 1.15) — compoe com a furia, nao sobrescreve
 var reload_mult: float = 1.0 ## classe (ROBO 0.8 encurta a recarga)
+var mag_bonus: int = 0 ## peca CABO: +2 no pente efetivo
 var _ammo: Dictionary = {} ## chave: resource_path (ou nome) -> municao no pente
+var _condition: Dictionary = {} ## chave -> desgaste 0..100 (condicao da arma)
+var _jammed: Dictionary = {} ## chave -> engasgada (limpa na recarga)
+var _shots: Dictionary = {} ## chave -> tiros desde a ultima recarga
 var _cooldown: float = 0.0
 var _reload_left: float = 0.0
 var _reload_total: float = 0.0
 var _reloading: bool = false
+var _jam_sfx_left: float = 0.0
+
+
+## Pente efetivo (base + peca CABO).
+func effective_magazine(w: WeaponData) -> int:
+	return w.magazine_size + mag_bonus
+
+
+## Desgaste 0..100 da arma pela chave (100 = nova).
+func condition_of(w: WeaponData) -> float:
+	return float(_condition.get(_key(w), 100.0))
+
+
+## Multiplicador de dano pela condicao: gasta x0.85, critica x0.7.
+func _cond_mult(w: WeaponData) -> float:
+	var c := condition_of(w)
+	return 1.0 if c >= 35.0 else (0.85 if c >= 15.0 else 0.7)
+
+
+func is_jammed() -> bool:
+	var w := current()
+	return w != null and bool(_jammed.get(_key(w), false))
+
+
+## Desgasta a arma e (nas de fogo) pode engasgar apos muitos tiros.
+func _registrar_tiro(w: WeaponData, pode_engasgar: bool) -> void:
+	var chave := _key(w)
+	_condition[chave] = maxf(0.0, condition_of(w) - 1.5)
+	_shots[chave] = int(_shots.get(chave, 0)) + 1
+	if pode_engasgar and int(_shots[chave]) >= 18 and randf() < 0.04:
+		_jammed[chave] = true
 
 
 func setup(p_weapons: Array) -> void:
@@ -64,7 +99,7 @@ func setup(p_weapons: Array) -> void:
 	for w in p_weapons:
 		if w is WeaponData:
 			weapons.append(w)
-			_ammo[_key(w)] = w.magazine_size
+			_ammo[_key(w)] = effective_magazine(w)
 	current_index = 0
 	_cooldown = 0.0
 	_reloading = false
@@ -99,11 +134,14 @@ func ammo_of_current() -> int:
 
 func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_jam_sfx_left = maxf(0.0, _jam_sfx_left - delta)
 	if _reloading:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
 			var w := current()
-			_ammo[_key(w)] = w.magazine_size
+			_ammo[_key(w)] = effective_magazine(w)
+			_jammed[_key(w)] = false
+			_shots[_key(w)] = 0
 			_reloading = false
 			reloading_changed.emit(false)
 			_emit_ammo()
@@ -116,6 +154,11 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 	var w := current()
 	if w == null or _reloading or _cooldown > 0.0:
 		return false
+	if is_jammed():
+		if _jam_sfx_left <= 0.0:
+			_sfx("jammed")
+			_jam_sfx_left = 0.4
+		return false
 	if w.melee:
 		_cooldown = w.shoot_rate
 		var base_melee := direction.normalized()
@@ -126,8 +169,9 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 			var para := e.global_position - from
 			if para.length() <= w.melee_range and absf(base_melee.angle_to(para.normalized())) <= w.melee_arc * 0.5:
 				if e.has_method("take_damage"):
-					e.call("take_damage", w.damage * damage_mult * class_damage_mult, 1)
-		_sfx(String(SFX_ARMA.get(w.weapon_name, "destruidor")))
+					e.call("take_damage", w.damage * damage_mult * class_damage_mult * _cond_mult(w), 1)
+		_registrar_tiro(w, false)
+		_sfx(str(SFX_ARMA.get(w.weapon_name, "destruidor")))
 		return true
 	if ammo_of_current() <= 0:
 		start_reload()
@@ -147,7 +191,7 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 		p.setup(
 			base.rotated(offset),
 			w.bullet_speed,
-			w.damage * damage_mult * class_damage_mult,
+			w.damage * damage_mult * class_damage_mult * _cond_mult(w),
 			1,
 			w.explosive,
 			w.explosion_radius,
@@ -160,7 +204,8 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 			host = get_tree().root
 		host.add_child(p)
 		p.global_position = from + base.rotated(offset) * 6.0
-	_sfx(String(SFX_ARMA.get(w.weapon_name, "pistol")))
+	_registrar_tiro(w, true)
+	_sfx(str(SFX_ARMA.get(w.weapon_name, "pistol")))
 	_emit_ammo()
 	if ammo_of_current() == 0:
 		start_reload()
@@ -169,10 +214,10 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 
 func start_reload() -> void:
 	var w := current()
-	if w == null or _reloading or ammo_of_current() >= w.magazine_size:
+	if w == null or _reloading or ammo_of_current() >= effective_magazine(w):
 		return
 	_reloading = true
-	_sfx(String(SFX_RECARGA.get(w.weapon_name, "reload_pistola")))
+	_sfx(str(SFX_RECARGA.get(w.weapon_name, "reload_pistola")))
 	_reload_left = w.reload_time * reload_mult
 	_reload_total = _reload_left
 	reloading_changed.emit(true)
@@ -180,7 +225,9 @@ func start_reload() -> void:
 
 func refill_all() -> void:
 	for w in weapons:
-		_ammo[_key(w)] = w.magazine_size
+		_ammo[_key(w)] = effective_magazine(w)
+		_jammed[_key(w)] = false
+		_shots[_key(w)] = 0
 	_reloading = false
 	_reload_left = 0.0
 	reloading_changed.emit(false)
@@ -202,4 +249,4 @@ func cycle() -> void:
 func _emit_ammo() -> void:
 	var w := current()
 	if w != null:
-		ammo_changed.emit(ammo_of_current(), w.magazine_size, w.weapon_name)
+		ammo_changed.emit(ammo_of_current(), effective_magazine(w), w.weapon_name)

@@ -25,9 +25,9 @@ func _migrar_do_ts_web() -> void:
 	var bridge := Engine.get_singleton("JavaScriptBridge")
 	if bridge != null:
 		bruta = bridge.call("eval", "localStorage.getItem('luiz.save')")
-	if bruta == null or String(bruta) == "":
+	if bruta == null or str(bruta) == "":
 		return
-	var parsed: Variant = JSON.parse_string(String(bruta))
+	var parsed: Variant = JSON.parse_string(str(bruta))
 	if not (parsed is Dictionary):
 		return
 	if has_progress():
@@ -57,6 +57,10 @@ func _padrao() -> Dictionary:
 		"best_score": 0,
 		"diary": [],
 		"counters": {},
+		"owned_weapons": [0],
+		"pieces_owned": [],
+		"story_flags": [],
+		"skin_idx": 0,
 	}
 
 
@@ -99,13 +103,13 @@ func cleared_count() -> int:
 
 
 func has_progress() -> bool:
-	return cleared_count() > 0 or String(data.get("last_phase", "")) != ""
+	return cleared_count() > 0 or str(data.get("last_phase", "")) != ""
 
 
 ## --- escolhas do menu (persistidas como no TS: classe via saveClass) ---
 
 func selected_class() -> String:
-	return String(data.get("selected_class", "soldado"))
+	return str(data.get("selected_class", "soldado"))
 
 
 func set_selected_class(class_id: String) -> void:
@@ -114,7 +118,7 @@ func set_selected_class(class_id: String) -> void:
 
 
 func selected_mode() -> String:
-	return String(data.get("selected_mode", "campaign"))
+	return str(data.get("selected_mode", "campaign"))
 
 
 func set_selected_mode(mode: String) -> void:
@@ -220,3 +224,55 @@ func add_diary(texto: String) -> void:
 func diary_entries() -> Array:
 	var diario: Array = data.get("diary", [])
 	return diario if diario is Array else []
+
+
+func owned_weapons() -> Array:
+	var lista: Array = data.get("owned_weapons", [0])
+	var limpa: Array = []
+	for i in lista:
+		var idx := int(i)
+		if idx >= 0 and idx <= 12 and not limpa.has(idx):
+			limpa.append(idx)
+	if limpa.is_empty():
+		limpa = [0]
+	limpa.sort()
+	return limpa
+
+
+func set_owned_weapons(lista: Array) -> void:
+	data["owned_weapons"] = lista
+	save_data()
+
+
+func pieces_owned() -> Array:
+	var lista: Array = data.get("pieces_owned", [])
+	return lista if lista is Array else []
+
+
+func set_pieces_owned(lista: Array) -> void:
+	data["pieces_owned"] = lista
+	save_data()
+
+
+func has_flag(flag: String) -> bool:
+	var flags: Array = data.get("story_flags", [])
+	return flags.has(flag) if flags is Array else false
+
+
+func add_flag(flag: String) -> void:
+	var flags: Array = data.get("story_flags", [])
+	if not (flags is Array):
+		flags = []
+	if not flags.has(flag):
+		flags.append(flag)
+		data["story_flags"] = flags
+		save_data()
+
+
+func skin_idx() -> int:
+	return clampi(int(data.get("skin_idx", 0)), 0, 2)
+
+
+func set_skin_idx(idx: int) -> void:
+	data["skin_idx"] = clampi(idx, 0, 2)
+	save_data()

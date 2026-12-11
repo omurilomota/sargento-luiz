@@ -5,6 +5,7 @@ extends Node
 ## Ordem das fases = PHASES de src/config.ts (conferida na migracao).
 
 const MENU_SCENE := "res://scenes/boot/main.tscn"
+const EPILOGUE_SCENE := "res://scenes/ui/epilogue.tscn"
 
 const PHASES: Array = [
 	{"name": "Cidade em Ruínas", "map_key": "cidade", "scene": "res://scenes/levels/cidade_ruinas.tscn"},
@@ -38,6 +39,8 @@ var up_hp: int = 0 ## +20 de vida maxima por nivel
 var up_shield: int = 0 ## +1 de carga maxima de escudo por nivel
 var score: int = 0 ## pontos de abates na run (HUD central)
 var medkits: int = 0 ## estoque de medkits da run (tecla H)
+var perk_level: int = 0 ## degrau atual da escada de perks da loja
+var combo_shown: Array = [] ## sinergias ja anunciadas nesta run
 
 
 func reset_upgrades() -> void:
@@ -47,6 +50,8 @@ func reset_upgrades() -> void:
 	up_shield = 0
 	score = 0
 	medkits = 0
+	perk_level = 0
+	combo_shown.clear()
 
 
 func phase_count() -> int:
@@ -55,17 +60,17 @@ func phase_count() -> int:
 
 func index_of_map_key(map_key: String) -> int:
 	for i in range(PHASES.size()):
-		if String(PHASES[i]["map_key"]) == map_key:
+		if str(PHASES[i]["map_key"]) == map_key:
 			return i
 	return 0
 
 
 func scene_at(index: int) -> String:
-	return String(PHASES[clampi(index, 0, PHASES.size() - 1)]["scene"])
+	return str(PHASES[clampi(index, 0, PHASES.size() - 1)]["scene"])
 
 
 func name_at(index: int) -> String:
-	return String(PHASES[clampi(index, 0, PHASES.size() - 1)]["name"])
+	return str(PHASES[clampi(index, 0, PHASES.size() - 1)]["name"])
 
 
 func start_at(index: int, p_coins: int = 0) -> Error:
@@ -75,12 +80,16 @@ func start_at(index: int, p_coins: int = 0) -> Error:
 	return get_tree().change_scene_to_file(scene_at(phase_index))
 
 
-## Avanca apos a loja: proxima fase, ou menu quando a campanha fecha.
+## Avanca apos a loja: proxima fase, ou o epilogo quando a campanha fecha.
 func advance_after_phase() -> Error:
 	if phase_index + 1 >= PHASES.size():
 		phase_index = PHASES.size() - 1
-		return go_menu()
+		return go_epilogue()
 	return start_at(phase_index + 1, coins)
+
+
+func go_epilogue() -> Error:
+	return get_tree().change_scene_to_file(EPILOGUE_SCENE)
 
 
 func go_menu() -> Error:
