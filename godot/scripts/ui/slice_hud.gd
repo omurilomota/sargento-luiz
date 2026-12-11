@@ -273,13 +273,13 @@ func _montar_loja() -> void:
 	_colocar(_shop_dim, 0, 0, 1, 1, 0, 0, 0, 0)
 	$Root.move_child(_shop_dim, shop_panel.get_index())
 	_shop_dim.visible = false
-	_colocar(shop_panel, 0, 0, 1, 1, 28, 28, -28, -28)
+	_colocar(shop_panel, 0, 0, 1, 1, 44, 40, -44, -40)
 
 	var vbox := $Root/ShopPanel/VBox as VBoxContainer
 	for filho in vbox.get_children():
 		vbox.remove_child(filho)
 		filho.queue_free()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 14)
 	var titulo := _rotulo("LOJA", 22, COR_TITULO, true)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(titulo)
@@ -289,7 +289,7 @@ func _montar_loja() -> void:
 	vbox.add_child(shop_coins_label)
 	var vendedor := HBoxContainer.new()
 	vendedor.alignment = BoxContainer.ALIGNMENT_CENTER
-	vendedor.add_theme_constant_override("separation", 8)
+	vendedor.add_theme_constant_override("separation", 12)
 	vbox.add_child(vendedor)
 	var retrato := TextureRect.new()
 	retrato.custom_minimum_size = Vector2(36, 36)
@@ -302,7 +302,7 @@ func _montar_loja() -> void:
 	vendedor.add_child(_rotulo("Bóris, o ferragista — compro o que você achar.", 11, COR_DIM))
 
 	var corpo := HBoxContainer.new()
-	corpo.add_theme_constant_override("separation", 16)
+	corpo.add_theme_constant_override("separation", 24)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(corpo)
 	# Lista rolável: com armas/peças/perk são ~19 linhas — sem scroll o
@@ -315,7 +315,7 @@ func _montar_loja() -> void:
 	corpo.add_child(rolagem)
 	_loja_rolagem = rolagem
 	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 8)
+	lista.add_theme_constant_override("separation", 12)
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rolagem.add_child(lista)
 	_loja_rows.clear()
@@ -334,7 +334,7 @@ func _montar_loja() -> void:
 	det_vbox.offset_right = -12
 	det_vbox.offset_top = 10
 	det_vbox.offset_bottom = -10
-	det_vbox.add_theme_constant_override("separation", 8)
+	det_vbox.add_theme_constant_override("separation", 12)
 	detalhe.add_child(det_vbox)
 	_det_icon = TextureRect.new()
 	_det_icon.custom_minimum_size = Vector2(0, 110)
@@ -374,7 +374,7 @@ func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> Button:
 	b.name = str(item["nome"])
 	b.text = ""
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 60)
+	b.custom_minimum_size = Vector2(0, 64)
 	var icone := str(item["icone"])
 	if ResourceLoader.exists(icone):
 		var img := TextureRect.new()
@@ -503,21 +503,21 @@ func _montar_layout() -> void:
 	# esquerda: HP, escudo, municao+recarga, moedas, skills
 	_colocar(hp_bar, 0, 0, 0, 0, 12, 12, 252, 26)
 	hp_bar.add_theme_stylebox_override("fill", _fill(COR_MUSGO))
-	_colocar(hp_label, 0, 0, 0, 0, 12, 28, 340, 46)
+	_colocar(hp_label, 0, 0, 0, 0, 12, 28, 340, 48)
 	_estilo(hp_label, 13, COR_TEXTO)
 	_shield_label = _rotulo("", 11, COR_DIM)
 	$Root.add_child(_shield_label)
-	_colocar(_shield_label, 0, 0, 0, 0, 12, 46, 340, 62)
-	_colocar(coins_label, 0, 0, 0, 0, 12, 64, 150, 82)
+	_colocar(_shield_label, 0, 0, 0, 0, 12, 50, 340, 68)
+	_colocar(coins_label, 0, 0, 0, 0, 12, 72, 150, 90)
 	_estilo(coins_label, 13, COR_MOSTARDA, true)
 	_medkits_label = _rotulo("Medkit: 0 [H]", 12, COR_DIM, true)
 	$Root.add_child(_medkits_label)
-	_colocar(_medkits_label, 0, 0, 0, 0, 150, 64, 340, 82)
-	_colocar(skills_label, 0, 0, 0, 0, 12, 84, 420, 102)
+	_colocar(_medkits_label, 0, 0, 0, 0, 150, 72, 340, 90)
+	_colocar(skills_label, 0, 0, 0, 0, 12, 94, 420, 112)
 	_estilo(skills_label, 11, COR_DIM)
 	_xp_label = _rotulo("NV 1", 10, COR_DIM)
 	$Root.add_child(_xp_label)
-	_colocar(_xp_label, 0, 0, 0, 0, 12, 102, 340, 118)
+	_colocar(_xp_label, 0, 0, 0, 0, 12, 116, 340, 132)
 	_criar_placa_esquerda()
 	_criar_ficha_arma()
 
@@ -669,10 +669,10 @@ func _montar_pausa() -> void:
 	_colocar(_pause_dim, 0, 0, 1, 1, 0, 0, 0, 0)
 	$Root.move_child(_pause_dim, pause_panel.get_index())
 	_pause_dim.visible = false
-	pause_panel.offset_top = -210
-	pause_panel.offset_bottom = 210
-	pause_panel.offset_left = -180
-	pause_panel.offset_right = 180
+	pause_panel.offset_top = -272
+	pause_panel.offset_bottom = 272
+	pause_panel.offset_left = -232
+	pause_panel.offset_right = 232
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	caixa.add_theme_constant_override("separation", 12)
@@ -904,8 +904,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_panel.visible = get_tree().paused
+	dialogue_panel.visible = not get_tree().paused and _dialogue_full != ""
 	if _pause_dim != null:
 		_pause_dim.visible = get_tree().paused
+	if _hint_label != null:
+		_hint_label.visible = not get_tree().paused and _hint_label.text != ""
 	if get_tree().paused:
 		_atualizar_botoes_pausa()
 		if _pause_buttons.has("resume"):
