@@ -252,7 +252,7 @@ func _build() -> Error:
 	root.add_child(props)
 	var prop_scene: PackedScene = load("res://scenes/objects/prop.tscn")
 	var tex_caixote: Texture2D = load("res://assets/sprites/tiles/tile_129.png")
-	var tex_barril: Texture2D = load("res://assets/sprites/tiles/tile_505.png")
+	var tex_barril: Texture2D = load("res://assets/sprites/props/barril_00.png")
 	var tex_carro: Texture2D = load("res://assets/sprites/props/carro_00.png")
 
 	var spawns := Node2D.new()

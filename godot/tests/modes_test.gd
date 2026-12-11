@@ -90,6 +90,20 @@ func _ready() -> void:
 	player.call("usar_medkit")
 	_check(float(player.get("health")) == 70.0 and int(run.get("medkits")) == 0,
 		"H consome o medkit e cura 30")
+	(nivel.get_node("HUD") as Node).call("show_shop", true)
+	var pos_loja := player.global_position
+	Input.action_press("move_right")
+	for i in range(10):
+		await get_tree().physics_frame
+	Input.action_release("move_right")
+	_check(player.global_position.distance_to(pos_loja) < 1.0,
+		"com a loja aberta o jogador não anda (sem vazar input)")
+	nivel.set("coins", 500)
+	nivel.call("_ao_pedir_skin", 1)
+	var save_skin := get_node_or_null("/root/SaveSystem")
+	_check(save_skin != null and (save_skin.call("owned_skins") as Array).has(1)
+		and int(save_skin.call("skin_idx")) == 1,
+		"skin Deserto comprada na loja e equipada")
 	var ach := get_node_or_null("/root/Achievements")
 	if ach != null:
 		ach.call("registrar_abate", 10, false)

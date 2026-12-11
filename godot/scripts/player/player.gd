@@ -57,8 +57,19 @@ var _fury_active_left: float = 0.0
 var _fury_cd_left: float = 0.0
 
 @onready var body: Sprite2D = $Body
+var _corpo_mantido: Sprite2D = null ## Body sobrevivente da dedup (o que está na árvore)
+var _ctrl_mantido: Node = null ## WeaponController sobrevivente da dedup
 @onready var anim: BodyAnim = $BodyAnim
 @onready var controller: WeaponController = $WeaponController
+@onready var _hud: Node = get_node_or_null("../HUD")
+
+
+## Loja aberta congela o jogador (estado shop do TS não atira nem anda).
+func _loja_aberta() -> bool:
+	if _hud == null:
+		return false
+	var painel = _hud.get("shop_panel")
+	return painel != null and (painel as CanvasItem).visible
 
 const SKIN_TINTS: Array[Color] = [Color.WHITE, Color(1.15, 0.95, 0.8), Color(0.8, 0.9, 1.2)]
 var _skin_tint: Color = Color.WHITE
@@ -101,33 +112,69 @@ func apply_skin(idx: int) -> void:
 
 ## Cenas packadas fora do editor duplicam os filhos da instância
 ## (dois Body, dois WeaponController...). O loader pode listar o mesmo
-## nó duas vezes — remover ali apaga o mantido junto. Então duplicado
-## vira inerte (invisível/desabilitado), nunca é removido da árvore.
+## nó duas vezes e uma das cópias fica fora da árvore (fantasma):
+## manter a primeira palavra cega escondia o jogador (playtest da
+## Rodovia). A regra agora: por nome+classe, mantém o duplicado que
+## ESTÁ na árvore; os demais viram inertes (nunca removidos — remover
+## apagava o nó mantido junto).
 func _deduplicar_filhos() -> void:
-	var vistos := {}
-	var objetos := {}
+	var grupos := {}
 	for f in get_children():
-		if objetos.has(f.get_instance_id()):
-			continue
-		objetos[f.get_instance_id()] = true
 		var chave := f.name + "|" + f.get_class()
-		if not vistos.has(chave):
-			vistos[chave] = true
+		if not grupos.has(chave):
+			grupos[chave] = []
+		(grupos[chave] as Array).append(f)
+	for chave in grupos.keys():
+		var unicos: Array = []
+		for f in grupos[chave]:
+			if not unicos.has(f):
+				unicos.append(f)
+		if unicos.size() <= 1:
+			if unicos.size() == 1 and (unicos[0] is Sprite2D) \
+					and String(unicos[0].name) == "Body":
+				_corpo_mantido = unicos[0] as Sprite2D
 			continue
-		if f is Sprite2D:
-			(f as Sprite2D).visible = false
-		elif f is CollisionShape2D:
-			(f as CollisionShape2D).disabled = true
-		elif f is Camera2D:
-			(f as Camera2D).enabled = false
-		else:
-			f.process_mode = Node.PROCESS_MODE_DISABLED
+		var mantido: Node = null
+		for f in unicos:
+			if (f as Node).is_inside_tree():
+				mantido = f
+				break
+		if mantido == null:
+			mantido = unicos[0]
+		if mantido is Sprite2D and String(mantido.name) == "Body":
+			_corpo_mantido = mantido as Sprite2D
+		elif String(mantido.name) == "WeaponController":
+			_ctrl_mantido = mantido
+		for f in unicos:
+			if f == mantido:
+				continue
+			if f is Sprite2D:
+				(f as Sprite2D).visible = false
+			elif f is CollisionShape2D:
+				(f as CollisionShape2D).disabled = true
+			elif f is Camera2D:
+				(f as Camera2D).enabled = false
+			else:
+				(f as Node).process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _ready() -> void:
 	_deduplicar_filhos()
-	body = get_node("Body") as Sprite2D
-	anim = get_node_or_null("BodyAnim") as BodyAnim
+	# O get_node pode cair numa cópia fantasma; vale o Body da dedup.
+	body = _corpo_mantido if _corpo_mantido != null \
+		else get_node_or_null("Body") as Sprite2D
+	if body != null:
+		body.visible = true
+		if anim != null and anim.sprite != body:
+			# BodyAnim ligou na cópia errada antes da dedup — religa.
+			anim.sprite = body
+			anim._base_pos = body.position
+			anim._base_scale = body.scale
+			anim._base_tex = body.texture
+	if anim == null:
+		anim = get_node_or_null("BodyAnim") as BodyAnim
+	if _ctrl_mantido != null:
+		controller = _ctrl_mantido as WeaponController
 	health = max_health
 	apply_class_by_id(_classe_do_run())
 	apply_run_upgrades()
@@ -272,6 +319,9 @@ func _emit_skills() -> void:
 
 func _physics_process(delta: float) -> void:
 	if dead:
+		velocity = Vector2.ZERO
+		return
+	if _loja_aberta():
 		velocity = Vector2.ZERO
 		return
 	_invuln_left = maxf(0.0, _invuln_left - delta)
