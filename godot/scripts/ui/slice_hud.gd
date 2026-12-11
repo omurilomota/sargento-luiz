@@ -44,6 +44,23 @@ var _toast_left: float = 0.0
 var _minimap: Minimap
 var _speaker_chip: Label
 var _portrait: TextureRect
+var _shop_dim: ColorRect
+var _loja_rows: Array = []
+var _loja_idx: int = 0
+var _det_icon: TextureRect
+var _det_titulo: Label
+var _det_desc: Label
+var _det_preco: Label
+var _det_nivel: Label
+
+const LOJA_ITENS: Array = [
+	{"nome": "BuyHeal", "titulo": "Medkit", "desc": "+30 HP na hora", "preco": "50", "icone": "res://assets/sprites/tiles/tile_129.png", "kind": "heal"},
+	{"nome": "BuyAmmo", "titulo": "Repor pentes", "desc": "todas as armas cheias", "preco": "30", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "ammo"},
+	{"nome": "BuyDamage", "titulo": "Dano +10%", "desc": "permanente nesta run, empilha com a classe e a fúria", "preco": "80", "icone": "res://assets/sprites/ui/large_bullet.png", "kind": "damage"},
+	{"nome": "BuySpeed", "titulo": "Velocidade +5%", "desc": "permanente nesta run", "preco": "60", "icone": "res://assets/sprites/player/survivor1_stand.png", "kind": "speed"},
+	{"nome": "BuyMaxHp", "titulo": "Vida máxima +20", "desc": "permanente nesta run · cura 20 na compra", "preco": "70", "icone": "res://assets/sprites/player/manBlue_stand.png", "kind": "hp"},
+	{"nome": "BuyShield", "titulo": "Escudo +1 carga", "desc": "permanente nesta run · +1 carga máxima de escudo", "preco": "90", "icone": "res://assets/sprites/player/robot1_stand.png", "kind": "shield"},
+]
 var _dialogue_full: String = ""
 var _dialogue_shown: int = 0
 var _hp_frac: float = 1.0
@@ -98,9 +115,9 @@ func _ready() -> void:
 	_fonte_bold.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
 	_fonte_bold.font_weight = 700
 	_montar_loja()
-	$Root/ShopPanel/VBox/BuyHeal.pressed.connect(func() -> void: heal_requested.emit())
-	$Root/ShopPanel/VBox/BuyAmmo.pressed.connect(func() -> void: refill_requested.emit())
-	$Root/ShopPanel/VBox/ShopLeave.pressed.connect(func() -> void: shop_left.emit())
+	_botao_loja("BuyHeal").pressed.connect(func() -> void: heal_requested.emit())
+	_botao_loja("BuyAmmo").pressed.connect(func() -> void: refill_requested.emit())
+	_botao_loja("ShopLeave").pressed.connect(func() -> void: shop_left.emit())
 	_conectar_upgrade("BuyDamage", "damage")
 	_conectar_upgrade("BuySpeed", "speed")
 	_conectar_upgrade("BuyMaxHp", "hp")
@@ -110,8 +127,13 @@ func _ready() -> void:
 	_estilizar_paineis()
 
 
+## Busca recursiva: com as duas colunas os botoes nao sao filhos diretos da VBox.
+func _botao_loja(nome_no: String) -> Button:
+	return shop_panel.find_child(nome_no, true, false) as Button
+
+
 func _conectar_upgrade(nome_no: String, kind: String) -> void:
-	var botao := get_node_or_null("Root/ShopPanel/VBox/" + nome_no) as Button
+	var botao := _botao_loja(nome_no)
 	if botao != null:
 		var capturado := kind
 		botao.pressed.connect(func() -> void: upgrade_requested.emit(capturado))
@@ -220,73 +242,150 @@ const WEAPON_POSE := {
 ## e rodape de atalhos como o shop.ts. Os nomes dos nos sao os mesmos
 ## que a cena ja tinha — os sinais nao mudam.
 func _montar_loja() -> void:
+	# Tela cheia: escurece o mundo e o painel cobre a tela com margem de 28px.
+	_shop_dim = ColorRect.new()
+	_shop_dim.color = Color(0, 0, 0, 0.55)
+	_shop_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Root.add_child(_shop_dim)
+	_colocar(_shop_dim, 0, 0, 1, 1, 0, 0, 0, 0)
+	$Root.move_child(_shop_dim, shop_panel.get_index())
+	_shop_dim.visible = false
+	_colocar(shop_panel, 0, 0, 1, 1, 28, 28, -28, -28)
+
 	var vbox := $Root/ShopPanel/VBox as VBoxContainer
 	for filho in vbox.get_children():
 		vbox.remove_child(filho)
 		filho.queue_free()
-	shop_panel.offset_left = -360
-	shop_panel.offset_right = 360
-	shop_panel.offset_top = -235
-	shop_panel.offset_bottom = 235
-	vbox.add_theme_constant_override("separation", 8)
-	var titulo := _rotulo("LOJA", 20, COR_TITULO, true)
+	vbox.add_theme_constant_override("separation", 10)
+	var titulo := _rotulo("LOJA", 22, COR_TITULO, true)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(titulo)
 	shop_coins_label = _rotulo("Saldo: 0 moedas", 13, COR_MOSTARDA, true)
 	shop_coins_label.name = "ShopCoinsLabel"
 	shop_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(shop_coins_label)
-	_linha_loja(vbox, "BuyHeal", "Medkit", "+30 HP na hora", "50",
-		"res://assets/sprites/tiles/tile_129.png")
-	_linha_loja(vbox, "BuyAmmo", "Repor pentes", "todas as armas cheias", "30",
-		"res://assets/sprites/ui/large_bullet.png")
-	_linha_loja(vbox, "BuyDamage", "Dano +10%", "permanente nesta run", "80",
-		"res://assets/sprites/ui/large_bullet.png", Color(0.878, 0.561, 0.439))
-	_linha_loja(vbox, "BuySpeed", "Velocidade +5%", "permanente nesta run", "60",
-		"res://assets/sprites/player/survivor1_stand.png")
-	_linha_loja(vbox, "BuyMaxHp", "Vida máxima +20", "permanente nesta run · cura 20", "70",
-		"res://assets/sprites/player/manBlue_stand.png")
-	_linha_loja(vbox, "BuyShield", "Escudo +1 carga", "permanente nesta run", "90",
-		"res://assets/sprites/player/robot1_stand.png")
+
+	var corpo := HBoxContainer.new()
+	corpo.add_theme_constant_override("separation", 16)
+	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(corpo)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 8)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	corpo.add_child(lista)
+	_loja_rows.clear()
+	for i in range(LOJA_ITENS.size()):
+		var item: Dictionary = LOJA_ITENS[i]
+		_linha_loja(lista, i, item)
+
+	var detalhe := Panel.new()
+	detalhe.custom_minimum_size = Vector2(300, 0)
+	corpo.add_child(detalhe)
+	_estilo_painel(detalhe)
+	var det_vbox := VBoxContainer.new()
+	det_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	det_vbox.offset_left = 12
+	det_vbox.offset_right = -12
+	det_vbox.offset_top = 10
+	det_vbox.offset_bottom = -10
+	det_vbox.add_theme_constant_override("separation", 8)
+	detalhe.add_child(det_vbox)
+	_det_icon = TextureRect.new()
+	_det_icon.custom_minimum_size = Vector2(0, 110)
+	_det_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_det_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_det_icon.texture_filter = TextureRect.TEXTURE_FILTER_NEAREST
+	_det_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	det_vbox.add_child(_det_icon)
+	_det_titulo = _rotulo("", 17, COR_TEXTO, true)
+	_det_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	det_vbox.add_child(_det_titulo)
+	_det_desc = _rotulo("", 12, COR_DIM)
+	_det_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_det_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	det_vbox.add_child(_det_desc)
+	_det_nivel = _rotulo("", 11, COR_MOSTARDA)
+	_det_nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	det_vbox.add_child(_det_nivel)
+	_det_preco = _rotulo("", 16, COR_MOSTARDA, true)
+	_det_preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	det_vbox.add_child(_det_preco)
+
 	var sair := Button.new()
 	sair.name = "ShopLeave"
-	sair.text = "Sair — ENTER continuar"
-	sair.custom_minimum_size = Vector2(0, 40)
+	sair.text = "Sair — ESC continuar"
+	sair.custom_minimum_size = Vector2(0, 42)
 	sair.focus_mode = Control.FOCUS_NONE
 	vbox.add_child(sair)
-	var dica := _rotulo("ENTER continuar · M música · S efeitos · O configurações", 10, COR_DIM)
+	var dica := _rotulo("W/S escolher · ENTER comprar · ESC continuar · M música · S efeitos · O configurações", 11, COR_DIM)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(dica)
+	_selecionar_loja(0)
 
 
-func _linha_loja(vbox: VBoxContainer, nome: String, titulo: String, desc: String,
-		preco: String, icone: String, tinta: Color = Color.WHITE) -> void:
+func _linha_loja(lista: VBoxContainer, indice: int, item: Dictionary) -> void:
 	var b := Button.new()
-	b.name = nome
+	b.name = String(item["nome"])
 	b.text = ""
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 52)
+	b.custom_minimum_size = Vector2(0, 60)
+	var icone := String(item["icone"])
 	if ResourceLoader.exists(icone):
 		var img := TextureRect.new()
 		img.texture = load(icone)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.texture_filter = TextureRect.TEXTURE_FILTER_NEAREST
-		img.modulate = tinta
 		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(img)
-		_colocar(img, 0, 0, 0, 0, 10, 9, 44, 43)
-	var rot_titulo := _rotulo(titulo, 14, COR_TEXTO, true)
+		_colocar(img, 0, 0, 0, 0, 12, 12, 48, 48)
+	var rot_titulo := _rotulo(String(item["titulo"]), 15, COR_TEXTO, true)
 	b.add_child(rot_titulo)
-	_colocar(rot_titulo, 0, 0, 0, 0, 54, 5, 340, 25)
-	var rot_desc := _rotulo(desc, 11, COR_DIM)
+	_colocar(rot_titulo, 0, 0, 0, 0, 60, 8, 360, 30)
+	var rot_desc := _rotulo(String(item["desc"]), 11, COR_DIM)
 	b.add_child(rot_desc)
-	_colocar(rot_desc, 0, 0, 0, 0, 54, 27, 430, 45)
-	var rot_preco := _rotulo(preco + " moedas", 13, COR_MOSTARDA, true)
+	_colocar(rot_desc, 0, 0, 0, 0, 60, 32, 460, 52)
+	var rot_preco := _rotulo(String(item["preco"]) + " moedas", 14, COR_MOSTARDA, true)
 	b.add_child(rot_preco)
 	rot_preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_colocar(rot_preco, 0, 0, 1, 0, -120, 14, -12, 36)
-	vbox.add_child(b)
+	_colocar(rot_preco, 0, 0, 1, 0, -140, 18, -12, 42)
+	b.mouse_entered.connect(func() -> void: _selecionar_loja(indice))
+	b.pressed.connect(func() -> void: _selecionar_loja(indice))
+	lista.add_child(b)
+	_loja_rows.append(b)
+
+
+## Selecao da loja: destaca a linha e preenche o painel de detalhe.
+func _selecionar_loja(indice: int) -> void:
+	if _loja_rows.is_empty():
+		return
+	_loja_idx = clampi(indice, 0, _loja_rows.size() - 1)
+	for i in range(_loja_rows.size()):
+		_estilo_botao(_loja_rows[i] as Button, i == _loja_idx)
+	var item: Dictionary = LOJA_ITENS[_loja_idx]
+	if ResourceLoader.exists(String(item["icone"])):
+		_det_icon.texture = load(String(item["icone"]))
+	_det_titulo.text = String(item["titulo"])
+	_det_desc.text = String(item["desc"])
+	_det_preco.text = String(item["preco"]) + " moedas"
+	var kind := String(item["kind"])
+	var run := get_node_or_null("/root/RunState")
+	if run != null and kind in ["damage", "speed", "hp", "shield"]:
+		_det_nivel.text = "Nível atual: %d" % int(run.get("up_" + kind))
+	else:
+		_det_nivel.text = "uso imediato"
+
+
+## ENTER compra o item selecionado; emitido pelos mesmos sinais dos botoes.
+func _comprar_selecionado() -> void:
+	var item: Dictionary = LOJA_ITENS[_loja_idx]
+	match String(item["kind"]):
+		"heal":
+			heal_requested.emit()
+		"ammo":
+			refill_requested.emit()
+		_:
+			upgrade_requested.emit(String(item["kind"]))
 
 
 func _montar_layout() -> void:
@@ -408,14 +507,14 @@ func _estilo_painel(p: Panel) -> void:
 	p.add_theme_stylebox_override("panel", s)
 
 
-func _estilo_botao(b: Button) -> void:
+func _estilo_botao(b: Button, selecionado: bool = false) -> void:
 	b.add_theme_font_size_override("font_size", 13)
 	b.add_theme_color_override("font_color", COR_TEXTO)
 	for estado in ["normal", "hover", "pressed"]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color(1, 1, 1, 0.04 if estado == "normal" else 0.09 if estado == "hover" else 0.12)
-		s.border_color = Color(1, 1, 1, 0.12) if estado == "normal" else COR_TITULO
-		s.set_border_width_all(1)
+		s.border_color = COR_TITULO if (selecionado or estado != "normal") else Color(1, 1, 1, 0.12)
+		s.set_border_width_all(2 if selecionado else 1)
 		s.set_corner_radius_all(3)
 		b.add_theme_stylebox_override(estado, s)
 
@@ -424,18 +523,15 @@ func _estilizar_paineis() -> void:
 	_estilo_painel(dialogue_panel)
 	_estilo_painel(shop_panel)
 	_estilo_painel(pause_panel)
-	shop_panel.offset_left = -360
-	shop_panel.offset_right = 360
-	shop_panel.offset_top = -235
-	shop_panel.offset_bottom = 235
-	for filho in $Root/ShopPanel/VBox.get_children():
-		if filho is Button:
-			_estilo_botao(filho)
+	_selecionar_loja(_loja_idx)
+	var sair_b := _botao_loja("ShopLeave")
+	if sair_b != null:
+		_estilo_botao(sair_b)
 
 
 func _montar_pausa() -> void:
-	pause_panel.offset_top = -130
-	pause_panel.offset_bottom = 130
+	pause_panel.offset_top = -175
+	pause_panel.offset_bottom = 175
 	pause_panel.offset_left = -180
 	pause_panel.offset_right = 180
 	var caixa := VBoxContainer.new()
@@ -448,6 +544,8 @@ func _montar_pausa() -> void:
 	_criar_botao_pausa(caixa, "resume", "Continuar", func() -> void: toggle_pause())
 	_criar_botao_pausa(caixa, "music", "Música", func() -> void: _alternar_flag_pausa("music_on", "set_music_enabled", "music"))
 	_criar_botao_pausa(caixa, "sfx", "Efeitos", func() -> void: _alternar_flag_pausa("sfx_on", "set_sfx_enabled", "sfx"))
+	_criar_slider_pausa(caixa, "Volume da música", "music_volume", "set_music_volume")
+	_criar_slider_pausa(caixa, "Volume dos efeitos", "sfx_volume", "set_sfx_volume")
 	_criar_botao_pausa(caixa, "menu", "Voltar ao menu", func() -> void:
 		get_tree().paused = false
 		var run := get_node_or_null("/root/RunState")
@@ -467,6 +565,40 @@ func _criar_botao_pausa(caixa: VBoxContainer, chave: String, texto: String, ao_c
 	b.pressed.connect(ao_clicar)
 	caixa.add_child(b)
 	_pause_buttons[chave] = b
+
+
+## Slider de volume da pausa: escreve no save e no bus do AudioServer.
+func _criar_slider_pausa(caixa: VBoxContainer, rotulo: String, chave_save: String, metodo_audio: String) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	var inicial := float(save.call(chave_save)) if save != null else 1.0
+	caixa.add_child(_rotulo(rotulo, 10, COR_DIM))
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.01
+	s.value = inicial
+	s.custom_minimum_size = Vector2(0, 22)
+	s.focus_mode = Control.FOCUS_NONE
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color(1, 1, 1, 0.10)
+	trilho.set_corner_radius_all(2)
+	trilho.content_margin_top = 3
+	trilho.content_margin_bottom = 3
+	var preench := StyleBoxFlat.new()
+	preench.bg_color = COR_MOSTARDA
+	preench.set_corner_radius_all(2)
+	preench.content_margin_top = 3
+	preench.content_margin_bottom = 3
+	s.add_theme_stylebox_override("slider", trilho)
+	s.add_theme_stylebox_override("grabber_area", preench)
+	s.add_theme_stylebox_override("grabber_area_highlight", preench)
+	s.value_changed.connect(func(v: float) -> void:
+		if save != null:
+			save.call("set_" + chave_save, v)
+		var audio := get_node_or_null("/root/AudioDirector")
+		if audio != null:
+			audio.call(metodo_audio, v))
+	caixa.add_child(s)
 
 
 func _alternar_flag_pausa(chave_save: String, metodo_audio: String, chave_botao: String) -> void:
@@ -494,6 +626,23 @@ func _atualizar_botoes_pausa() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if shop_panel.visible:
+		# Loja aberta: W/S escolhe, ENTER compra, ESC sai (sem pausar junto).
+		if event is InputEventKey and event.is_pressed() and not event.is_echo():
+			match event.physical_keycode:
+				KEY_W, KEY_UP:
+					_selecionar_loja(_loja_idx - 1)
+					get_viewport().set_input_as_handled()
+				KEY_S, KEY_DOWN:
+					_selecionar_loja(_loja_idx + 1)
+					get_viewport().set_input_as_handled()
+				KEY_ENTER, KEY_KP_ENTER:
+					_comprar_selecionado()
+					get_viewport().set_input_as_handled()
+				KEY_ESCAPE:
+					shop_left.emit()
+					get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
 
@@ -686,6 +835,12 @@ func complete_typing() -> void:
 
 func show_shop(value: bool) -> void:
 	shop_panel.visible = value
+	if _shop_dim != null:
+		_shop_dim.visible = value
+	if _minimap != null:
+		_minimap.visible = not value
+	if value:
+		_selecionar_loja(_loja_idx)
 
 
 func set_skills(text: String) -> void:
