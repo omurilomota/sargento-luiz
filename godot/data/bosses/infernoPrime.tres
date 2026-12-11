@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BossData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/hitman1_gun.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/infernoPrime.png" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -19,6 +19,6 @@ tint = Color(0.8, 0.42, 0.36, 1)
 is_static = false
 can_charge = true
 sprite = ExtResource("2")
-visual_scale = 1.8
+visual_scale = 1.21
 summon_path = "res://data/enemies/fireElemental.tres"
 aimed_every = 4.0

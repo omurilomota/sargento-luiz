@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BossData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/boss_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/robot1_gun.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/nucleo.png" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -19,5 +19,5 @@ tint = Color(0.75, 0.4, 0.38, 1)
 is_static = true
 can_charge = false
 sprite = ExtResource("2")
-visual_scale = 2.3
+visual_scale = 1.54
 summon_path = "res://data/enemies/biomaquina.tres"
