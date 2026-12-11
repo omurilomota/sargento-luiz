@@ -1,8 +1,9 @@
 # Arquitetura Godot 4 — Sargento Luiz
 
-> Godot **4.3.stable** pinado (Sprint 0). GDScript. Desktop primeiro;
-> export Web/itch avaliado após o parity. Monorepo: este projeto vive em
-> `godot/`; o TS em `src/` fica intacto até o gate da vertical slice.
+> Godot **4.7.2.stable** pinado (G5). GDScript. **Web primeiro pro beta**
+> (G9, revoga o desktop-primeiro do G3); Steam depois, mesmo projeto.
+> Monorepo: este projeto vive em `godot/`; o TS em `src/` fica intacto
+> até o gate da vertical slice.
 
 ## Princípios
 
@@ -25,7 +26,7 @@
 godot/
 ├── project.godot          # 1280×720, stretch canvas_items, GL Compatibility
 ├── scenes/
-│   ├── boot/main.tscn     # esqueleto S0; depois: cena de abertura
+│   ├── boot/main.tscn     # menu inicial fiel ao drawMenu do TS (G10)
 │   ├── player/  enemies/  bosses/  weapons/  projectiles/
 │   ├── levels/  objects/  effects/  ui/
 ├── scripts/               # systems/, resources/, components/
