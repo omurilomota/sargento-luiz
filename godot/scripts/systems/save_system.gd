@@ -51,6 +51,7 @@ func _padrao() -> Dictionary:
 		"selected_mode": "campaign",
 		"music_on": true,
 		"sfx_on": true,
+		"grain_on": true,
 		"music_vol": 1.0,
 		"sfx_vol": 1.0,
 		"achievements": [],
@@ -149,6 +150,15 @@ func set_music_on(value: bool) -> void:
 
 func sfx_on() -> bool:
 	return bool(data.get("sfx_on", true))
+
+
+func grain_on() -> bool:
+	return bool(data.get("grain_on", true))
+
+
+func set_grain_on(value: bool) -> void:
+	data["grain_on"] = value
+	save_data()
 
 
 func set_sfx_on(value: bool) -> void:

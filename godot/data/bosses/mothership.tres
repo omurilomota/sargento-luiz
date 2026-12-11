@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "mothership"
+nome_exibicao = "Dispersor"
 health = 980
 speed = 30
 damage = 44

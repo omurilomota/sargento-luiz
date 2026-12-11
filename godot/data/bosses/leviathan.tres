@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "leviathan"
+nome_exibicao = "Dragador"
 health = 420
 speed = 60
 damage = 36

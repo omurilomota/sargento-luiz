@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "infernoPrime"
+nome_exibicao = "Fundidor"
 health = 830
 speed = 62
 damage = 40

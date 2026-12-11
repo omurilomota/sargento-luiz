@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "sentinel"
+nome_exibicao = "Porteiro"
 health = 360
 speed = 38
 damage = 34

@@ -60,6 +60,7 @@ var _minimap: Minimap
 var _speaker_chip: Label
 var _portrait: TextureRect
 var _shop_dim: ColorRect
+var _grain_rect: ColorRect = null ## assinatura visual (grain.gdshader) sob o HUD
 var _loja_rows: Array = []
 var _loja_idx: int = 0
 var _det_icon: TextureRect
@@ -147,6 +148,7 @@ func _ready() -> void:
 	_fonte_bold = SystemFont.new()
 	_fonte_bold.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
 	_fonte_bold.font_weight = 700
+	_montar_grain()
 	_montar_loja()
 	_botao_loja("BuyHeal").pressed.connect(func() -> void: heal_requested.emit())
 	_botao_loja("BuyAmmo").pressed.connect(func() -> void: refill_requested.emit())
@@ -158,6 +160,32 @@ func _ready() -> void:
 	_montar_layout()
 	_montar_pausa()
 	_estilizar_paineis()
+
+
+## Grain/dither em tela cheia, primeiro filho do Root: processa o mundo
+## e tudo que veio antes; HUD/pausa/loja desenham por cima, legíveis.
+func _montar_grain() -> void:
+	_grain_rect = ColorRect.new()
+	_grain_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/grain.gdshader")
+	_grain_rect.material = mat
+	var save := get_node_or_null("/root/SaveSystem")
+	_grain_rect.visible = bool(save.call("grain_on")) if save != null else true
+	$Root.add_child(_grain_rect)
+	_colocar(_grain_rect, 0, 0, 1, 1, 0, 0, 0, 0)
+	$Root.move_child(_grain_rect, 0)
+
+
+func _alternar_grain() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var novo := not bool(save.call("grain_on"))
+	save.call("set_grain_on", novo)
+	if _grain_rect != null:
+		_grain_rect.visible = novo
+	_atualizar_botoes_pausa()
 
 
 ## Busca recursiva: com as duas colunas os botoes nao sao filhos diretos da VBox.
@@ -746,8 +774,8 @@ func _montar_pausa() -> void:
 	_colocar(_pause_dim, 0, 0, 1, 1, 0, 0, 0, 0)
 	$Root.move_child(_pause_dim, pause_panel.get_index())
 	_pause_dim.visible = false
-	pause_panel.offset_top = -272
-	pause_panel.offset_bottom = 272
+	pause_panel.offset_top = -300
+	pause_panel.offset_bottom = 300
 	pause_panel.offset_left = -232
 	pause_panel.offset_right = 232
 	var caixa := VBoxContainer.new()
@@ -771,6 +799,7 @@ func _montar_pausa() -> void:
 		if run != null:
 			run.call("go_menu"))
 	_criar_botao_pausa(caixa, "skin", "Skin: Padrão", func() -> void: _ciclar_skin())
+	_criar_botao_pausa(caixa, "grain", "Granulação", func() -> void: _alternar_grain())
 	_diary_label = _rotulo("", 10, COR_DIM)
 	_diary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caixa.add_child(_diary_label)
@@ -876,6 +905,9 @@ func _atualizar_botoes_pausa() -> void:
 			"LIGADOS" if bool(save.call("sfx_on")) else "DESLIGADOS")
 	if _pause_buttons.has("skin"):
 		(_pause_buttons["skin"] as Button).text = "Skin: %s" % SKIN_NOMES[int(save.call("skin_idx"))]
+	if _pause_buttons.has("grain"):
+		(_pause_buttons["grain"] as Button).text = "Granulação: %s" % (
+			"LIGADA" if bool(save.call("grain_on")) else "DESLIGADA")
 	if _diary_label != null:
 		var entradas: Array = save.call("diary_entries")
 		if entradas.is_empty():

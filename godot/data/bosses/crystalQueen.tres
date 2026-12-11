@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "crystalQueen"
+nome_exibicao = "Cristalina"
 health = 550
 speed = 45
 damage = 30

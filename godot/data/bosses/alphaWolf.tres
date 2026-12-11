@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "alphaWolf"
+nome_exibicao = "Farejador"
 health = 380
 speed = 95
 damage = 26

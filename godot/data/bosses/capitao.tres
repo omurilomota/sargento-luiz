@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "capitao"
+nome_exibicao = "Capitão"
 health = 780
 speed = 62
 damage = 42
