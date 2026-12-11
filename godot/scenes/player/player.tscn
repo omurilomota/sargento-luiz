@@ -23,8 +23,8 @@ script = ExtResource("4")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("Circle_1")
 
-[node name="Muzzle" type="Marker2D" parent="."]
-position = Vector2(24, 0)
+[node name="Muzzle" type="Marker2D" parent="Body"]
+position = Vector2(27, 0)
 
 [node name="WeaponController" type="Node2D" parent="."]
 script = ExtResource("2")

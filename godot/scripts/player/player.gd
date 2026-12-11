@@ -57,7 +57,6 @@ var _fury_cd_left: float = 0.0
 
 @onready var body: Sprite2D = $Body
 @onready var anim: BodyAnim = $BodyAnim
-@onready var muzzle: Marker2D = $Muzzle
 @onready var controller: WeaponController = $WeaponController
 
 
@@ -75,6 +74,13 @@ func _ready() -> void:
 	body.texture = _poses.get("gun", body.texture)
 	health_changed.emit(health, max_health)
 	_emit_skills()
+
+
+## Ponta da arma no mundo: local do sprite (27px na textura * escala do
+## corpo) transformado pela pose atual — bob/sway/recoil incluidos, sem
+## depender de caminho de no nas copias instanciadas das fases.
+func _posicao_boca() -> Vector2:
+	return body.to_global(Vector2(27, 0))
 
 
 func _sfx(slug: String) -> void:
@@ -181,9 +187,8 @@ func _physics_process(delta: float) -> void:
 		if aim.length() > 1.0:
 			_aim_dir = aim.normalized()
 		aim_dir = _aim_dir
-	# A boca da arma gira com a mira: sem isso o tiro nascia a leste mesmo
-	# mirando para oeste/norte (o marcador ficava fixo no angulo 0).
-	muzzle.rotation = aim_dir.angle()
+	# A boca da arma e filha do sprite: herda mira/bob/recoil/escala do
+	# BodyAnim, entao o tiro nasce sempre onde a arma esta, sem deriva.
 
 	if not is_p2 and Input.is_action_just_pressed("dash") and _dash_cd_left <= 0.0 and move != Vector2.ZERO:
 		_sfx("dash")
@@ -212,11 +217,11 @@ func _physics_process(delta: float) -> void:
 
 	if is_p2:
 		if Input.is_action_pressed("p2_shoot"):
-			if controller.try_shoot(aim_dir, muzzle.global_position):
+			if controller.try_shoot(aim_dir, _posicao_boca()):
 				anim.recoil()
 	else:
 		if Input.is_action_pressed("shoot") and aim_dir != Vector2.ZERO:
-			if controller.try_shoot(aim_dir, muzzle.global_position):
+			if controller.try_shoot(aim_dir, _posicao_boca()):
 				anim.recoil()
 		if Input.is_action_just_pressed("reload"):
 			controller.start_reload()

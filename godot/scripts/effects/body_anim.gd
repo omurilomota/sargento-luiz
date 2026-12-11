@@ -15,6 +15,8 @@ var _base_scale: Vector2 = Vector2.ONE
 var _recoil: float = 0.0
 var _tempo: float = 0.0
 var _morto: bool = false
+var _punch_tween: Tween = null
+var _escala_capturada: bool = false
 
 
 func _ready() -> void:
@@ -30,6 +32,11 @@ func _ready() -> void:
 func update_anim(delta: float, velocidade: Vector2, angulo_mira: float) -> void:
 	if sprite == null or _morto:
 		return
+	if not _escala_capturada:
+		# captura depois do _ready do dono (escala por chefe aplicada la)
+		_base_scale = sprite.scale
+		_base_pos = sprite.position
+		_escala_capturada = true
 	_tempo += delta
 	var rapidez := velocidade.length()
 	moving = rapidez > 24.0
@@ -61,13 +68,17 @@ func recoil(forca: float = 3.0) -> void:
 	_recoil = maxf(_recoil, forca)
 
 
-## Soco de escala no hit — tween independente do update por frame.
+## Soco de escala no hit — mata o tween anterior para a escala nunca
+## ficar brigando entre tweens sobrepostos (era a deriva visual).
 func punch(forca: float = 1.16) -> void:
 	if sprite == null or _morto:
 		return
-	var tw := create_tween()
-	tw.tween_property(sprite, "scale", _base_scale * forca, 0.05)
-	tw.tween_property(sprite, "scale", _base_scale, 0.12)
+	if _punch_tween != null and _punch_tween.is_valid():
+		_punch_tween.kill()
+	sprite.scale = _base_scale
+	_punch_tween = create_tween()
+	_punch_tween.tween_property(sprite, "scale", _base_scale * forca, 0.05)
+	_punch_tween.tween_property(sprite, "scale", _base_scale, 0.12)
 
 
 ## Fantasma do dash: copia do sprite apagando (RastroDash do TS, 220ms).
