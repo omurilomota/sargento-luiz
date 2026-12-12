@@ -119,6 +119,7 @@ func _physics_process(delta: float) -> void:
 			_shoot_left = data.shoot_rate
 			_fire_at(player.global_position)
 
+	move_dir = _desvio_por_percepcao(move_dir)
 	velocity = move_dir * data.speed * speed_scale + _separation()
 	_anti_travamento(delta)
 	move_and_slide()
@@ -163,6 +164,7 @@ func _anti_travamento(delta: float) -> void:
 			_preso_left = 0.0
 			_desvio_left = 0.6
 			_desvio_dir = velocity.normalized().orthogonal() * _lado
+			_lado = -_lado ## próxima vez tenta o outro lado
 	_pos_anterior = global_position
 
 
@@ -172,9 +174,39 @@ func _direction_to(target: Vector2) -> Vector2:
 		return (target - global_position).normalized()
 	if data != null and data.hunts_objective and level.has_method("flow_direction_to"):
 		return level.call("flow_direction_to", global_position, target)
+	var flu := Vector2.ZERO
 	if level.has_method("flow_direction"):
-		return level.call("flow_direction", global_position, target)
-	return (target - global_position).normalized()
+		flu = level.call("flow_direction", global_position, target)
+	# Perto do alvo o flow perde resolução de célula (devolve o centro da
+	# própria célula e o inimigo parava olhando a 30px do jogador): perto
+	# assim, vai direto; longe, o flow manda.
+	var dist_alvo := global_position.distance_to(target)
+	if flu.length() < 0.1 or dist_alvo < 64.0:
+		return (target - global_position).normalized()
+	if dist_alvo < 96.0:
+		return (flu + (target - global_position).normalized()).normalized()
+	return flu
+
+
+## Desvio por percepção: o flow só conhece parede, não prop — raio curto
+## à frente; batendo, vira pro lado livre em vez de empurrar o caixote.
+func _desvio_por_percepcao(dir: Vector2) -> Vector2:
+	if dir.length() < 0.1 or _livre_a_frente(dir, 56.0):
+		return dir
+	# Lados primeiro; atrás de prop largo os dois lados batem também —
+	# ângulos maiores (quase voltar) acham a saída que o flow queria.
+	for angulo in [0.95, -0.95, 1.9, -1.9]:
+		var desvio := dir.rotated(angulo)
+		if _livre_a_frente(desvio, 48.0):
+			return desvio
+	return dir
+
+
+func _livre_a_frente(dir: Vector2, alcance: float) -> bool:
+	var consulta := PhysicsRayQueryParameters2D.create(
+		global_position, global_position + dir * alcance, collision_mask)
+	consulta.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(consulta).is_empty()
 
 
 func _separation() -> Vector2:

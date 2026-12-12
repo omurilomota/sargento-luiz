@@ -209,6 +209,9 @@ func _build_flow() -> void:
 			_flow.set_blocked(cell, true)
 	for cell in hazard_cells:
 		_flow.set_hazard(cell, true)
+	# Prop também bloqueia no campo (mesma razão da Cidade).
+	for p in get_tree().get_nodes_in_group("props"):
+		_flow.set_blocked(_flow.cell_of((p as Node2D).global_position), true)
 	_flow.compute(_flow.cell_of(player.global_position))
 	_player_cell = _flow.cell_of(player.global_position)
 	_target_flow = FlowField.new()
