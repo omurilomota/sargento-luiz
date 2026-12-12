@@ -9,6 +9,8 @@ extends Node2D
 ## fim. A fase nunca fecha com chefe vivo (contrato do TS).
 
 const ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/enemy.tscn")
+const PROP_SCENE: PackedScene = preload("res://scenes/objects/prop.tscn")
+const LOOT_SCRIPT := "res://scripts/objects/loot_pickup.gd"
 const BOSS_SCENE: PackedScene = preload("res://scenes/bosses/boss.tscn")
 const GRUNT_DATA := "res://data/enemies/grunt.tres"
 const SPITTER_DATA := "res://data/enemies/spitter.tres"
@@ -89,6 +91,7 @@ func _sync_run_index() -> void:
 func _ready() -> void:
 	add_to_group("level")
 	_montar_ruas_cidade()
+	_montar_casas_e_parque()
 	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
@@ -221,6 +224,139 @@ func _montar_ruas_cidade() -> void:
 				ruas.set_cell(celula, 0, Vector2i.ZERO)
 
 
+## Casas escavadas dos blocos maciços do mapa (perímetro fica, miolo vira
+## cômodo, porta de 1 célula ao sul) + parque no noroeste. Exploração com
+## recompensa e beat de história por lugar; a onda continua no timer.
+const CASAS: Array = [
+	{"x1": 3, "y1": 14, "x2": 8, "y2": 17, "porta": Vector2i(5, 17),
+		"movel": Vector2i(7, 16), "movel_kind": "crate", "loot_pos": Vector2i(6, 15),
+		"loot": "leve",
+		"beat": "Vale: Essa era a casa do sargento Almeida. A porta dele nunca trancava.",
+		"flag": "dia_casa_almeida", "diario": "A casa do Almeida. A porta nunca trancava."},
+	{"x1": 17, "y1": 8, "x2": 21, "y2": 11, "porta": Vector2i(19, 11),
+		"movel": Vector2i(18, 9), "movel_kind": "barrel", "loot_pos": Vector2i(20, 10),
+		"loot": "energia",
+		"beat": "Vale: Casa vazia, mesa posta. Saíram antes do céu cair.",
+		"flag": "dia_casa_vazia", "diario": "Mesa posta numa casa vazia."},
+	{"x1": 3, "y1": 2, "x2": 6, "y2": 5, "porta": Vector2i(5, 5),
+		"movel": Vector2i(5, 4), "movel_kind": "crate", "loot_pos": Vector2i(4, 3),
+		"loot": "medkit",
+		"beat": "Vale: Tem um rádio aqui dentro. Morto. Como todos os outros.",
+		"flag": "dia_casa_radio", "diario": "Um rádio morto na casa do fim da rua."},
+]
+const PARQUE_RECT := Rect2i(1, 1, 9, 7)
+const PARQUE_ARVORES: Array = [Vector2i(1, 5), Vector2i(8, 5), Vector2i(2, 7), Vector2i(8, 1)]
+
+
+func _celula_de(pos: Vector2) -> Vector2i:
+	return Vector2i(clampi(int(pos.x / 64.0), 0, 29), clampi(int(pos.y / 64.0), 0, 19))
+
+
+func _montar_casas_e_parque() -> void:
+	# Props da cena dentro das casas (ou na frente da porta) saem: o cômodo
+	# é nosso, com a mobília escolhida.
+	for casa in CASAS:
+		var ret := Rect2i(int(casa["x1"]), int(casa["y1"]),
+			int(casa["x2"]) - int(casa["x1"]) + 1, int(casa["y2"]) - int(casa["y1"]) + 1)
+		var porta := casa["porta"] as Vector2i
+		for p in get_tree().get_nodes_in_group("props"):
+			var cel := _celula_de((p as Node2D).global_position)
+			if ret.has_point(cel) or cel == porta + Vector2i(0, 1):
+				p.queue_free()
+	# Parque: grama sobre o chão livre do retângulo (nunca dentro de casa).
+	var atlas_g := TileSetAtlasSource.new()
+	atlas_g.texture = load("res://assets/sprites/tiles/piso_grama_00.png")
+	atlas_g.texture_region_size = Vector2i(64, 64)
+	atlas_g.create_tile(Vector2i.ZERO)
+	var conjunto_g := TileSet.new()
+	conjunto_g.tile_size = Vector2i(64, 64)
+	conjunto_g.add_source(atlas_g, 0)
+	var grama := TileMapLayer.new()
+	grama.name = "Parque"
+	grama.tile_set = conjunto_g
+	grama.z_index = -1
+	add_child(grama)
+	grama.position = walls.position
+	for y in range(PARQUE_RECT.position.y, PARQUE_RECT.position.y + PARQUE_RECT.size.y):
+		for x in range(PARQUE_RECT.position.x, PARQUE_RECT.position.x + PARQUE_RECT.size.x):
+			var celula := Vector2i(x, y)
+			if walls.get_cell_source_id(celula) == 1:
+				continue
+			var dentro_de_casa := false
+			for casa in CASAS:
+				if x >= int(casa["x1"]) and x <= int(casa["x2"]) \
+						and y >= int(casa["y1"]) and y <= int(casa["y2"]):
+					dentro_de_casa = true
+			if not dentro_de_casa:
+				grama.set_cell(celula, 0, Vector2i.ZERO)
+	for celula in PARQUE_ARVORES:
+		_spawn_prop_cidade("tree", celula)
+	# Escavação: miolo vira piso, porta abre pro sul.
+	for casa in CASAS:
+		for y in range(int(casa["y1"]) + 1, int(casa["y2"])):
+			for x in range(int(casa["x1"]) + 1, int(casa["x2"])):
+				walls.set_cell(Vector2i(x, y), 0, Vector2i.ZERO)
+		walls.set_cell(casa["porta"], 0, Vector2i.ZERO)
+		_spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
+		_spawn_loot_cidade(str(casa["loot"]), casa["loot_pos"])
+
+
+func _spawn_prop_cidade(kind: String, celula: Vector2i) -> void:
+	var prop: Node2D = PROP_SCENE.instantiate()
+	prop.name = "Prop_%s_%d_%d" % [kind, celula.x, celula.y]
+	prop.set("kind", kind)
+	prop.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
+	get_node("Props").add_child(prop)
+
+
+func _spawn_loot_cidade(kind: String, celula: Vector2i) -> void:
+	var p: Node2D = load(LOOT_SCRIPT).new()
+	match kind:
+		"medkit":
+			p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
+			p.set("tinta", Color(1.1, 0.85, 0.75))
+		"energia":
+			p.set("tinta", Color(0.55, 0.7, 0.9))
+		_:
+			p.set("tinta", Color(1.0, 0.9, 0.7))
+	p.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
+	add_child(p)
+	p.coletado.connect(_ao_coletar_loot.bind(kind))
+
+
+func _ao_coletar_loot(_pickup: Node2D, kind: String) -> void:
+	_audio("play_sfx", "powerup")
+	match kind:
+		"leve":
+			player.controller.add_reserve("leve", 30)
+			hud.toast("Munição leve +30")
+		"energia":
+			player.controller.add_reserve("energia", 18)
+			hud.toast("Munição de energia +18")
+		"medkit":
+			var run := get_node_or_null("/root/RunState")
+			if run != null:
+				run.set("medkits", int(run.get("medkits")) + 1)
+				hud.set_medkits(int(run.get("medkits")))
+			hud.toast("Medkit +1 — tecla H usa")
+
+
+## Primeira entrada num lugar dispara o beat dele (uma vez por save).
+func _checar_zonas_historia(celula: Vector2i) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	for casa in CASAS:
+		var ret := Rect2i(int(casa["x1"]), int(casa["y1"]),
+			int(casa["x2"]) - int(casa["x1"]) + 1, int(casa["y2"]) - int(casa["y1"]) + 1)
+		if ret.has_point(celula) and not bool(save.call("has_flag", str(casa["flag"]))):
+			_beat_historia(str(casa["beat"]), str(casa["flag"]), str(casa["diario"]))
+			return
+	if PARQUE_RECT.has_point(celula) and not bool(save.call("has_flag", "dia_parque")):
+		_beat_historia("Vale: O parque do quartel. A molecada jogava bola aqui até o céu ficar cinza.",
+			"dia_parque", "O parque do quartel, antes do céu ficar cinza.")
+
+
 func _build_flow() -> void:
 	_flow = FlowField.new()
 	_flow.setup(30, 20, 64.0)
@@ -264,6 +400,7 @@ func _process(delta: float) -> void:
 		if celula != _player_cell:
 			_player_cell = celula
 			_flow.compute(celula)
+			_checar_zonas_historia(celula)
 
 
 ## Intro em _input (antes da GUI): clique avanca a fala e tecla de
