@@ -73,6 +73,7 @@ var _spawn_timer: float = 0.0
 var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
 var _surge_left: float = 0.0 ## cooldown entre chamadas de horda por ruído
 var _zona_atual: String = ""
+var _zonas_povoadas: Array = [] ## zona já povoada nesta visita: cruzar a borda não farma morador
 var _ambiente_left: float = 0.0
 var _interior_nodes: Array = [] ## loot/móveis/corpo visíveis só com o jogador dentro
 var _jogador_em_casa: bool = false
@@ -1114,6 +1115,9 @@ func _zona_de(celula: Vector2i) -> String:
 ## 260px do jogador e sempre com fade-in: ninguém pipoca na sua frente.
 func _spawn_ambiente(celula: Vector2i) -> void:
 	var zona := _zona_de(celula)
+	if zona in _zonas_povoadas:
+		return ## a zona já acordou nesta visita; voltar nela não soma moradores
+	_zonas_povoadas.append(zona)
 	var tipos := {
 		"vila_sul": [GRUNT_DATA, GRUNT_DATA],
 		"parque": [RUNNER_DATA, SPITTER_DATA, GRUNT_DATA],
