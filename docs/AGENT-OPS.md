@@ -25,6 +25,17 @@ pegar do backlog → carregar pacote de contexto → planejar → implementar �
 - **Auto-melhoria:** o agente audita as próprias ferramentas (o "tool-testing agent" do sistema multi-agente da Anthropic, 2025), conserta defeito de harness, propõe portão novo com mordida — a autonomia se estende à gaiola, sob veto.
 - **Métrica do próprio agente:** taxa de sucesso, taxa de escala, taxa de revert, tentativas de reward-hack pegas, nota do holdout. **Expandir faixa/horizonte conforme a métrica prova.** "No máximo do limite" = empurrar até o limite medido, e expandir quando a prova deixar.
 
+## Polimento por tarefa (mínimo, sempre)
+
+Tarefa só fecha com prova mostrável: (1) olhar o resultado — screenshot
+aberto e lido quando há render; (2) dois casos de borda nomeados e
+exercitados; (3) texto novo revisado como fala de personagem; (4)
+limpeza feita — temporários fora, `.import` restaurado, árvore limpa
+ou dívida nomeada; (5) relatório com arquivos, números reais e o campo
+"o que NÃO verifiquei"; (6) tarefa grande ganha segunda passada
+separada só de refino antes do merge. Tarefa pronta é a que sobrevive
+à pergunta "me mostra".
+
 ## Por que ela alucina, faz o que não deve, e faz feio — com fonte
 
 | Causa | Mecanismo (fonte) | Como evitar NO NOSSO projeto |

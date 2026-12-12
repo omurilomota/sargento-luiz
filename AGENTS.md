@@ -262,6 +262,16 @@ dry-run+backup em destrutivo, teto de arquivos, feature branch,
 revert-on-red. Conteúdo da V3 executa sem perguntar; desvio/criação nova
 escala. Single-writer por arquivo; trace na checklist auditada.
 
+**POLIMENTO POR TAREFA (mínimo, sempre):** tarefa só fecha com prova
+mostrável — (1) olhar o resultado (screenshot aberto e lido quando há
+render); (2) dois casos de borda nomeados e exercitados; (3) texto novo
+revisado como fala de personagem, nunca tutorial; (4) limpeza feita —
+temporários fora, `.import` restaurado, árvore limpa ou dívida nomeada;
+(5) relatório com arquivos, números reais e o campo "o que NÃO
+verifiquei"; (6) tarefa grande ganha segunda passada separada só de
+refino antes do merge (implementação e polimento em commits distintos).
+Tarefa pronta é a que sobrevive à pergunta "me mostra".
+
 ---
 
 ## Erros de IA que Viraram Regra
