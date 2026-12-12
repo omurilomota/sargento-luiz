@@ -94,6 +94,11 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] SPARK-01 Impacto com cor por material (laranja no carro, gosma no corpo, poeira na parede) | evidência: godot/scripts/projectiles/projectile.gd#_spawn_spark
 - [done] CERCA-01 Borda da Cidade vira cerca gerada, não fachada de prédio | evidência: godot/tools/gen_fence.py
 - [done] CHAR-03 Resto dos tipos de inimigo e poses do Rios desenhados do zero | evidência: godot/tools/gen_characters.py
+- [done] PERNA-01 Caminhada por tipo: 4 frames gen2 fiados no BodyAnim, pernas de passo redesenhadas | evidência: godot/scripts/enemies/enemy.gd#walk_frames
+- [done] ZONA-02 Residente por zona uma vez só: cruzar a borda não farma moradores | evidência: godot/scripts/levels/cidade_ruinas.gd#_zonas_povoadas
+- [done] CUT-05 Abertura da Cidade com a história completa da fase (intro_lines) e beats de primeiro encontro | evidência: godot/scripts/levels/cidade_ruinas.gd#INTRO_LINES
+- [done] PREDIO-01 Prédio visitável: porta → cena interior térreo → escada → 2º andar → volta à rua | evidência: godot/scenes/levels/predio_terreo.tscn
+- [done] VISUAL-01 Matriz visual em jogo (inimigos andando/girando, fases e modos) conferida em captura e limpa | evidência: godot/tests/travessia_test.gd#TRAVESSIA TEST GODOT OK
 - [done] ARTE-01 Bíblia de estilo + normalização de todos os sprites (paleta, contorno, saturação) | evidência: docs/ESTILO.md
 - [done] ARTE-02 Pisos/paredes novos sob a bíblia (variantes com desgaste geradas, normalizadas) | evidência: godot/tools/gen_floors.py
 - [done] PORTAO-01 Fluxo pós-Vigia: fechar a loja não avança — quem atravessa é o portão norte | evidência: godot/scripts/levels/cidade_ruinas.gd#_finish_slice
