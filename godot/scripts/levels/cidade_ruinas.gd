@@ -70,6 +70,7 @@ var _bot_timer: float = 0.0 ## COMPETITIVO: relogio do proximo bot (tempo, nao f
 var _bot_next_in: float = 2.0
 var _fila_spawn: Array = [] ## caminhos de EnemyData aguardando o gotejamento
 var _spawn_timer: float = 0.0
+var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
 var _protegido: Node2D = null ## mensageiro da Travessia (perda permanente)
 
 @onready var walls: TileMapLayer = $Walls
@@ -136,6 +137,9 @@ func _ready() -> void:
 	hud.set_shop_perk(_proximo_perk_item())
 	hud.lembranca_requested.connect(alternar_lembranca)
 	hud.set_shop_lembrancas(_itens_loja_lembrancas())
+	player.controller.shot_fired.connect(func(v: float) -> void:
+		_ruido = minf(1.0, _ruido + v))
+	_atualizar_missoes()
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
 	player.shield_changed.connect(hud.set_shield)
 	hud.set_shield(player.shield_charges, player.shield_max)
@@ -236,8 +240,8 @@ const CASAS: Array = [
 	{"x1": 17, "y1": 8, "x2": 21, "y2": 11, "porta": Vector2i(19, 11),
 		"movel": Vector2i(18, 9), "movel_kind": "barrel", "loot_pos": Vector2i(20, 10),
 		"loot": "energia",
-		"beat": "Vale: Casa vazia, mesa posta. Saíram antes do céu cair.",
-		"flag": "dia_casa_vazia", "diario": "Mesa posta numa casa vazia."},
+		"beat": "Nivaldo: Portão elétrico, chefe. Sem bateria e sem o crachá do Turno 3, não abre nem com reza.",
+		"flag": "dia_nivaldo", "diario": "O Nivaldo cuida da garagem. O portão norte é elétrico."},
 	{"x1": 3, "y1": 2, "x2": 6, "y2": 5, "porta": Vector2i(5, 5),
 		"movel": Vector2i(5, 4), "movel_kind": "crate", "loot_pos": Vector2i(4, 3),
 		"loot": "medkit",
@@ -299,6 +303,55 @@ func _montar_casas_e_parque() -> void:
 		walls.set_cell(casa["porta"], 0, Vector2i.ZERO)
 		_spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
 		_spawn_loot_cidade(str(casa["loot"]), casa["loot_pos"])
+	_spawn_corpo_tiago()
+	_spawn_nivaldo()
+
+
+## O mais novo do esquadrão, caído na rua do começo: corpo visível sempre,
+## duas interações lado a lado — saquear (chave+balas, remorso sobe) ou
+## enterrar (remorso desce). A escolha é o jogo em miniatura (V3).
+func _spawn_corpo_tiago() -> void:
+	var corpo := Node2D.new()
+	corpo.name = "CorpoTiago"
+	corpo.global_position = Vector2(12.5 * 64.0, 14.5 * 64.0)
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/sprites/player/manBlue_stand.png")
+	spr.modulate = Color(0.45, 0.42, 0.38)
+	spr.rotation = 1.45
+	spr.scale = Vector2(0.9, 0.9)
+	corpo.add_child(spr)
+	add_child(corpo)
+	_spawn_loot_cidade("tiago_saque", Vector2i(12, 14), Vector2(36, 0))
+	_spawn_loot_cidade("tiago_enterro", Vector2i(12, 14), Vector2(-36, 0))
+
+
+## Nivaldo na garagem (casa do leste): parado no posto, a fala dele avança
+## a missão da cancela no TAB na primeira entrada.
+func _spawn_nivaldo() -> void:
+	var npc := CharacterBody2D.new()
+	npc.name = "Nivaldo"
+	npc.set_script(load("res://scripts/objects/npc.gd"))
+	npc.collision_layer = 2
+	npc.collision_mask = 1
+	var spr := Sprite2D.new()
+	spr.name = "Body"
+	spr.texture = load("res://assets/sprites/player/survivor1_stand.png")
+	spr.scale = Vector2(0.9, 0.9)
+	npc.add_child(spr)
+	var forma := CollisionShape2D.new()
+	forma.name = "CollisionShape2D"
+	var circ := CircleShape2D.new()
+	circ.radius = 16.0
+	forma.shape = circ
+	npc.add_child(forma)
+	var rot := Label.new()
+	rot.text = "Nivaldo"
+	rot.position = Vector2(-40, -36)
+	rot.add_theme_font_size_override("font_size", 11)
+	rot.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	npc.add_child(rot)
+	add_child(npc)
+	npc.global_position = Vector2(20.5 * 64.0, 9.5 * 64.0)
 
 
 func _spawn_prop_cidade(kind: String, celula: Vector2i) -> void:
@@ -309,22 +362,45 @@ func _spawn_prop_cidade(kind: String, celula: Vector2i) -> void:
 	get_node("Props").add_child(prop)
 
 
-func _spawn_loot_cidade(kind: String, celula: Vector2i) -> void:
+func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) -> void:
+	# Vasculhado fica vasculhado: o save guarda a flag por id e o cache
+	# não renasce na próxima visita (persistência da V3, round-trip provado).
+	var idp := "vasculhado_%s_%dx%d" % [kind, celula.x, celula.y]
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and bool(save.call("has_flag", idp)):
+		return
 	var p: Node2D = load(LOOT_SCRIPT).new()
+	p.set("id_persistente", idp)
 	match kind:
 		"medkit":
 			p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
 			p.set("tinta", Color(1.1, 0.85, 0.75))
 		"energia":
 			p.set("tinta", Color(0.55, 0.7, 0.9))
+		"tiago_enterro":
+			p.set("tex_path", "res://assets/sprites/tiles/tile_181.png")
+			p.set("tinta", Color(0.55, 0.45, 0.35))
+			p.set("tempo_busca", 3.0)
 		_:
 			p.set("tinta", Color(1.0, 0.9, 0.7))
-	p.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
+	p.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0) + desloc
 	add_child(p)
 	p.coletado.connect(_ao_coletar_loot.bind(kind))
 
 
-func _ao_coletar_loot(_pickup: Node2D, kind: String) -> void:
+func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	# Escolha é uma só: saqueado ou enterrado, o outro caminho fecha.
+	if kind.begins_with("tiago_") and save != null:
+		var ja_saque := bool(save.call("has_flag", "dia_tiago_saque"))
+		var ja_enterro := bool(save.call("has_flag", "dia_tiago_enterro"))
+		if (kind == "tiago_saque" and ja_enterro) or (kind == "tiago_enterro" and ja_saque):
+			hud.toast("O Tiago já teve o que você escolheu pra ele")
+			return
+	var idp := str(pickup.get("id_persistente"))
+	if save != null and idp != "":
+		save.call("add_flag", idp)
+	_ruido = minf(1.0, _ruido + 0.15) ## vasculhar faz barulho baixo
 	_audio("play_sfx", "powerup")
 	match kind:
 		"leve":
@@ -339,6 +415,42 @@ func _ao_coletar_loot(_pickup: Node2D, kind: String) -> void:
 				run.set("medkits", int(run.get("medkits")) + 1)
 				hud.set_medkits(int(run.get("medkits")))
 			hud.toast("Medkit +1 — tecla H usa")
+		"tiago_saque":
+			player.controller.add_reserve("leve", 10)
+			if save != null:
+				save.call("add_counter", "remorso", 1)
+			_beat_historia("Vale: Você abre o bolso dele. A chave, dez balas. E olha pro lado pra não olhar pra cara dele.",
+				"dia_tiago_saque", "Vasculhei o Tiago. A chave estava no bolso; dez balas. Não olhei pra cara dele.")
+		"tiago_enterro":
+			if save != null and int(save.call("get_counter", "remorso")) > 0:
+				save.call("add_counter", "remorso", -1)
+			_beat_historia("Vale: Você cobre o rosto dele. O esquadrão fazia assim.",
+				"dia_tiago_enterro", "Enterrei o Tiago do jeito que o esquadrão faria.")
+	_atualizar_missoes()
+
+
+## Cadeia da Cidade no TAB por flags (V3): Reagrupar → O mais novo →
+## A cancela → Turno 3. O ponteiro avança quando o beat grava.
+func _missoes_cidade() -> Array:
+	var save := get_node_or_null("/root/SaveSystem")
+	var tiago := save != null and (bool(save.call("has_flag", "dia_tiago_saque"))
+		or bool(save.call("has_flag", "dia_tiago_enterro")))
+	var cancela := save != null and bool(save.call("has_flag", "dia_nivaldo"))
+	var atual := 3
+	if not tiago:
+		atual = 1
+	elif not cancela:
+		atual = 2
+	var nomes := ["Reagrupar", "O mais novo", "A cancela", "Turno 3"]
+	var itens: Array = []
+	for i in range(nomes.size()):
+		var estado := "feita" if i < atual else "atual" if i == atual else "futura"
+		itens.append({"nome": nomes[i], "estado": estado})
+	return itens
+
+
+func _atualizar_missoes() -> void:
+	hud.set_missoes(_missoes_cidade())
 
 
 ## Primeira entrada num lugar dispara o beat dele (uma vez por save).
@@ -392,6 +504,7 @@ func _process(delta: float) -> void:
 	if state == "done":
 		return
 	_manter_bots(delta)
+	_ruido = maxf(0.0, _ruido - delta * 0.12)
 	if state == "wave":
 		_tick_spawn_travessia(delta)
 	_atualizar_hud(delta)
@@ -528,6 +641,7 @@ func _enter_combat() -> void:
 func _beat_historia(texto: String, flag: String, diario: String) -> void:
 	hud.radio_line(texto)
 	_registrar_diario(flag, diario)
+	_atualizar_missoes()
 
 
 func _registrar_diario(flag: String, texto: String) -> void:
@@ -654,8 +768,13 @@ func _tick_spawn_travessia(delta: float) -> void:
 	_spawn_timer -= delta
 	if _spawn_timer > 0.0 or _enemies_alive >= 12:
 		return
-	_spawn_timer = 0.85
+	# Ruído manda no ritmo: quieto espaça, barulho chama (surge imediato).
+	_spawn_timer = lerpf(1.35, 0.35, _ruido)
 	_spawn_da_fila(str(_fila_spawn.pop_front()))
+	if _ruido >= 0.99 and not _fila_spawn.is_empty() and _enemies_alive < 12:
+		_ruido = 0.55
+		_spawn_da_fila(str(_fila_spawn.pop_front()))
+		hud.toast("O barulho chamou eles")
 
 
 func _spawn_enemy(data: EnemyData) -> Node2D:
