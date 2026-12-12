@@ -11,6 +11,8 @@ signal reloading_changed(value: bool)
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 const BULLET_TEX: Texture2D = preload("res://assets/sprites/ui/large_bullet.png")
 const FLASH_TEX: Texture2D = preload("res://assets/sprites/particles/flare_01.png")
+const CASING_SCRIPT: GDScript = preload("res://scripts/objects/casing.gd")
+const CASING_MAX := 60 ## teto de cápsulas vivas no grupo "casings"
 
 
 ## Clarao curto na boca da arma a cada disparo.
@@ -28,6 +30,26 @@ func _clarao(na_boca: Vector2, direcao: Vector2) -> void:
 	var tw := create_tween()
 	tw.tween_property(f, "modulate:a", 0.0, 0.05)
 	tw.tween_callback(f.queue_free)
+
+
+## Cápsula ejetada: 1 por disparo ranged, com offset perpendicular curto
+## à direção a partir da boca. Fica no chão como filho da cena atual
+## (some na troca de cena); acima do teto, libera a mais antiga.
+func _capsula(from: Vector2, base: Vector2) -> void:
+	var vivas := get_tree().get_nodes_in_group("casings")
+	while vivas.size() >= CASING_MAX:
+		var antiga := vivas[0] as Node
+		vivas.remove_at(0)
+		if antiga != null:
+			antiga.remove_from_group("casings")
+			antiga.queue_free()
+	var casq: Node2D = CASING_SCRIPT.new()
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_tree().root
+	host.add_child(casq)
+	casq.global_position = from + base.orthogonal() * randf_range(4.0, 9.0)
+
 
 ## weapon_name (WeaponData) -> slug do arquivo em assets/audio/sfx/
 ## (mesmos nomes de SFX_FILES em src/systems/audio.ts).
@@ -250,6 +272,7 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 			host = get_tree().root
 		host.add_child(p)
 		p.global_position = from + base.rotated(offset) * 6.0
+	_capsula(from, base)
 	_registrar_tiro(w, true)
 	_sfx(str(SFX_ARMA.get(w.weapon_name, "pistol")))
 	var ruido_fam := {"leve": 0.3, "grossa": 0.55, "energia": 0.5, "explosiva": 1.0}

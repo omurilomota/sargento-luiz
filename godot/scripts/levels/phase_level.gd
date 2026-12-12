@@ -82,6 +82,7 @@ func _sync_run_index() -> void:
 func _ready() -> void:
 	add_to_group("level")
 	_sync_run_index()
+	_montar_casa_floresta()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
 	camera.limit_left = 0
@@ -201,6 +202,47 @@ func _objective_text() -> String:
 	return phase.objective
 
 
+## Casa do Joe (Floresta, F4): bloco central escavado, porta ao sul pro
+## retângulo livre — o interior que a intro narra (mesa, xícaras).
+func _montar_casa_floresta() -> void:
+	if phase == null or phase.map_key != "floresta":
+		return
+	for y in range(8, 10):
+		for x in range(14, 16):
+			walls.set_cell(Vector2i(x, y), 0, Vector2i.ZERO)
+	walls.set_cell(Vector2i(14, 10), 0, Vector2i.ZERO)
+	var mesa: Node2D = (load("res://scenes/objects/prop.tscn") as PackedScene).instantiate()
+	mesa.name = "Prop_crate_15_9"
+	mesa.set("kind", "crate")
+	mesa.global_position = Vector2(15.5 * 64.0, 9.5 * 64.0)
+	get_node("Props").add_child(mesa)
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and bool(save.call("has_flag", "vasculhado_floresta_14x8")):
+		return
+	var cache: Node2D = load("res://scripts/objects/loot_pickup.gd").new()
+	cache.set("id_persistente", "vasculhado_floresta_14x8")
+	cache.global_position = Vector2(14.5 * 64.0, 8.5 * 64.0)
+	add_child(cache)
+	cache.coletado.connect(func(pickup: Node2D) -> void:
+		var sv := get_node_or_null("/root/SaveSystem")
+		if sv != null:
+			sv.call("add_flag", str(pickup.get("id_persistente")))
+		player.controller.add_reserve("leve", 20)
+		hud.toast("Cache da casa do Joe — munição leve +20"))
+
+
+func _checar_casa_floresta(celula: Vector2i) -> void:
+	if phase == null or phase.map_key != "floresta":
+		return
+	if not Rect2i(13, 7, 4, 4).has_point(celula):
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and not bool(save.call("has_flag", "dia_casa_joe")):
+		save.call("add_flag", "dia_casa_joe")
+		save.call("add_diary", "A casa do Joe ainda está de pé. A porta aberta, batendo devagar.")
+		hud.radio_line("Vale: A casa do Joe. Duas xícaras na mesa — uma virada faz tempo.")
+
+
 func _build_flow() -> void:
 	_flow = FlowField.new()
 	_flow.setup(30, 20, 64.0)
@@ -264,6 +306,7 @@ func _process(delta: float) -> void:
 	if celula != _player_cell:
 		_player_cell = celula
 		_flow.compute(celula)
+		_checar_casa_floresta(celula)
 	if phase.objective == "survive" and not _objective_done:
 		_survive_left -= delta
 		hud.set_wave("SOBREVIVA — %.0fs" % maxf(_survive_left, 0.0))
@@ -787,9 +830,11 @@ func _win_phase() -> void:
 	_enemies_alive = 0
 	hud.set_boss("")
 	var fim_texto := "A ponte foi atravessada" if phase.map_key == "ponte" else "Chefe abatido"
-	if _eh_hardcore():
+	if _eh_hardcore() or phase.map_key == "rodovia":
+		# Rodovia é travessia curta (V3): sem loja, o pedágio abre a estrada.
 		state = "done"
-		hud.set_objective(fim_texto + " — sem loja no HARDCORE")
+		hud.set_objective(fim_texto + " — sem loja no HARDCORE" if _eh_hardcore()
+			else "O pedágio abriu — a estrada segue")
 		var run_hc := get_node_or_null("/root/RunState")
 		if run_hc != null and get_tree().current_scene == self:
 			run_hc.set("coins", coins)
