@@ -263,9 +263,13 @@ func _run() -> void:
 		if is_instance_valid(e):
 			e.call("take_damage", 99999.0, 1)
 	await get_tree().process_frame
+	# Campo aberto conhecido: spawnar dentro de parede/parede de casa perto
+	# do ponto do crachá fazia a depenetração vazar pro período medido.
+	player.global_position = Vector2(992, 928)
+	await get_tree().physics_frame
 	var agente2 := nivel.call("_spawn_enemy", load("res://data/enemies/agente.tres")) as Node2D
 	agente2.global_position = player.global_position + Vector2(30, 0)
-	for i in range(5):
+	for i in range(20):
 		await get_tree().physics_frame
 	var pos2 := agente2.global_position
 	var hp_antes := float(player.get("health"))

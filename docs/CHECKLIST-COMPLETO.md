@@ -90,6 +90,11 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] MOCH-01 Mochila de 8 slots persiste no save e é largada na morte | evidência: godot/scripts/systems/save_system.gd#backpack_add
 - [done] PASSO-01 Som de passo por material (arquivos gerados) conforme a superfície | evidência: godot/scripts/player/player.gd#_passo_por_material
 - [done] DOG-02 Sprite próprio do Bala gerado por script (sem importar o Pardal do TS) | evidência: godot/tools/gen_dog.py
+- [done] ARTE-03 Elenco nomeado com sprite próprio gerado (Nivaldo, Célia, Zuleica, Tiago) | evidência: godot/tools/gen_npcs.py
+- [done] ARTE-04 Ícones de loot próprios (medkit, sucata, chave, bateria) | evidência: godot/tools/gen_icons.py
+- [done] ARTE-05 Sons de ação gerados (latido, vasculhar, porta, barricada, estática) | evidência: godot/tools/gen_sfx.py
+- [done] ARTE-06 Silhuetas próprias pros inimigos mais usados + partículas por tipo | evidência: godot/tools/gen_enemies.py
+- [done] ARTE-07 semSimetria/semIntacto medidos no auditor + créditos conferidos | evidência: tools/anti_ia_audit.mjs
 
 ## A3 Chefes e objetivos
 
