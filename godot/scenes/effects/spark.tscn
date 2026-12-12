@@ -1,14 +1,14 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cjrltr0d5tyk"]
 
-[ext_resource type="Script" path="res://scripts/effects/spark.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/particles/faisca_00.png" id="2"]
+[ext_resource type="Script" uid="uid://c8orhc8bd8vk4" path="res://scripts/effects/spark.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://be5pmclc31a8w" path="res://assets/sprites/particles/faisca_00.png" id="2"]
 
-[node name="Spark" type="CPUParticles2D"]
+[node name="Spark" type="CPUParticles2D" unique_id=2029238387]
 amount = 10
+texture = ExtResource("2")
 lifetime = 0.35
 one_shot = true
 explosiveness = 0.9
-direction = Vector2(1, 0)
 spread = 180.0
 gravity = Vector2(0, 0)
 initial_velocity_min = 30.0
@@ -17,5 +17,4 @@ damping_min = 60.0
 damping_max = 120.0
 scale_amount_min = 0.12
 scale_amount_max = 0.28
-texture = ExtResource("2")
 script = ExtResource("1")
