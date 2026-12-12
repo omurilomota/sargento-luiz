@@ -32,7 +32,8 @@ func _limpar_estado_teste() -> void:
 		flags.erase(f)
 	var limpas: Array = []
 	for f in flags:
-		if not str(f).begins_with("vasculhado_"):
+		var fs := str(f)
+		if not fs.begins_with("vasculhado_") and not fs.begins_with("dia_"):
 			limpas.append(f)
 	flags = limpas
 	var contadores: Dictionary = d.get("counters", {})
