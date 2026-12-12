@@ -341,6 +341,21 @@ func backpack_add(kind: String) -> bool:
 	return true
 
 
+## Libera 1 pilha do tipo (ex.: medkit usado). False se não tem.
+func backpack_remove(kind: String) -> bool:
+	var b: Dictionary = data.get("backpack", {})
+	var atual := int(b.get(kind, 0))
+	if atual <= 0:
+		return false
+	if atual == 1:
+		b.erase(kind)
+	else:
+		b[kind] = atual - 1
+	data["backpack"] = b
+	save_data()
+	return true
+
+
 ## Morrer larga a mochila onde caiu: pilhas se perdem, o mundo fica com o resto.
 func backpack_clear() -> void:
 	data["backpack"] = {}

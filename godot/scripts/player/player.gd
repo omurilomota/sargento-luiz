@@ -305,6 +305,9 @@ func usar_medkit() -> bool:
 	if n <= 0 or health >= max_health:
 		return false
 	run.set("medkits", n - 1)
+	var save_m := get_node_or_null("/root/SaveSystem")
+	if save_m != null and save_m.has_method("backpack_remove"):
+		save_m.call("backpack_remove", "medkit")
 	heal(30.0)
 	_sfx("powerup")
 	medkits_changed.emit(n - 1)

@@ -97,6 +97,9 @@ func _sync_run_index() -> void:
 
 func _ready() -> void:
 	add_to_group("level")
+	var save_moch := get_node_or_null("/root/SaveSystem")
+	if save_moch != null:
+		save_moch.call("backpack_clear") ## entre fases você reempacota a mochila
 	_montar_ruas_cidade()
 	_montar_casas_e_parque()
 	_sync_run_index()
@@ -334,8 +337,8 @@ func _montar_casas_e_parque() -> void:
 		_spawn_loot_cidade("barricada_%d" % i, porta_b, Vector2(0, -18))
 	_spawn_corpo_tiago()
 	_spawn_nivaldo()
-	_spawn_npc_cidade("Célia", "womanGreen_stand", Vector2i(11, 9))
-	_spawn_npc_cidade("Zuleica", "hitman1_stand", Vector2i(12, 3))
+	_spawn_npc_cidade("Célia", "npcs/celia_stand", Vector2i(11, 9))
+	_spawn_npc_cidade("Zuleica", "npcs/zuleica_stand", Vector2i(12, 3))
 	_spawn_loot_cidade("troca_nivaldo", Vector2i(18, 10))
 	_spawn_loot_cidade("troca_celia", Vector2i(11, 12), Vector2(0, -18))
 	_spawn_bala()
@@ -352,7 +355,11 @@ func _spawn_npc_cidade(nome: String, sprite_base: String, celula: Vector2i) -> v
 	npc.collision_mask = 1
 	var spr := Sprite2D.new()
 	spr.name = "Body"
-	spr.texture = load("res://assets/sprites/player/%s.png" % sprite_base)
+	# "npcs/..." = sprite do elenco gerado (gen_npcs.py); resto = pack.
+	var caminho_spr := ("res://assets/sprites/%s.png" % sprite_base) \
+		if sprite_base.begins_with("npcs/") \
+		else ("res://assets/sprites/player/%s.png" % sprite_base)
+	spr.texture = load(caminho_spr)
 	spr.scale = Vector2(0.9, 0.9)
 	npc.add_child(spr)
 	var forma := CollisionShape2D.new()
@@ -377,7 +384,9 @@ func _spawn_bala() -> void:
 	add_child(cao)
 	cao.global_position = Vector2(8.5 * 64.0, 5.5 * 64.0)
 	cao.set("ancora", player)
-	cao.latido.connect(func() -> void: hud.toast("Bala latiu — zumbi por perto"))
+	cao.latido.connect(func() -> void:
+		_audio("play_sfx", "latido_bala")
+		hud.toast("Bala latiu — zumbi por perto"))
 	cao.morreu.connect(_ao_bala_morreu)
 	_bala = cao
 	_spawn_loot_cidade("bala_tratar", Vector2i(8, 5), Vector2(38, 0))
@@ -487,6 +496,7 @@ func _alternar_barricada(kind: String) -> void:
 	if int(save.call("get_counter", chave)) == 0:
 		_barricadas[idx] = _spawn_prop_cidade("crate", porta)
 		save.call("add_counter", chave, 1)
+		_audio("play_sfx", "barricada")
 		hud.toast("Barricada na porta")
 	else:
 		var prop := _barricadas.get(idx) as Node
@@ -494,6 +504,7 @@ func _alternar_barricada(kind: String) -> void:
 			prop.queue_free()
 		_barricadas.erase(idx)
 		save.call("add_counter", chave, -1)
+		_audio("play_sfx", "porta")
 		hud.toast("Barricada retirada")
 	_spawn_loot_cidade(kind, porta, Vector2(0, -18))
 
@@ -506,7 +517,7 @@ func _spawn_corpo_tiago() -> void:
 	corpo.name = "CorpoTiago"
 	corpo.global_position = Vector2(12.5 * 64.0, 14.5 * 64.0)
 	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/sprites/player/manBlue_stand.png")
+	spr.texture = load("res://assets/sprites/npcs/tiago_stand.png")
 	spr.modulate = Color(0.45, 0.42, 0.38)
 	spr.rotation = 1.45
 	spr.scale = Vector2(0.9, 0.9)
@@ -526,7 +537,7 @@ func _spawn_nivaldo() -> void:
 	npc.collision_mask = 1
 	var spr := Sprite2D.new()
 	spr.name = "Body"
-	spr.texture = load("res://assets/sprites/player/survivor1_stand.png")
+	spr.texture = load("res://assets/sprites/npcs/nivaldo_stand.png")
 	spr.scale = Vector2(0.9, 0.9)
 	npc.add_child(spr)
 	var forma := CollisionShape2D.new()
@@ -581,8 +592,14 @@ func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) 
 	else:
 		match kind:
 			"medkit", "celia_curativo", "bala_tratar":
-				p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
+				p.set("tex_path", "res://assets/sprites/ui/medkit_00.png")
 				p.set("tinta", Color(1.1, 0.85, 0.75))
+			"sucata":
+				p.set("tex_path", "res://assets/sprites/ui/sucata_00.png")
+			"tiago_saque":
+				p.set("tex_path", "res://assets/sprites/ui/chave_00.png")
+			"helicoptero":
+				p.set("tex_path", "res://assets/sprites/ui/bateria_00.png")
 			"energia":
 				p.set("tinta", Color(0.55, 0.7, 0.9))
 			"tiago_enterro":
@@ -597,6 +614,7 @@ func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) 
 
 
 func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
+	_audio("play_sfx", "vasculhar")
 	var save := get_node_or_null("/root/SaveSystem")
 	if kind.begins_with("barricada_"):
 		_alternar_barricada(kind)
