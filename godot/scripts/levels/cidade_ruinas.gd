@@ -24,6 +24,9 @@ const BOT_PATHS: Array[String] = [
 	"res://data/bots/bot_hard.tres",
 ]
 const BOT_COINS := {"bot_easy": 8, "bot_medium": 15, "bot_hard": 25}
+const PREDIO_CENA := "res://scenes/levels/predio_terreo.tscn"
+const PORTA_PREDIO := Vector2i(18, 6) ## porta na fachada sul do bloco NE (x17-20, y2-6)
+const FORA_PREDIO := Vector2i(18, 7) ## rua onde se encosta pra entrar (PREDIO-01)
 const BOT_SCORE := {"bot_easy": 50, "bot_medium": 100, "bot_hard": 200} ## bots.ts
 const BREATH_SECONDS := 3.0
 
@@ -91,6 +94,8 @@ var _bala: Node2D = null
 var _bala_morto: bool = false
 var _barricadas: Dictionary = {} ## indice da casa -> prop da barricada
 var _portao_decor: Node2D = null
+var _retorno_pos: Vector2 = Vector2.ZERO ## volta do interior do prédio (PREDIO-01)
+var _retorno_vida: float = 0.0
 var _news_left: float = 20.0
 var _news_idx: int = 0
 
@@ -118,6 +123,7 @@ func _ready() -> void:
 	_montar_ruas_cidade()
 	_montar_casas_e_parque()
 	_montar_cerca_borda()
+	_montar_porta_predio()
 	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
@@ -183,6 +189,13 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	_spawn_p2()
 	_atualizar_hud(0.3)
+	if PredioInterior.retorno_pos != Vector2.ZERO:
+		# Voltando do interior do prédio: sem intro, na porta, com a vida guardada.
+		_retorno_pos = PredioInterior.retorno_pos
+		_retorno_vida = PredioInterior.retorno_vida
+		PredioInterior.retorno_pos = Vector2.ZERO
+		PredioInterior.retorno_vida = 0.0
+		_line_index = INTRO_LINES.size()
 	_show_line()
 
 
@@ -222,6 +235,41 @@ func _montar_cerca_borda() -> void:
 			if (x == 0 or x == 29) and (y == 0 or y == 19):
 				ladrilho = Vector2i(2, 0)
 			cerca.set_cell(celula, 0, ladrilho)
+
+
+## Porta do prédio visitável (PREDIO-01): por fora só a folha da
+## porta na fachada sul do bloco NE; entrar carrega a cena do
+## interior (térreo), a escada dela leva ao 2º andar.
+func _montar_porta_predio() -> void:
+	var decor := Node2D.new()
+	decor.name = "PortaPredio"
+	var folha := Sprite2D.new()
+	folha.texture = load("res://assets/sprites/tiles/tile_181.png")
+	folha.position = Vector2((float(PORTA_PREDIO.x) + 0.5) * 64.0,
+		(float(PORTA_PREDIO.y) + 0.5) * 64.0)
+	folha.scale = Vector2(0.8, 0.8)
+	decor.add_child(folha)
+	add_child(decor)
+
+
+func _porta_predio_perto() -> bool:
+	if state != "explore":
+		return false
+	var centro := Vector2((float(PORTA_PREDIO.x) + 0.5) * 64.0,
+		(float(PORTA_PREDIO.y) + 0.5) * 64.0)
+	return player.global_position.distance_to(centro) <= 80.0
+
+
+func _entrar_predio() -> bool:
+	if _boss_alive:
+		hud.toast("O Vigia tá na praça — agora não.")
+		return false
+	PredioInterior.registrar_retorno(
+		Vector2((float(FORA_PREDIO.x) + 0.5) * 64.0,
+			(float(FORA_PREDIO.y) + 0.5) * 64.0),
+		float(player.get("health")))
+	get_tree().change_scene_to_file(PREDIO_CENA)
+	return true
 
 
 ## Desgaste colocado à mão (especificação do ladrilho do hospital):
@@ -962,7 +1010,9 @@ func _process(delta: float) -> void:
 				_spawn_enemy(load(GRUNT_DATA))
 				hud.toast("O barulho chamou eles")
 		var npc_perto := _npc_mais_perto()
-		if npc_perto != null:
+		if _porta_predio_perto():
+			hud.mostrar_prompt("E — entrar no prédio")
+		elif npc_perto != null:
 			hud.mostrar_prompt("E — falar com " + npc_perto.name)
 		else:
 			hud.esconder_prompt()
@@ -986,9 +1036,12 @@ func _input(event: InputEvent) -> void:
 		if state in ["explore", "wave", "boss"] and event is InputEventKey \
 				and event.is_pressed() and not event.is_echo() \
 				and event.physical_keycode == KEY_E:
-			var npc_e := _npc_mais_perto()
-			if npc_e != null:
-				_interagir_npc(npc_e)
+			if _porta_predio_perto():
+				_entrar_predio()
+			else:
+				var npc_e := _npc_mais_perto()
+				if npc_e != null:
+					_interagir_npc(npc_e)
 		return
 	if event is InputEventMouseButton and event.is_pressed() \
 			and event.button_index == MOUSE_BUTTON_LEFT:
@@ -1107,6 +1160,12 @@ func _enter_combat() -> void:
 	var cel_ini := _celula_de(player.global_position)
 	_zona_atual = _zona_de(cel_ini)
 	_spawn_ambiente(cel_ini)
+	if _retorno_pos != Vector2.ZERO:
+		player.global_position = _retorno_pos
+		if _retorno_vida > 0.0:
+			player.set("health", _retorno_vida)
+		_retorno_pos = Vector2.ZERO
+		_retorno_vida = 0.0
 
 
 ## Zona da cidade explorável (V3): sul residencial, parque, posto norte.
