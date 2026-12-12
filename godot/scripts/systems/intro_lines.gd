@@ -147,6 +147,7 @@ const LINES := {
 		"Luiz: Será que tem mais mantimentos ou suprimentos nesses carros?",
 		"O pedágio segue com a cancela baixa. Tem uma coisa atrás do vidro da cabine.",
 		"Luiz: Se é pedágio que ele quer, é pedágio que ele leva.",
+		"Vale: O caminhão tá no acostamento, meia milha adiante. Duas xícaras no painel — uma delas é sua.",
 	],
 	"subestacao": [
 		"A subestação que alimenta o NÚCLEO. Cortar o fornecimento aqui enfraquece o coração da máquina.",

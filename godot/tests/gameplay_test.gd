@@ -78,6 +78,16 @@ func _ready() -> void:
 	_check(String(nivel2.get("state")) == "combat", "tecla D pula a intro da Rodovia")
 	_check(player2.is_physics_processing(), "player da Rodovia com fisica ligada")
 
+	# Cápsulas (V3): tiros ranged deixam cápsula no chão, sob o teto do grupo.
+	var ctrl_casq: WeaponController = player.get_node("WeaponController")
+	for i in range(3):
+		ctrl_casq.try_shoot(Vector2.RIGHT, player.global_position + Vector2(30, 0))
+		await get_tree().create_timer(0.4).timeout
+	await get_tree().process_frame
+	var cascas := get_tree().get_nodes_in_group("casings")
+	_check(cascas.size() >= 1, "tiros ranged deixam capsulas no chao (grupo casings >= 1)")
+	_check(cascas.size() <= 60, "grupo casings respeita o teto de 60")
+
 	if _falhas.is_empty():
 		print("GAMEPLAY TEST GODOT OK")
 		get_tree().quit(0)

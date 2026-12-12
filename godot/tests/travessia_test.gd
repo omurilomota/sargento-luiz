@@ -265,6 +265,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	var agente2 := nivel.call("_spawn_enemy", load("res://data/enemies/agente.tres")) as Node2D
 	agente2.global_position = player.global_position + Vector2(30, 0)
+	for i in range(5):
+		await get_tree().physics_frame
 	var pos2 := agente2.global_position
 	var hp_antes := float(player.get("health"))
 	for i in range(25):
@@ -357,6 +359,120 @@ func _run() -> void:
 		await get_tree().physics_frame
 	_check(andante.global_position.distance_to(player.global_position) < dist_ini - 8.0,
 		"perto do jogador o inimigo vai direto (não para olhando a 30px)")
+	await _liberar(nivel)
+
+	# F2/F3: Bala, barricadas, portão norte, casas novas e contadores.
+	_limpar_estado_teste()
+	var sv := _save()
+	if sv != null:
+		var dd0: Dictionary = sv.get("data")
+		var fl0: Array = dd0.get("story_flags", [])
+		for f in ["dia_bala_morte", "portao_aberto", "cracha_vigia", "item_bateria"]:
+			fl0.erase(f)
+		dd0["story_flags"] = fl0
+		var cc0: Dictionary = dd0.get("counters", {})
+		for k in ["barricada_0", "barricada_1", "barricada_2", "registrados", "recusados", "sucata"]:
+			cc0.erase(k)
+		dd0["counters"] = cc0
+		sv.call("save_data")
+	nivel = await _instanciar_cidade()
+	player = nivel.get_node("Player") as Node2D
+	player.set("health", 9999.0)
+	nivel.set("state", "wave")
+	# Bala: presente e mancando; tratar com medkit no estoque cura.
+	var dog := nivel.get_node_or_null("Bala")
+	_check(dog != null and not bool(dog.get("curado")), "Bala presente e não curado no spawn")
+	var bala_no: Node2D = null
+	for cand in get_tree().get_nodes_in_group("pickups"):
+		if str((cand as Node).get("id_persistente")).contains("bala_tratar"):
+			bala_no = cand as Node2D
+			break
+	_check(bala_no != null, "Bala tem ponto de tratamento (bala_tratar)")
+	if run != null:
+		run.set("medkits", maxi(1, int(run.get("medkits"))))
+	if bala_no != null:
+		player.global_position = bala_no.global_position
+	player.set("health", 9999.0)
+	await get_tree().create_timer(2.8).timeout
+	_check(dog != null and bool(dog.get("curado")), "tratar o Bala com medkit cura o cão")
+	# Curado, o Bala segue o jogador.
+	if dog != null:
+		var pos_dog0 := (dog as Node2D).global_position
+		player.global_position += Vector2(250, 0)
+		player.set("health", 9999.0)
+		for i in range(60):
+			await get_tree().physics_frame
+		_check((dog as Node2D).global_position.distance_to(pos_dog0) > 40.0,
+			"Bala curado se aproxima quando o jogador anda")
+	# Morte do Bala: flag permanente e a coleira vira lembrança.
+	if dog != null:
+		dog.call("take_damage", 9999.0, 2)
+	for i in range(4):
+		await get_tree().process_frame
+	var poss_raw: Array = []
+	if sv != null:
+		var dd1: Dictionary = sv.get("data")
+		poss_raw = dd1.get("lembrancas_owned", []) as Array
+	_check(sv != null and bool(sv.call("has_flag", "dia_bala_morte"))
+		and poss_raw.has("coleira_bala"),
+		"morte do Bala grava a flag e a coleira entra nas lembranças")
+	# Barricada: encostar o móvel sobe o contador; de novo, retira e zera.
+	player.set("health", 9999.0)
+	var barr: Node2D = null
+	for cand2 in get_tree().get_nodes_in_group("pickups"):
+		if str((cand2 as Node).get("id_persistente")).contains("barricada_0"):
+			barr = cand2 as Node2D
+			break
+	_check(barr != null, "barricada_0 tem interação na porta")
+	if barr != null:
+		player.global_position = barr.global_position
+	await get_tree().create_timer(1.8).timeout
+	_check(sv != null and int(sv.call("get_counter", "barricada_0")) == 1,
+		"encostar a barricada sobe o contador para 1")
+	var barr2: Node2D = null
+	for cand3 in get_tree().get_nodes_in_group("pickups"):
+		if str((cand3 as Node).get("id_persistente")).contains("barricada_0"):
+			barr2 = cand3 as Node2D
+			break
+	if barr2 != null:
+		player.global_position = barr2.global_position
+	player.set("health", 9999.0)
+	await get_tree().create_timer(1.8).timeout
+	_check(sv != null and int(sv.call("get_counter", "barricada_0")) == 0,
+		"retirar a barricada volta o contador para 0")
+	# Portão norte: sem crachá e bateria não abre; com os dois, abrir e sair conclui.
+	if nivel.has_method("_tentar_abrir_portao"):
+		nivel.call("_tentar_abrir_portao")
+	_check(sv != null and not bool(sv.call("has_flag", "portao_aberto")),
+		"portão norte não abre sem crachá e bateria")
+	if sv != null:
+		sv.call("add_flag", "cracha_vigia")
+		sv.call("add_flag", "item_bateria")
+	if nivel.has_method("_tentar_abrir_portao"):
+		nivel.call("_tentar_abrir_portao")
+	for i in range(2):
+		await get_tree().process_frame
+	_check(sv != null and bool(sv.call("has_flag", "portao_aberto")),
+		"portão norte abre com crachá e bateria")
+	var portao_no := nivel.get_node_or_null("PortaoNorte") as Node2D
+	_check(portao_no == null or not portao_no.visible,
+		"portão norte liberado (decoração some ou fica invisível)")
+	player.set("health", 9999.0)
+	player.global_position = Vector2(15.5 * 64.0, 0.5 * 64.0)
+	nivel.call("_checar_zonas_historia", Vector2i(15, 0))
+	_check(String(nivel.get("state")) == "done",
+		"sair pelo portão norte conclui a fase (done)")
+	# Casas novas: Célia e Zuleica em cena.
+	_check(nivel.get_node_or_null("Célia") != null, "Célia presente na Cidade")
+	_check(nivel.get_node_or_null("Zuleica") != null, "Zuleica presente na Cidade")
+	# Contadores: agente registrado morto conta (se houver agente em campo).
+	var agente_v := _agente_vivo()
+	if agente_v != null:
+		agente_v.call("take_damage", 99999.0, 1)
+		for i in range(4):
+			await get_tree().process_frame
+		_check(sv != null and int(sv.call("get_counter", "registrados")) >= 1,
+			"agente registrado morto sobe o contador registrados")
 	await _liberar(nivel)
 
 	# Perda permanente: protegido existe, morre, flag grava, retry não traz de volta.

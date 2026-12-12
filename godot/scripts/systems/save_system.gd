@@ -285,7 +285,7 @@ func set_pieces_owned(lista: Array) -> void:
 	save_data()
 
 
-const LEMBRANCA_IDS: Array[String] = ["cracha_arthur", "radio_vale"]
+const LEMBRANCA_IDS: Array[String] = ["cracha_arthur", "radio_vale", "coleira_bala"]
 
 
 func _lembrancas_filtradas(chave: String) -> Array:

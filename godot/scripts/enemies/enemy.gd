@@ -130,6 +130,14 @@ func _physics_process(delta: float) -> void:
 		_contact_left = 0.8
 		if player.has_method("take_damage"):
 			player.call("take_damage", data.damage * dmg_scale, 2)
+	# Encostou no cão (Bala): o fogo morde ele também — companheiro morre.
+	var cao := get_tree().get_first_node_in_group("companheiros") as Node2D
+	if cao != null and is_instance_valid(cao) and not bool(cao.get("dead")) \
+			and _contact_left <= 0.0 \
+			and global_position.distance_to(cao.global_position) <= data.radius + 24.0:
+		_contact_left = 0.8
+		if cao.has_method("take_damage"):
+			cao.call("take_damage", data.damage * dmg_scale, 2)
 	# Encostou no protegido (mensageiro da Travessia): o fogo morde ele.
 	var prot := get_tree().get_first_node_in_group("objective_target") as Node2D
 	if prot != null and prot != player and is_instance_valid(prot) \
