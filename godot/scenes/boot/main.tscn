@@ -344,6 +344,7 @@ label_settings = SubResource("LS_PanelText")
 text = "Arte: Kenney — Top-down Shooter e Top Down Dungeon (CC0)
 Música: Juhani Junkala (CC0) e Eric Matyas (soundimage.org)
 Efeitos de som: arquivos de freesound.org (CC0/CC-BY)
+SFX CC-BY: Vincent Sevedge, Tsorthan Grove, bart, jdagenet, dklon
 Lista completa em public/assets/CREDITS.md"
 autowrap_mode = 2
 
