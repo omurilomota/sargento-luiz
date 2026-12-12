@@ -74,6 +74,16 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] F1-03 Ruído de tiro acelera a pressão de horda na Cidade | evidência: godot/scripts/weapons/weapon_controller.gd#shot_fired
 - [done] F1-04 Corpo do Tiago: saquear × enterrar com remorso no save | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_loot
 - [done] F1-05 Nivaldo na garagem: primeira fala + missão da cancela no TAB | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_nivaldo
+- [done] F2-01 Bala no parque: encontro, late-alerta, morde, morre pra sempre e coleira vira lembrança | evidência: godot/scripts/objects/dog.gd#_alertar
+- [done] F2-02 Barricada de móvel na porta das casas (toggle persistente) | evidência: godot/scripts/levels/cidade_ruinas.gd#_alternar_barricada
+- [done] F2-03 Portão norte: crachá do Vigia + bateria do helicóptero abrem a saída pra Rodovia | evidência: godot/scripts/levels/cidade_ruinas.gd#_abrir_portao_norte
+- [done] F3-01 Três casas novas (Zuleica, Recusa, Clínica da Célia) com loot e beat | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_npc_cidade
+- [done] F3-02 Sucata como moeda e troca diegética (Nivaldo/Célia) | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_loot
+- [done] F3-03 Contador de registros/recusas e remorso ligando a fúria | evidência: godot/scripts/player/player.gd#_fator_remorso
+- [done] F3-04 Rádio de notícias depois da Zuleica | evidência: godot/scripts/levels/cidade_ruinas.gd#_tick_radio_noticias
+- [done] F4-01 Rodovia: beat das duas xícaras na intro | evidência: godot/scripts/systems/intro_lines.gd#rodovia
+- [done] F4-03 Recarga com gesto: pose de reload enquanto recarrega | evidência: godot/scripts/player/player.gd#_update_pose
+- [bloqueado] F4-02 Passo por material e cápsulas persistentes — sem arquivo de som de passo no repo (regra: som só de arquivo) | evidência: godot/scripts/player/player.gd#_passo_por_material
 
 ## A3 Chefes e objetivos
 

@@ -75,7 +75,12 @@ func _run() -> void:
 			_check(get_tree().get_nodes_in_group("boss").size() >= 1 or String(nivel.get("state")) == "boss",
 				"%s: chefe spawna apos o objetivo" % chave)
 		await _matar_chefes(nivel)
-		_check(String(nivel.get("state")) == "shop", "%s: chefe cai e a loja abre" % chave)
+		if chave == "rodovia":
+			# Travessia curta (V3): pedágio cai e a estrada segue, sem loja.
+			_check(String(nivel.get("state")) == "done",
+				"rodovia: pedágio cai e a travessia fecha sem loja")
+		else:
+			_check(String(nivel.get("state")) == "shop", "%s: chefe cai e a loja abre" % chave)
 		nivel.queue_free()
 		await get_tree().process_frame
 	_concluiu = true
