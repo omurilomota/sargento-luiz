@@ -27,7 +27,8 @@ func _limpar_estado_teste() -> void:
 	var d: Dictionary = save.get("data")
 	var flags: Array = d.get("story_flags", [])
 	for f in [FLAG, "dia_cidade_patio", "dia_cidade_cuspidor", "dia_cidade_rapidos",
-			"dia_cidade_vigia", "dia_cidade_vigia_caiu", "dia_cracha_roubado"]:
+			"dia_cidade_vigia", "dia_cidade_vigia_caiu", "dia_cracha_roubado",
+			"dia_cracha_contexto"]:
 		flags.erase(f)
 	d["story_flags"] = flags
 	d["diary"] = []
@@ -169,6 +170,8 @@ func _run() -> void:
 	var radio_t := hud_t.get("_radio_label") as Label
 	_check(radio_t != null and radio_t.visible and radio_t.text.begins_with("VALE"),
 		"crachá recolhido vira legenda de rádio, não caixa grande")
+	_check(_save() != null and bool(_save().call("has_flag", "dia_cracha_contexto")),
+		"primeira coleta grava o contexto do registro (por que registrados obedecem)")
 	hud_t.call("_avancar_radio")
 	_check(not radio_t.visible, "avanço fecha a legenda do crachá na hora")
 
@@ -235,6 +238,11 @@ func _run() -> void:
 			break
 	_check(carro != null, "há carro na Cidade")
 	if carro != null:
+		_check(float(carro.get("max_health")) == 80.0, "carro tem HP finito (80, não infinito)")
+	var ruas := nivel.get_node_or_null("Ruas") as TileMapLayer
+	_check(ruas != null and ruas.get_used_cells().size() > 50,
+		"Cidade tem camada de ruas de asfalto")
+	if carro != null:
 		carro.call("take_damage", 9999.0, 1)
 		await get_tree().process_frame
 		_check(bool(carro.get("_sucata")) and is_instance_valid(carro),
@@ -247,6 +255,12 @@ func _run() -> void:
 		await get_tree().physics_frame
 	_check(andante.is_inside_tree() and andante.global_position.distance_to(pos_ini) > 30.0,
 		"inimigo caminha de verdade (não fica parado no spawn)")
+	andante.global_position = player.global_position + Vector2(120, 0)
+	var dist_ini := andante.global_position.distance_to(player.global_position)
+	for i in range(45):
+		await get_tree().physics_frame
+	_check(andante.global_position.distance_to(player.global_position) < dist_ini - 20.0,
+		"perto do jogador o inimigo vai direto (não para olhando a 30px)")
 	await _liberar(nivel)
 
 	# Perda permanente: protegido existe, morre, flag grava, retry não traz de volta.
