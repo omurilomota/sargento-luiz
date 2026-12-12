@@ -156,7 +156,9 @@ func _anti_travamento(delta: float) -> void:
 		velocity = _desvio_dir * data.speed * speed_scale + _separation()
 		return
 	if velocity.length() > 20.0:
-		if global_position.distance_to(_pos_anterior) < 1.5:
+		# Limiar relativo: inimigo lento anda ~1,3px/frame sem estar preso.
+		var esperado := velocity.length() * delta
+		if global_position.distance_to(_pos_anterior) < esperado * 0.25:
 			_preso_left += delta
 		else:
 			_preso_left = 0.0
