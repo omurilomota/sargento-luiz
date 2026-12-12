@@ -54,6 +54,7 @@ var fury_unlocked: bool = false
 var badge_left: float = 0.0 ## segundos de disfarce com o crachá roubado (Travessia)
 var _shield_active_left: float = 0.0
 var _shield_recharge_left: float = 0.0
+var _passo_acum: float = 0.0 ## distância desde o último som de passo
 var _fury_active_left: float = 0.0
 var _fury_cd_left: float = 0.0
 
@@ -415,6 +416,11 @@ func _physics_process(delta: float) -> void:
 			if Input.is_action_just_pressed("weapon_%d" % i):
 				controller.switch_to(i - 1)
 
+	if velocity.length() > 30.0:
+		_passo_acum += velocity.length() * delta
+		if _passo_acum >= 95.0:
+			_passo_acum = 0.0
+			_passo_por_material()
 	_update_pose()
 	anim.update_anim(delta, velocity, aim_dir.angle())
 	_update_flash(delta)
@@ -444,6 +450,15 @@ func _update_skills(delta: float) -> void:
 		_fury_cd_left = 14.0
 		controller.damage_mult = 2.0 * _fator_remorso()
 	_emit_skills()
+
+
+## Som de passo conforme a superfície (arquivo em disco, nível responde).
+func _passo_por_material() -> void:
+	var level := get_tree().get_first_node_in_group("level")
+	var sup := "azulejo"
+	if level != null and level.has_method("superficie_em"):
+		sup = str(level.call("superficie_em", global_position))
+	_sfx("passo_" + sup)
 
 
 func _update_pose() -> void:
