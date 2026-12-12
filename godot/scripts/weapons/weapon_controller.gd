@@ -5,6 +5,7 @@ extends Node2D
 ## (weaponAmmo.test). WeaponData (Resource) e so o dado estatico.
 
 signal ammo_changed(current: int, magazine: int, weapon_name: String, reserva: int)
+signal shot_fired(ruido: float) ## ruído do disparo por família (V3: horda escuta)
 signal reloading_changed(value: bool)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
@@ -251,6 +252,8 @@ func try_shoot(direction: Vector2, from: Vector2) -> bool:
 		p.global_position = from + base.rotated(offset) * 6.0
 	_registrar_tiro(w, true)
 	_sfx(str(SFX_ARMA.get(w.weapon_name, "pistol")))
+	var ruido_fam := {"leve": 0.3, "grossa": 0.55, "energia": 0.5, "explosiva": 1.0}
+	shot_fired.emit(float(ruido_fam.get(familia_de(w), 0.3)))
 	_emit_ammo()
 	if ammo_of_current() == 0:
 		start_reload()

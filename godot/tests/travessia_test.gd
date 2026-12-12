@@ -28,8 +28,16 @@ func _limpar_estado_teste() -> void:
 	var flags: Array = d.get("story_flags", [])
 	for f in [FLAG, "dia_cidade_patio", "dia_cidade_cuspidor", "dia_cidade_rapidos",
 			"dia_cidade_vigia", "dia_cidade_vigia_caiu", "dia_cracha_roubado",
-			"dia_cracha_contexto"]:
+			"dia_cracha_contexto", "dia_nivaldo", "dia_tiago_saque", "dia_tiago_enterro"]:
 		flags.erase(f)
+	var limpas: Array = []
+	for f in flags:
+		if not str(f).begins_with("vasculhado_"):
+			limpas.append(f)
+	flags = limpas
+	var contadores: Dictionary = d.get("counters", {})
+	contadores.erase("remorso")
+	d["counters"] = contadores
 	d["story_flags"] = flags
 	d["diary"] = []
 	save.call("save_data")
@@ -129,14 +137,60 @@ func _run() -> void:
 	_check(parque != null and parque.get_used_cells().size() > 20,
 		"parque do noroeste tem grama colocada")
 	(player.controller as Node).call("add_reserve", "leve", -9999)
+	player.set("health", 9999.0)
 	player.global_position = Vector2(6.5 * 64.0, 15.5 * 64.0)
 	nivel.call("_checar_zonas_historia", Vector2i(6, 15))
 	for i in range(8):
 		await get_tree().process_frame
+	_check(int(player.controller.call("reserva_de", "leve")) == 0,
+		"vasculha exige tempo parado (ainda não creditou)")
+	await get_tree().create_timer(3.2).timeout
 	_check(int(player.controller.call("reserva_de", "leve")) == 30,
-		"cache dentro da casa repõe a reserva leve")
+		"cache vasculhado repõe a reserva leve")
 	_check(_save() != null and bool(_save().call("has_flag", "dia_casa_almeida")),
 		"entrar na casa grava o beat dela uma vez")
+	_check(_save() != null and bool(_save().call("has_flag", "vasculhado_leve_6x15")),
+		"vasculhado persiste no save (não renasce)")
+	# Tiago: saquear credita e sobe remorso; enterrar depois é recusado.
+	player.set("health", 9999.0)
+	var saque_no: Node2D = null
+	var enterro_no: Node2D = null
+	for cand in get_tree().get_nodes_in_group("pickups"):
+		var idp := str((cand as Node).get("id_persistente"))
+		if idp.contains("tiago_saque"):
+			saque_no = cand as Node2D
+		elif idp.contains("tiago_enterro"):
+			enterro_no = cand as Node2D
+	_check(saque_no != null and enterro_no != null, "corpo do Tiago tem as duas interações")
+	var res_antes_tiago := int(player.controller.call("reserva_de", "leve"))
+	player.global_position = saque_no.global_position
+	await get_tree().create_timer(2.7).timeout
+	_check(int(player.controller.call("reserva_de", "leve")) == res_antes_tiago + 10
+		and int(_save().call("get_counter", "remorso")) >= 1,
+		"saquear o Tiago dá as balas e sobe remorso")
+	var remorso_depois := int(_save().call("get_counter", "remorso"))
+	player.global_position = enterro_no.global_position
+	await get_tree().create_timer(3.7).timeout
+	_check(int(_save().call("get_counter", "remorso")) == remorso_depois,
+		"enterrar depois de saquear é recusado (escolha é uma só)")
+	var hud_m := nivel.get_node("HUD")
+	var textos_tab := ""
+	for filho in (hud_m.get("_missoes_rows") as Node).get_children():
+		textos_tab += (filho as Label).text + "|"
+	_check(textos_tab.contains("O mais novo"),
+		"TAB lista a missão do mais novo")
+	# Nivaldo na garagem: existe e a primeira entrada grava a cancela.
+	_check(nivel.get_node_or_null("Nivaldo") != null, "Nivaldo presente na garagem")
+	nivel.call("_checar_zonas_historia", Vector2i(20, 9))
+	_check(bool(_save().call("has_flag", "dia_nivaldo")),
+		"falar com o Nivaldo avança a missão da cancela")
+	# Ruído: um tiro de pistola sobe o medidor da horda.
+	nivel.set("_ruido", 0.0)
+	var ctrl_t: Node = player.get_node("WeaponController")
+	(player.get_node("Body") as Sprite2D).rotation = 0.0
+	ctrl_t.set("_cooldown", 0.0)
+	ctrl_t.call("try_shoot", Vector2.RIGHT, player.call("_posicao_boca"))
+	_check(float(nivel.get("_ruido")) > 0.15, "tiro alto sobe o ruído que chama a horda")
 	# Devolve o jogador pro spawn com vida cheia pro resto do roteiro.
 	player.global_position = Vector2(992, 928)
 	player.set("health", float(player.get("max_health")))

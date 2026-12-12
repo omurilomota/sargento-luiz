@@ -48,6 +48,7 @@ var _combo: int = 0
 var _combo_left: float = 0.0
 var _sheet_panel: Panel
 var _sheet_rows: VBoxContainer
+var _missoes_rows: VBoxContainer = null ## seção MISSÕES da ficha TAB (V3)
 var _diary_label: Label
 var _records_label: Label
 var _pause_dim: ColorRect
@@ -940,7 +941,7 @@ func _criar_ficha_tab() -> void:
 	_sheet_panel = Panel.new()
 	_sheet_panel.visible = false
 	$Root.add_child(_sheet_panel)
-	_colocar(_sheet_panel, 0.5, 0.5, 0.5, 0.5, -290, -210, 290, 210)
+	_colocar(_sheet_panel, 0.5, 0.5, 0.5, 0.5, -290, -240, 290, 240)
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	caixa.offset_left = 16
@@ -955,6 +956,12 @@ func _criar_ficha_tab() -> void:
 	_sheet_rows = VBoxContainer.new()
 	_sheet_rows.add_theme_constant_override("separation", 3)
 	caixa.add_child(_sheet_rows)
+	var titulo_m := _rotulo("MISSÕES", 13, COR_TITULO, true)
+	titulo_m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa.add_child(titulo_m)
+	_missoes_rows = VBoxContainer.new()
+	_missoes_rows.add_theme_constant_override("separation", 3)
+	caixa.add_child(_missoes_rows)
 	var dica := _rotulo("TAB fecha", 10, COR_DIM)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caixa.add_child(dica)
@@ -970,6 +977,23 @@ func set_weapon_sheet(itens: Array) -> void:
 			str(d["nome"]), int(d["dano"]), float(d["cad"]), int(d["pente"]),
 			float(d["recarga"]), int(d["dps"]), str(d.get("extra", ""))], 12, COR_TEXTO)
 		_sheet_rows.add_child(l)
+
+
+## Página MISSÕES do TAB (V3): cadeia por flags do save, remontada a cada beat.
+func set_missoes(itens: Array) -> void:
+	if _missoes_rows == null:
+		return
+	for filho in _missoes_rows.get_children():
+		_missoes_rows.remove_child(filho)
+		filho.queue_free()
+	for item in itens:
+		var d: Dictionary = item
+		var estado := str(d.get("estado", "futura"))
+		var marca := "✓" if estado == "feita" else "▸" if estado == "atual" else "·"
+		var cor := COR_DIM if estado != "atual" else COR_TITULO
+		var l := _rotulo("%s %s — %s" % [marca, str(d["nome"]), estado], 12, cor,
+			estado == "atual")
+		_missoes_rows.add_child(l)
 
 
 func set_jammed(value: bool) -> void:
