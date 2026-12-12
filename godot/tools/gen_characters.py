@@ -132,6 +132,24 @@ def pernas(d, cfg):
     sapato = cfg.get("sapato", (0x42, 0x30, 0x24, 255))
     tipo = cfg.get("pernas", "normal")
     hw = cfg.get("hw", 17)
+    if tipo == "nenhuma":   # drone/ufo/ameba/rocha: corpo flutua ou é o corpo
+        return
+    if tipo in ("walk_a", "walk_b"):   # rios caminhando: passada alternada
+        if tipo == "walk_a":
+            segmento(d, (21, 19), (13, 9), calca, 7)
+            segmento(d, (13, 9), (7, 12), calca, 6)
+            forma_elipse(d, [4, 10, 10, 15], sapato)
+            segmento(d, (22, 45), (30, 51), calca, 7)
+            segmento(d, (30, 51), (36, 55), calca, 6)
+            forma_elipse(d, [33, 52, 40, 57], sapato)
+        else:
+            segmento(d, (21, 19), (27, 12), calca, 7)
+            segmento(d, (27, 12), (33, 16), calca, 6)
+            forma_elipse(d, [30, 14, 37, 19], sapato)
+            segmento(d, (22, 45), (14, 52), calca, 7)
+            segmento(d, (14, 52), (8, 50), calca, 6)
+            forma_elipse(d, [5, 48, 11, 53], sapato)
+        return
     if tipo == "runner":   # pernas em passada: uma esticada a NW, outra plantada a SE
         segmento(d, (21, 20), (12, 14), calca, 7)
         segmento(d, (12, 14), (7, 10), calca, 6)
@@ -158,6 +176,8 @@ def torso_pontos(cfg):
 
 def bracos(d, cfg, pose):
     """Braços grossos colados aos ombros N/S; devolve a mão da frente."""
+    if cfg.get("sem_bracos"):
+        return (40, 32)
     manga = cfg.get("manga", cfg["roupa"])
     pele = cfg["pele"]
     hw = cfg.get("hw", 17)
@@ -180,6 +200,14 @@ def bracos(d, cfg, pose):
         braco(d, on, (42, 32 - hw - 1), (47, 32 - hw + 1), manga, pele, larg)
         braco(d, os_, (45, 44), (54, 33), manga, pele, larg)
         return (54, 33)
+    if pose in ("gun", "machine", "silencer", "reload"):
+        # Duas mãos na arma à frente (leste); reload baixa a da frente.
+        braco(d, on, (44, 32 - hw), (52, 30), manga, pele, larg)
+        if pose == "reload":
+            braco(d, os_, (44, 32 + hw), (48, 44), manga, pele, larg)
+            return (48, 44)
+        braco(d, os_, (44, 32 + hw), (52, 35), manga, pele, larg)
+        return (52, 34)
     # norte: sempre ao lado, mão a nordeste da cabeça
     braco(d, on, (42, 32 - hw - 1), (47, 32 - hw + 1), manga, pele, larg)
     if pose == "hold":       # sul (frente) levantado para leste
@@ -242,6 +270,43 @@ def detalhe_torso(d, cfg):
         forma_elipse(d, [11, 3, 37, 21], TERRACOTA_ESCURA)
         forma_elipse(d, [19, 7, 26, 12], MUSGO_ESCURO, halo=0)
         forma_elipse(d, [17, 30, 23, 36], MUSGO_ESCURO, halo=0)
+    elif nome == "cristais":     # crystal/mage-tipo: shards azul-pedra clara nos ombros
+        for (x1, y1, x2, y2, x3, y3) in [(22, 14, 30, 2, 34, 14), (30, 50, 38, 62, 26, 52),
+                                         (16, 22, 8, 12, 14, 30)]:
+            forma_poli(d, [(x1, y1), (x2, y2), (x3, y3)], AREIA)
+            forma_poli(d, [(x1 + 2, y1 + 2), (x2, y2 + 1), (x3 - 1, y3 - 1)], AZUL_PEDRA)
+    elif nome == "chamas":       # elemental de fogo: línguas subindo dos ombros
+        for (bx, by, topo) in [(22, 16, 2), (34, 14, -2), (24, 48, 62), (36, 50, 64)]:
+            forma_poli(d, [(bx - 5, by), (bx + 5, by), (bx, topo)], TERRACOTA)
+            forma_poli(d, [(bx - 2, by - 2), (bx + 2, by - 2), (bx, topo + 5)], MOSTARDA)
+    elif nome == "asas":         # morcego/mosquito: membranas N/S a oeste
+        forma_poli(d, [(24, 14), (4, 6), (10, 22), (22, 24)], CINZA_PLACA_ESCURA)
+        forma_poli(d, [(24, 50), (4, 58), (10, 42), (22, 40)], CINZA_PLACA_ESCURA)
+    elif nome == "rocha":        # asteroide/golem menor: rachaduras claras no torso
+        segmento(d, (20, 20), (30, 32), AREIA, 2)
+        segmento(d, (30, 32), (24, 44), AREIA, 2)
+        segmento(d, (36, 24), (30, 32), CONTORNO, 2)
+    elif nome == "lava":         # magma/slime de lava: fendas brilhantes no torso
+        segmento(d, (20, 26), (32, 32), MOSTARDA, 3)
+        segmento(d, (32, 32), (26, 42), TERRACOTA, 3)
+        segmento(d, (36, 24), (32, 32), MOSTARDA, 2)
+    elif nome == "armadura":     # knight: placas cheias + faixa perigo no peito
+        forma_ret(d, [18, 6, 44, 18], CINZA_PLACA, raio=4)
+        forma_ret(d, [18, 46, 44, 58], CINZA_PLACA, raio=4)
+        forma_ret(d, [18, 27, 42, 37], PERIGO)
+    elif nome == "pistons":      # biomaquina: pistões N/S + núcleo no peito
+        segmento(d, (24, 14), (24, 26), FERRAMENTA_CINZA, 5)
+        segmento(d, (24, 50), (24, 38), FERRAMENTA_CINZA, 5)
+        forma_elipse(d, [26, 27, 38, 37], PERIGO)
+        forma_elipse(d, [29, 30, 35, 34], MOSTARDA, halo=0)
+    elif nome == "olhos_barriga":  # frog: barriga clara larga
+        forma_elipse(d, [22, 14, 46, 50], AREIA)
+        forma_elipse(d, [30, 24, 38, 36], MUSGO, halo=0)
+    elif nome == "disco":        # ufo: disco largo + luzes na borda
+        forma_elipse(d, [4, 20, 60, 44], CINZA_PLACA)
+        forma_elipse(d, [16, 24, 48, 40], AZUL_PEDRA, halo=0)
+        for lx in (18, 32, 46):
+            forma_elipse(d, [lx - 3, 39, lx + 3, 45], MOSTARDA, halo=0)
     elif nome == "cinto":        # archer: tira-estojo terracota nas costas
         segmento(d, (20, 22), (20, 42), TERRACOTA_ESCURA, 3)
 
@@ -320,6 +385,38 @@ def cabeca(d, cfg):
             forma_elipse(d, [cxh - 3, cy_copo - 4, cxh + 5, cy_copo + 4],
                          mais_escura(ESCURO, 0.35))
             d.rectangle([cxh, cy_copo, cxh + 2, cy_copo + 2], fill=MOSTARDA)
+    elif nome == "alien":        # cabeça alongada a leste + antenas
+        forma_elipse(d, [cxh - r, cyh - r - 3, cxh + r + 8, cyh + r + 3], cfg["pele"])
+        for (ax, ay) in [(cxh - 2, cyh - r - 2), (cxh - 8, cyh - r + 1)]:
+            d.line([(ax, ay), (ax - 4, ay - 8)], fill=CONTORNO, width=3)
+            forma_elipse(d, [ax - 6, ay - 12, ax - 2, ay - 8], MOSTARDA, halo=0)
+        forma_elipse(d, [cxh + r + 2, cyh - 3, cxh + r + 6, cyh + 3], BOCA_ESCURA, halo=0)
+    elif nome == "orelhas":      # morcego: orelhas pontudas no topo da cabeça
+        cabelo_oeste(d, bbox, cabelo)
+        forma_poli(d, [(cxh - 9, cyh - r + 2), (cxh - 7, cyh - r - 8), (cxh - 2, cyh - r + 2)], PERIGO)
+        forma_poli(d, [(cxh + 4, cyh - r + 1), (cxh + 9, cyh - r - 7), (cxh + 10, cyh - r + 3)], PERIGO)
+    elif nome == "cristal":      # shard crescendo da cabeça
+        forma_poli(d, [(cxh - 4, cyh - r + 3), (cxh + 1, cyh - r - 11), (cxh + 6, cyh - r + 3)], AREIA)
+        forma_poli(d, [(cxh - 9, cyh - r + 5), (cxh - 10, cyh - r - 5), (cxh - 5, cyh - r + 3)], AZUL_PEDRA)
+    elif nome == "chifres":
+        cabelo_oeste(d, bbox, cabelo)
+        forma_poli(d, [(cxh - 9, cyh - r + 3), (cxh - 13, cyh - r - 5), (cxh - 4, cyh - r + 1)], AREIA)
+        forma_poli(d, [(cxh + 6, cyh - r + 2), (cxh + 12, cyh - r - 3), (cxh + 10, cyh - r + 4)], AREIA)
+    elif nome == "chapeu":       # mago: cone mostarda-escuro sobre a cabeça
+        forma_poli(d, [(cxh - 10, cyh - r + 4), (cxh - 2, cyh - r - 14), (cxh + 10, cyh - r + 4)], MOSTARDA_ESCURA)
+        forma_elipse(d, [cxh - 13, cyh - r + 1, cxh + 13, cyh - r + 7], MOSTARDA_ESCURA)
+    elif nome == "visor":        # robô: faixa de visor areia a leste
+        cabelo_oeste(d, bbox, CINZA_PLACA_ESCURA)
+        forma_ret(d, [cxh + 5, cyh - 4, cxh + r, cyh + 4], AREIA, raio=2)
+    elif nome == "olhos_topo":   # sapo: dois olhos no topo da cabeça
+        cabelo_oeste(d, bbox, cabelo)
+        for ox in (cxh - 7, cxh + 5):
+            forma_elipse(d, [ox - 4, cyh - r - 3, ox + 4, cyh - r + 5], AREIA)
+            d.ellipse([ox - 2, cyh - r - 1, ox + 2, cyh - r + 3], fill=BOCA_ESCURA)
+    elif nome == "sensor":       # drone: olho único central + fresta
+        forma_ret(d, [cxh + 3, cyh - 3, cxh + r, cyh + 3], PERIGO, raio=2)
+    elif nome == "nenhuma":      # corpo é a cabeça (ameba/disco/rocha)
+        pass
     else:                        # curto / coque / mutante: cabelo a oeste, rosto leste
         cabelo_oeste(d, bbox, cabelo)
 
@@ -346,6 +443,28 @@ def acessorio_mao(d, cfg, pose, mao_frente):
         d.polygon([(42, 34), (36, 30), (38, 34), (36, 38)], fill=PERIGO)
         d.polygon([(62, 32), (57, 29), (57, 35)], fill=CONTORNO)
         mao(d, (54, 33), cfg["pele"], r=3)
+    elif nome == "pistola":      # rios gun: pistola curta a leste da mão
+        forma_ret(d, [mx - 2, my - 5, mx + 13, my - 1], CINZA_PLACA_ESCURA)
+        forma_ret(d, [mx + 1, my - 1, mx + 5, my + 5], FERRAMENTA_CABO)
+        d.line([(mx + 13, my - 3), (mx + 17, my - 3)], fill=CONTORNO, width=2)
+    elif nome == "fuzil":        # rios machine: corpo longo + pente embaixo
+        forma_ret(d, [mx - 4, my - 6, mx + 18, my - 2], CINZA_PLACA_ESCURA)
+        forma_ret(d, [mx + 4, my - 2, mx + 8, my + 5], FERRAMENTA_CABO)
+        forma_ret(d, [mx + 12, my - 4, mx + 16, my - 1], PERIGO_ESCURO)
+    elif nome == "silenciada":   # rios silencer: tubo fino e comprido
+        d.line([(mx, my - 3), (mx + 20, my - 3)], fill=CONTORNO, width=5)
+        d.line([(mx, my - 3), (mx + 20, my - 3)], fill=CINZA_PLACA, width=3)
+        forma_ret(d, [mx - 2, my - 1, mx + 4, my + 5], FERRAMENTA_CABO)
+    elif nome == "carregador":   # rios reload: pente fora, mão baixa
+        forma_ret(d, [mx - 3, my - 2, mx + 7, my + 7], MOSTARDA_ESCURA, raio=2)
+        d.rectangle([mx, my + 1, mx + 4, my + 4], fill=AREIA)
+    elif nome == "espada":       # knight: lâmina grande a leste
+        forma_poli(d, [(mx + 2, my - 3), (mx + 20, my - 2), (mx + 22, my), (mx + 2, my + 2)], CINZA_PLACA)
+        forma_ret(d, [mx - 3, my - 4, mx + 2, my + 3], MOSTARDA)
+    elif nome == "cajado":       # mage: cajado vertical com orbe no topo
+        d.line([(mx + 6, my - 16), (mx + 6, my + 14)], fill=FERRAMENTA_CABO, width=3)
+        forma_elipse(d, [mx + 2, my - 22, mx + 10, my - 14], PERIGO)
+        forma_elipse(d, [mx + 4, my - 20, mx + 8, my - 16], AREIA, halo=0)
     elif nome == "garra_extra":  # mutante: terceiro braço a noroeste, garra de osso
         braco(d, (24, 18), (17, 13), (13, 16), cfg.get("manga", cfg["roupa"]),
               cfg["pele"], 7)
@@ -366,7 +485,8 @@ def desenhar(cfg, pose):
     mao_frente = bracos(d, cfg, pose)
     pre_cabeca(d, cfg)
     cabeca(d, cfg)
-    if pose in ("hold", "bow") or cfg.get("acessorio") == "garra_extra":
+    if pose in ("hold", "bow", "gun", "machine", "silencer", "reload") \
+            or cfg.get("acessorio") == "garra_extra":
         acessorio_mao(d, cfg, pose, mao_frente)
     return img
 
@@ -444,6 +564,74 @@ INIMIGOS = [
 ]
 
 
+INIMIGOS2 = [
+    dict(nome="alien", pele=(0x9E, 0xB8, 0x9E, 255), cabelo=CABELO_ESCURO,
+         roupa=PERIGO_ESCURO, calca=(0x3A, 0x34, 0x30, 255), cabeca="alien", cab_r=11),
+    dict(nome="asteroid", pele=(0x6B, 0x5A, 0x4A, 255), cabelo=CABELO_ESCURO,
+         roupa=(0x6B, 0x5A, 0x4A, 255), calca=(0x6B, 0x5A, 0x4A, 255),
+         cabeca="nenhuma", detalhe="rocha", sem_bracos=True, pernas="nenhuma",
+         hw=20, torso=[(12, 22), (20, 8), (40, 6), (52, 20), (54, 40), (42, 56), (20, 56), (10, 40)]),
+    dict(nome="bat", pele=(0x8A, 0x7A, 0x66, 255), cabelo=CABELO_ESCURO,
+         roupa=ESCURO, calca=ESCURO, cabeca="orelhas", detalhe="asas", hw=14, cab_r=10),
+    dict(nome="biomaquina", pele=(0xA8, 0x9A, 0x84, 255), cabelo=CINZA_PLACA_ESCURA,
+         roupa=CINZA_PLACA_ESCURA, manga=CINZA_PLACA, calca=(0x42, 0x4A, 0x52, 255),
+         cabeca="visor", detalhe="pistons", hw=18),
+    dict(nome="crystal", pele=(0xBF, 0xD2, 0xDC, 255), cabelo=CABELO_ESCURO,
+         roupa=(0x8F, 0xA8, 0xB8, 255), calca=AZUL_ESCURO, cabeca="cristal",
+         detalhe="cristais", hw=16),
+    dict(nome="drone", pele=CINZA_PLACA, cabelo=CINZA_PLACA_ESCURA,
+         roupa=CINZA_PLACA, calca=CINZA_PLACA, cabeca="sensor",
+         sem_bracos=True, pernas="nenhuma", hw=12, cab_r=9,
+         torso=[(22, 22), (42, 22), (46, 32), (42, 42), (22, 42), (18, 32)]),
+    dict(nome="fireElemental", pele=(0xD8, 0xA0, 0x62, 255), cabelo=(0xB0, 0x55, 0x30, 255),
+         roupa=TERRACOTA_ESCURA, calca=(0x4A, 0x2E, 0x1E, 255), cabeca="chifres",
+         detalhe="chamas", hw=18),
+    dict(nome="frog", pele=(0x9E, 0xB8, 0x7A, 0xFF if False else 255), cabelo=CABELO_ESCURO,
+         roupa=MUSGO, calca=MUSGO_ESCURO, cabeca="olhos_topo", detalhe="olhos_barriga", hw=22, cab_r=13),
+    dict(nome="inferno", pele=(0xC9, 0x8A, 0x62, 255), cabelo=(0x8A, 0x3A, 0x1E, 255),
+         roupa=PERIGO_ESCURO, calca=(0x3A, 0x24, 0x1E, 255), cabeca="chifres",
+         detalhe="chamas", hw=20),
+    dict(nome="knight", pele=(0xB0, 0xA0, 0x90, 255), cabelo=CINZA_PLACA_ESCURA,
+         roupa=CINZA_PLACA, calca=CINZA_PLACA_ESCURA, cabeca="visor",
+         detalhe="armadura", acessorio="espada", hw=19),
+    dict(nome="lavaSlime", pele=(0xC9, 0x7A, 0x40, 255), cabelo=CABELO_ESCURO,
+         roupa=(0x8A, 0x4A, 0x28, 255), calca=(0x8A, 0x4A, 0x28, 255),
+         cabeca="nenhuma", detalhe="lava", sem_bracos=True, pernas="nenhuma", hw=21,
+         torso=[(14, 26), (22, 12), (42, 10), (52, 24), (54, 42), (42, 54), (22, 54), (12, 42)]),
+    dict(nome="mage", pele=PELE_CELIA, cabelo=(0x4A, 0x3A, 0x30, 255),
+         roupa=AZUL_ESCURO, calca=AZUL_ESCURO, cabeca="chapeu", acessorio="cajado", hw=17),
+    dict(nome="magmaGolem", pele=(0x9A, 0x7A, 0x5E, 255), cabelo=CINZA_PLACA_ESCURA,
+         roupa=(0x5E, 0x54, 0x4E, 255), calca=(0x42, 0x3E, 0x38, 255),
+         cabeca="capacete_tank", detalhe="lava", hw=25, cab_r=10, larg_braco=9),
+    dict(nome="mosquito", pele=(0x8A, 0x84, 0x78, 255), cabelo=CABELO_ESCURO,
+         roupa=ESCURO, calca=ESCURO, cabeca="sensor", detalhe="asas", hw=10, cab_r=8),
+    dict(nome="robot", pele=(0xA8, 0xB0, 0xB4, 255), cabelo=CINZA_PLACA_ESCURA,
+         roupa=CINZA_PLACA, manga=CINZA_PLACA, calca=CINZA_PLACA_ESCURA,
+         cabeca="visor", detalhe="pistons", hw=18),
+    dict(nome="slime", pele=(0x90, 0xB2, 0x7A, 255), cabelo=CABELO_ESCURO,
+         roupa=(0x90, 0xB2, 0x7A, 255), calca=(0x90, 0xB2, 0x7A, 255),
+         cabeca="nenhuma", sem_bracos=True, pernas="nenhuma", hw=20,
+         torso=[(14, 28), (22, 14), (42, 12), (52, 26), (52, 44), (42, 54), (22, 54), (12, 44)]),
+    dict(nome="ufo", pele=(0xB4, 0xBC, 0xC2, 255), cabelo=CABELO_ESCURO,
+         roupa=CINZA_PLACA, calca=CINZA_PLACA, cabeca="nenhuma",
+         detalhe="disco", sem_bracos=True, pernas="nenhuma", hw=14, cab_r=9),
+]
+
+
+def ligar_tres(nome: str) -> None:
+    """Aponta o sprite do .tres do tipo para enemies/gen2/<nome>_00.png."""
+    import re as _re
+    arq = RAIZ / "godot" / "data" / "enemies" / f"{nome}.tres"
+    if not arq.exists():
+        return
+    texto = arq.read_text(encoding="utf-8")
+    novo = _re.sub(r'path="res://assets/sprites/enemies/[^"]+\.png"',
+                   f'path="res://assets/sprites/enemies/gen2/{nome}_00.png"', texto, count=1)
+    if novo != texto:
+        arq.write_text(novo, encoding="utf-8")
+        print(f"OK: tres {nome} -> gen2/{nome}_00.png")
+
+
 def gerar():
     itens = []
     SAIDA_CH.mkdir(parents=True, exist_ok=True)
@@ -454,13 +642,33 @@ def gerar():
             img.save(SAIDA_CH / f"{cfg['nome']}_{pose}.png")
             itens.append((f"{cfg['nome']}_{pose}", img))
             print(f"OK: characters/{cfg['nome']}_{pose}.png")
-    for cfg in INIMIGOS:
+    # Rios: poses de arma + caminhada desenhadas, substituindo soldier1.
+    cfg_rios = [c for c in PERSONAGENS if c["nome"] == "rios"][0]
+    for pose, acess in [("gun", "pistola"), ("machine", "fuzil"),
+                        ("silencer", "silenciada"), ("reload", "carregador")]:
+        cfg_w = dict(cfg_rios, acessorio=acess)
+        img = desenhar(cfg_w, pose)
+        img.save(SAIDA_CH / f"rios_{pose}.png")
+        img.save(SPRITES / "player" / f"soldier1_{pose}.png")
+        print(f"OK: characters/rios_{pose}.png + player/soldier1_{pose}.png")
+    for i, tipo_perna in enumerate(["walk_a", "stand", "walk_b", "stand"]):
+        cfg_walk = dict(cfg_rios, pernas=tipo_perna)
+        img = desenhar(cfg_walk, "stand")
+        img.save(SAIDA_CH / f"rios_walk{i}.png")
+        img.save(SPRITES / "player" / f"soldier1_walk{i}.png")
+    print("OK: player/soldier1_walk0-3.png substituídos pelos walks do Rios")
+    # stand/hold do Rios também viram o soldier1 (mesma identidade soldado).
+    for pose in ("stand", "hold"):
+        img = Image.open(SAIDA_CH / f"rios_{pose}.png").convert("RGBA")
+        img.save(SPRITES / "player" / f"soldier1_{pose}.png")
+    for cfg in INIMIGOS + INIMIGOS2:
         pose = {"runner": "swing", "tank": "tank", "mutante": "mutante",
-                "archer": "bow"}.get(cfg["nome"], "stand")
+                "archer": "bow", "knight": "hold", "mage": "hold"}.get(cfg["nome"], "stand")
         img = desenhar(cfg, pose)
         img.save(SAIDA_EN / f"{cfg['nome']}_00.png")
         itens.append((f"{cfg['nome']}_00", img))
         print(f"OK: enemies/gen2/{cfg['nome']}_00.png")
+        ligar_tres(cfg["nome"])
     folha_contato(itens)
 
 
@@ -470,7 +678,7 @@ def so_folha():
         for pose in ("stand", "hold"):
             itens.append((f"{cfg['nome']}_{pose}",
                           Image.open(SAIDA_CH / f"{cfg['nome']}_{pose}.png").convert("RGBA")))
-    for cfg in INIMIGOS:
+    for cfg in INIMIGOS + INIMIGOS2:
         itens.append((f"{cfg['nome']}_00",
                       Image.open(SAIDA_EN / f"{cfg['nome']}_00.png").convert("RGBA")))
     folha_contato(itens)
