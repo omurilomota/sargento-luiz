@@ -123,7 +123,6 @@ func _ready() -> void:
 	hud.perk_requested.connect(buy_perk)
 	hud.set_shop_weapons(_itens_loja_armas())
 	hud.set_shop_perk(_proximo_perk_item())
-	hud.set_shop_skins(_itens_loja_skins())
 	hud.lembranca_requested.connect(alternar_lembranca)
 	hud.set_shop_lembrancas(_itens_loja_lembrancas())
 	hud.set_hint("ENTER/clique avança a fala · WASD anda · mouse mira · ESC pausa")
@@ -895,14 +894,30 @@ const LEMBRANCA_SLOTS := 3
 
 
 ## Loja: upgrade permanente da run (RunState.up_*), aplicado no player.
+## Estoque da visita: 3 armas sorteadas entre as não possuídas (seed da
+## fase + tamanho da posse) — a prateleira enxuta do TS, não as 13 juntas.
 func _itens_loja_armas() -> Array:
 	var save := get_node_or_null("/root/SaveSystem")
 	var possui: Array = save.call("owned_weapons") if save != null else [0]
-	var itens: Array = []
+	var candidatas: Array = []
 	for i in range(Player.SLICE_WEAPONS.size()):
-		var w: WeaponData = load(Player.SLICE_WEAPONS[i])
-		itens.append({"index": i, "nome": w.weapon_name, "preco": w.price,
-			"owned": possui.has(i),
+		# Preço zero é arma de história (Destruidor): não entra na prateleira.
+		if not possui.has(i) and (load(Player.SLICE_WEAPONS[i]) as WeaponData).price > 0:
+			candidatas.append(i)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(phase.map_key) * 31 + possui.size() * 97
+	for i in range(candidatas.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var troca: Variant = candidatas[i]
+		candidatas[i] = candidatas[j]
+		candidatas[j] = troca
+	var escolhidas := candidatas.slice(0, mini(3, candidatas.size()))
+	escolhidas.sort()
+	var itens: Array = []
+	for i in escolhidas:
+		var w: WeaponData = load(Player.SLICE_WEAPONS[int(i)])
+		itens.append({"index": int(i), "nome": w.weapon_name, "preco": w.price,
+			"owned": false, "tinta": w.projectile_tint,
 			"dano": int(round(w.damage * player.controller.class_damage_mult)),
 			"cad": w.shoot_rate, "pente": player.controller.effective_magazine(w)})
 	return itens
@@ -973,7 +988,6 @@ func _ao_pedir_skin(idx: int) -> void:
 		possui.append(idx)
 		possui.sort()
 		save.call("set_owned_skins", possui)
-		hud.set_shop_skins(_itens_loja_skins())
 	player.apply_skin(idx)
 	hud.refresh_detalhe()
 

@@ -17,6 +17,7 @@ var max_health: float = 20.0
 var health: float = 20.0
 
 var _dead: bool = false
+var _sucata: bool = false ## carro baleado demais: vira sucata e fica na cena
 var _flash_left: float = 0.0
 
 @onready var body: Sprite2D = get_node_or_null("Body") as Sprite2D
@@ -89,7 +90,7 @@ func _ready() -> void:
 			max_health = 20.0
 			prop_radius = 20.0
 		"car":
-			max_health = 99999.0
+			max_health = 150.0
 			prop_radius = 34.0
 		"nest":
 			max_health = 60.0
@@ -116,7 +117,7 @@ func _process(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
-			body.modulate = Color.WHITE
+			body.modulate = Color(0.32, 0.30, 0.28) if _sucata else Color.WHITE
 
 
 func take_damage(amount: float, from_faction: int = 0) -> void:
@@ -130,7 +131,16 @@ func take_damage(amount: float, from_faction: int = 0) -> void:
 		return
 	if kind == "rocket" and from_faction != 2:
 		return
-	if kind == "car" or kind == "tree":
+	if kind == "car":
+		# Carro não é mais infinito: baleado pelo jogador, vira sucata.
+		_flash_left = 0.06
+		body.modulate = Color(1.8, 1.5, 1.2)
+		if not _sucata and from_faction == 1:
+			health -= amount
+			if health <= 0.0:
+				_virar_sucata()
+		return
+	if kind == "tree":
 		_flash_left = 0.06
 		body.modulate = Color(1.8, 1.5, 1.2)
 		return
@@ -143,6 +153,14 @@ func take_damage(amount: float, from_faction: int = 0) -> void:
 	# o estrago leve so racha — nunca explode de raspao.
 	if health <= 0.0:
 		_break()
+
+
+## Sucata: escura, torta, continua obstáculo — mas acabou a perfeição.
+func _virar_sucata() -> void:
+	_sucata = true
+	body.modulate = Color(0.32, 0.30, 0.28)
+	body.rotation += 0.12
+	_spawn_spark()
 
 
 func _break() -> void:

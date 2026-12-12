@@ -386,8 +386,8 @@ func _montar_loja() -> void:
 		elif kind_item in ["damage", "speed", "hp", "shield"]:
 			destino = col_upgrades
 		_linha_loja(destino, i, item)
-	_secao_loja(raiz_col, "SKINS")
-	_coluna_skins = _coluna_secao(raiz_col)
+	# Skins fora da prateleira: posse troca na pausa; compra volta quando
+	# houver sprite de skin de verdade (loja enxuta é a regra nova).
 	_secao_loja(raiz_col, "DIÁRIO")
 	_loja_diario = _rotulo("", 11, COR_DIM)
 	_loja_diario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -561,7 +561,9 @@ func set_shop_weapons(itens: Array) -> void:
 			"titulo": str(d["nome"]),
 			"desc": "dano %d · cadência %.2fs · pente %d" % [int(d["dano"]), float(d["cad"]), int(d["pente"])],
 			"preco": str(d["preco"]),
-			"icone": "res://assets/sprites/player/manBlue_%s.png" % pose,
+			# A arma do pack na linha, não o boneco segurando ela.
+			"icone": "res://assets/sprites/weapons/weapon_%s.png" % pose,
+			"tinta": d.get("tinta", Color.WHITE),
 			"kind": "weapon",
 			"weapon_idx": int(d["index"]),
 			"nivel": "na mochila" if bool(d["owned"]) else "não comprada",
@@ -1310,7 +1312,10 @@ func set_shop_lembrancas(itens: Array) -> void:
 
 
 ## Linhas de skins da loja (compradas ou equipadas), reconstruidas a cada chamada.
+## Sem coluna de skins na loja atual: vira no-op (posse só na pausa).
 func set_shop_skins(itens: Array) -> void:
+	if _coluna_skins == null:
+		return
 	for linha in _skin_rows:
 		var b := (linha as Dictionary)["button"] as Button
 		_loja_rows.erase(linha)

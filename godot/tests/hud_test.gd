@@ -74,6 +74,10 @@ func _ready() -> void:
 	_check(not radio.visible, "legenda de rádio fecha sozinha após a leitura")
 	_check(str(hud.get("_dialogue_full")) == "Teste de typewriter",
 		"legenda de rádio não toca na caixa de diálogo da intro")
+	var wrows: Array = hud.get("_weapon_rows")
+	_check(not wrows.is_empty()
+		and str(((wrows[0] as Dictionary)["item"] as Dictionary)["icone"]).contains("/weapons/weapon_"),
+		"ícone da arma na loja é a arma do pack")
 	var grain := hud.get("_grain_rect") as ColorRect
 	_check(grain != null and grain.material != null, "grain de tela montado no HUD")
 	if grain != null:
