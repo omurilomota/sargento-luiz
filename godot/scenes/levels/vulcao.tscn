@@ -1,19 +1,17 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://h6cqyqlmlvl4"]
 
-[ext_resource type="Script" path="res://scripts/levels/phase_level.gd" id="1_021uf"]
+[ext_resource type="Script" uid="uid://cgnvlyswwm7gj" path="res://scripts/levels/phase_level.gd" id="1_021uf"]
 [ext_resource type="Resource" path="res://data/phases/vulcao.tres" id="2_0gijp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/piso_areia_00.png" id="3_lx1uk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/parede_pedra_00.png" id="4_6o677"]
+[ext_resource type="Texture2D" uid="uid://c7pbjgqrb1gn0" path="res://assets/sprites/tiles/piso_areia_00.png" id="3_lx1uk"]
+[ext_resource type="Texture2D" uid="uid://bqfgrdc5o8mc2" path="res://assets/sprites/tiles/parede_pedra_00.png" id="4_6o677"]
 [ext_resource type="PackedScene" path="res://scenes/objects/prop.tscn" id="5_lpby1"]
-[ext_resource type="Script" path="res://scripts/objects/prop.gd" id="6_joaki"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/tile_129.png" id="7_je6ch"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tiles/tile_505.png" id="8_bqn47"]
+[ext_resource type="Texture2D" uid="uid://dbh3jlws83wmh" path="res://assets/sprites/tiles/tile_129.png" id="7_je6ch"]
+[ext_resource type="Texture2D" uid="uid://bfuv5wojflftx" path="res://assets/sprites/tiles/tile_505.png" id="8_bqn47"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="9_uocj2"]
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="10_e6tee"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/manBlue_gun.png" id="11_tydfw"]
-[ext_resource type="Script" path="res://scripts/effects/body_anim.gd" id="12_eo784"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_controller.gd" id="13_0wbc6"]
-[ext_resource type="Script" path="res://scripts/ui/slice_hud.gd" id="14_qsrx1"]
+[ext_resource type="Texture2D" uid="uid://i5pcq2coe0ik" path="res://assets/sprites/player/manBlue_gun.png" id="11_tydfw"]
+[ext_resource type="Script" uid="uid://b4fxbi7rrebws" path="res://scripts/effects/body_anim.gd" id="12_eo784"]
+[ext_resource type="Script" uid="uid://c1pc6gjxh14no" path="res://scripts/weapons/weapon_controller.gd" id="13_0wbc6"]
+[ext_resource type="Script" uid="uid://dbqnfbaslcip6" path="res://scripts/ui/slice_hud.gd" id="14_qsrx1"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ii83m"]
 texture = ExtResource("3_lx1uk")
@@ -61,153 +59,120 @@ tile_set = SubResource("TileSet_wc761")
 
 [node name="Props" type="Node2D" parent="." unique_id=241279401]
 
-[node name="Prop_crate_9_1" type="StaticBody2D" parent="Props" unique_id=1128070099 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_crate_9_1" parent="Props" unique_id=1128070099 instance=ExtResource("5_lpby1")]
 position = Vector2(608, 96)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_9_1" unique_id=1287107974]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_crate_9_1" unique_id=1287107974]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_je6ch")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_9_1" unique_id=689401211]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_crate_9_1" unique_id=689401211]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_23_1" type="StaticBody2D" parent="Props" unique_id=689133649 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_23_1" parent="Props" unique_id=689133649 instance=ExtResource("5_lpby1")]
 position = Vector2(1504, 96)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_23_1" unique_id=235034462]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_23_1" unique_id=235034462]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_23_1" unique_id=944713616]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_23_1" unique_id=944713616]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_7_3" type="StaticBody2D" parent="Props" unique_id=746894836 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_crate_7_3" parent="Props" unique_id=746894836 instance=ExtResource("5_lpby1")]
 position = Vector2(480, 224)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_7_3" unique_id=913358897]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_crate_7_3" unique_id=913358897]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_je6ch")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_7_3" unique_id=344136694]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_crate_7_3" unique_id=344136694]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_26_3" type="StaticBody2D" parent="Props" unique_id=1366087995 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_26_3" parent="Props" unique_id=1366087995 instance=ExtResource("5_lpby1")]
 position = Vector2(1696, 224)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_26_3" unique_id=1385316638]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_26_3" unique_id=1385316638]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_26_3" unique_id=1566522153]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_26_3" unique_id=1566522153]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_23_5" type="StaticBody2D" parent="Props" unique_id=575100718 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_23_5" parent="Props" unique_id=575100718 instance=ExtResource("5_lpby1")]
 position = Vector2(1504, 352)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_23_5" unique_id=566498719]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_23_5" unique_id=566498719]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_23_5" unique_id=2005463723]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_23_5" unique_id=2005463723]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_27_5" type="StaticBody2D" parent="Props" unique_id=1149844137 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_crate_27_5" parent="Props" unique_id=1149844137 instance=ExtResource("5_lpby1")]
 position = Vector2(1760, 352)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_27_5" unique_id=1227060800]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_crate_27_5" unique_id=1227060800]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_je6ch")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_27_5" unique_id=1539937478]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_crate_27_5" unique_id=1539937478]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_9_7" type="StaticBody2D" parent="Props" unique_id=1309170594 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_crate_9_7" parent="Props" unique_id=1309170594 instance=ExtResource("5_lpby1")]
 position = Vector2(608, 480)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_9_7" unique_id=463113400]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_crate_9_7" unique_id=463113400]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_je6ch")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_9_7" unique_id=1844277361]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_crate_9_7" unique_id=1844277361]
 shape = SubResource("Circle_1")
 
-[node name="Prop_crate_17_11" type="StaticBody2D" parent="Props" unique_id=1923178932 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_crate_17_11" parent="Props" unique_id=1923178932 instance=ExtResource("5_lpby1")]
 position = Vector2(1120, 736)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_crate_17_11" unique_id=401905892]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_crate_17_11" unique_id=401905892]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("7_je6ch")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_crate_17_11" unique_id=1165474695]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_crate_17_11" unique_id=1165474695]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_10_12" type="StaticBody2D" parent="Props" unique_id=240643887 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_10_12" parent="Props" unique_id=240643887 instance=ExtResource("5_lpby1")]
 position = Vector2(672, 800)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_10_12" unique_id=841678482]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_10_12" unique_id=841678482]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_10_12" unique_id=975467298]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_10_12" unique_id=975467298]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_5_13" type="StaticBody2D" parent="Props" unique_id=1197128478 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_5_13" parent="Props" unique_id=1197128478 instance=ExtResource("5_lpby1")]
 position = Vector2(352, 864)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_5_13" unique_id=1893618957]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_5_13" unique_id=1893618957]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_5_13" unique_id=1575570109]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_5_13" unique_id=1575570109]
 shape = SubResource("Circle_1")
 
-[node name="Prop_barrel_20_18" type="StaticBody2D" parent="Props" unique_id=1044673816 groups=["props"] instance=ExtResource("5_lpby1")]
+[node name="Prop_barrel_20_18" parent="Props" unique_id=1044673816 instance=ExtResource("5_lpby1")]
 position = Vector2(1312, 1184)
-collision_layer = 32
-collision_mask = 0
-script = ExtResource("6_joaki")
 kind = "barrel"
 
-[node name="Body" type="Sprite2D" parent="Props/Prop_barrel_20_18" unique_id=1750355725]
+[node name="Body2" type="Sprite2D" parent="Props/Prop_barrel_20_18" unique_id=1750355725]
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("8_bqn47")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Prop_barrel_20_18" unique_id=1002591157]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Props/Prop_barrel_20_18" unique_id=1002591157]
 shape = SubResource("Circle_1")
 
 [node name="Spawns" type="Node2D" parent="." unique_id=1236357948]
@@ -230,29 +195,26 @@ position = Vector2(1696, 864)
 [node name="Spawn_6_17" type="Marker2D" parent="Spawns" unique_id=890840031]
 position = Vector2(416, 1120)
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=395766813 groups=["player"] instance=ExtResource("9_uocj2")]
+[node name="Player" parent="." unique_id=395766813 instance=ExtResource("9_uocj2")]
 position = Vector2(992, 1184)
-collision_layer = 2
-collision_mask = 33
-script = ExtResource("10_e6tee")
 
-[node name="Body" type="Sprite2D" parent="Player" unique_id=1584375756]
+[node name="Body2" type="Sprite2D" parent="Player" unique_id=1584375756]
 scale = Vector2(0.9, 0.9)
 texture = ExtResource("11_tydfw")
 
-[node name="BodyAnim" type="Node2D" parent="Player" unique_id=512369185]
+[node name="BodyAnim2" type="Node2D" parent="Player" unique_id=512369185]
 script = ExtResource("12_eo784")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1170449931]
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="Player" unique_id=1170449931]
 shape = SubResource("CircleShape2D_ju3nt")
 
 [node name="Muzzle" type="Marker2D" parent="Player" unique_id=483672440]
 position = Vector2(24, 0)
 
-[node name="WeaponController" type="Node2D" parent="Player" unique_id=1245186667]
+[node name="WeaponController2" type="Node2D" parent="Player" unique_id=1245186667]
 script = ExtResource("13_0wbc6")
 
-[node name="Camera2D" type="Camera2D" parent="Player" unique_id=1434878666]
+[node name="Camera2D2" type="Camera2D" parent="Player" unique_id=1434878666]
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
@@ -272,6 +234,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
 [node name="HPBar" type="ProgressBar" parent="HUD/Root" unique_id=1472897425]

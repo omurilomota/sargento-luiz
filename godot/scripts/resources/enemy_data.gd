@@ -20,8 +20,21 @@ extends Resource
 
 
 ## Nome mostrado em HUD/diálogo: o funcional quando definido, o id senão.
+## O mapa aqui é o seguro: o editor 4.8 regravando .tres já apagou
+## nome_exibicao uma vez — nome de chefe não depende de resave.
+const NOME_EXIBICAO_POR_ID := {
+	"mothership": "Dispersor", "sentinel": "Porteiro", "infernoPrime": "Fundidor",
+	"alphaWolf": "Farejador", "crystalQueen": "Cristalina", "leviathan": "Dragador",
+	"reiMutante": "Progenitor", "gargula": "Gárgula", "capitao": "Capitão",
+	"cirurgiao": "Cirurgião", "pedagiario": "Pedagiário", "nucleo": "Núcleo",
+	"rogerioInf": "Rogério Infectado",
+}
+
+
 func nome_mostrar() -> String:
-	return nome_exibicao if nome_exibicao != "" else display_name
+	if nome_exibicao != "":
+		return nome_exibicao
+	return str(NOME_EXIBICAO_POR_ID.get(display_name, display_name))
 @export var sprite: Texture2D
 @export var tint: Color = Color(1, 1, 1)
 @export var goo_color: Color = Color(0, 0, 0, 0) ## gosma no hit/morte; alpha 0 = sem gosma
