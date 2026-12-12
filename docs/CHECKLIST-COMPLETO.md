@@ -100,4 +100,4 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 
 - [bloqueado] PUB-01 Build/export novo (web/windows) — não fazer build nesta fase | evidência: godot/export_presets.cfg#Web
 - [bloqueado] PUB-02 Publicação web/Steam — não postar; conta e loja são do dono | evidência: godot/export_presets.cfg#Windows
-- [bloqueado] PUB-03 Push para o remoto — aguardando ordem explícita | evidência: godot/docs/DECISIONS-GODOT.md#G9
+- [done] PUB-03 Push para o remoto — ordem explícita executada (`develop` publicada até aed4daf) | evidência: godot/docs/DECISIONS-GODOT.md#G9

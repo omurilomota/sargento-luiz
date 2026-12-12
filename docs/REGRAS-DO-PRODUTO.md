@@ -44,4 +44,5 @@ em `docs/archive/` e não se atualiza.
 - Gitflow: branches curtas a partir de `develop`, um commit lógico por
   mudança (`tipo: descrição` PT com gitmoji), merge em `develop`.
 - Travas do dono vigentes: **sem build/export novo, sem publicar
-  (Steam/web), sem push.**
+  (Steam/web).** Push pro remoto só com ordem explícita (liberado em
+  2026-12-11: `develop` inteira publicada).
