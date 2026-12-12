@@ -45,6 +45,9 @@ var hud: CanvasLayer
 var _flow: FlowField
 var _player_cell := Vector2i(-1, -1)
 var _moradores: int = 0
+var _morador_nodes: Array = []
+var _paredes_cached: Array = []
+var _mini_left: float = 0.0
 
 const PORTA_SAIDA := Vector2i(5, 8) ## anel sul do térreo (só andar 0)
 const ESCADA := Vector2i(10, 1) ## escada no canto NE dos dois andares
@@ -84,6 +87,7 @@ func _centro(celula: Vector2i) -> Vector2:
 func _ready() -> void:
 	add_to_group("level")
 	var paredes := _paredes()
+	_paredes_cached = paredes
 	var piso := TileMapLayer.new()
 	piso.name = "Piso"
 	piso.tile_set = load("res://data/tilesets/cidade.tres")
@@ -112,8 +116,13 @@ func _ready() -> void:
 		camera.limit_top = 0
 		camera.limit_right = int(W * CELL)
 		camera.limit_bottom = int(H * CELL)
-	# HUD da slice (CanvasLayer + script, como na Cidade).
-	hud = load("res://scripts/ui/slice_hud.gd").new()
+	# HUD da slice: o SliceHud espera a subárvore da cena da Cidade
+	# (Root/HPLabel e cia) — instancia-se a Cidade fora da árvore,
+	# extrai o HUD pronto e descarta o resto (o _ready dela nao roda).
+	var cidade_tmp: Node2D = (load(CIDADE_CENA) as PackedScene).instantiate()
+	hud = cidade_tmp.get_node("HUD") as CanvasLayer
+	cidade_tmp.remove_child(hud)
+	cidade_tmp.free()
 	hud.name = "HUD"
 	add_child(hud)
 	player.health_changed.connect(hud.set_health)
@@ -124,6 +133,7 @@ func _ready() -> void:
 	player.died.connect(_ao_morrer)
 	hud.set_health(player.health, player.max_health)
 	hud.set_phase_name("Prédio — térreo" if andar == 0 else "Prédio — 2º andar")
+	hud.set_dialogue("") ## caixa de diálogo nasce escondida (sem intro aqui)
 	hud.set_objective("Vasculhar o prédio" if andar == 0 else "Vasculhar o 2º andar")
 	hud.set_hint("E usa a porta · WASD anda · mouse mira · ESC pausa")
 	var arma0 = player.controller.current()
@@ -174,6 +184,15 @@ func _process(_delta: float) -> void:
 		hud.esconder_prompt()
 	else:
 		hud.mostrar_prompt(str(inter["rotulo"]))
+	_mini_left -= _delta
+	if _mini_left <= 0.0:
+		_mini_left = 0.25
+		var pos_inimigos: Array = []
+		for m in _morador_nodes:
+			if is_instance_valid(m):
+				pos_inimigos.append((m as Node2D).global_position)
+		hud.set_minimap(_paredes_cached, player.global_position,
+			pos_inimigos, Vector2(-1, -1))
 
 
 func _input(event: InputEvent) -> void:
@@ -216,6 +235,7 @@ func _spawn_morador(caminho: String, celula: Vector2i) -> void:
 	e.global_position = _centro(celula)
 	add_child(e)
 	_moradores += 1
+	_morador_nodes.append(e)
 	e.connect("died", func(_m) -> void: _moradores = maxi(0, _moradores - 1))
 	e.modulate = Color(1, 1, 1, 0)
 	var tw := create_tween()

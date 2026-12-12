@@ -247,8 +247,16 @@ func _montar_porta_predio() -> void:
 	folha.texture = load("res://assets/sprites/tiles/tile_181.png")
 	folha.position = Vector2((float(PORTA_PREDIO.x) + 0.5) * 64.0,
 		(float(PORTA_PREDIO.y) + 0.5) * 64.0)
-	folha.scale = Vector2(0.8, 0.8)
+	folha.scale = Vector2(0.55, 0.95)
+	folha.modulate = Color(0.35, 0.28, 0.2)
 	decor.add_child(folha)
+	var rot := Label.new()
+	rot.text = "PRÉDIO"
+	rot.position = Vector2(float(PORTA_PREDIO.x) * 64.0,
+		(float(PORTA_PREDIO.y) - 0.9) * 64.0)
+	rot.add_theme_font_size_override("font_size", 12)
+	rot.add_theme_color_override("font_color", Color(0.784, 0.722, 0.565))
+	decor.add_child(rot)
 	add_child(decor)
 
 
