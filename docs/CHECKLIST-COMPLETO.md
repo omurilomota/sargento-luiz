@@ -84,6 +84,8 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] F4-01 Rodovia: beat das duas xícaras na intro | evidência: godot/scripts/systems/intro_lines.gd#rodovia
 - [done] F4-03 Recarga com gesto: pose de reload enquanto recarrega | evidência: godot/scripts/player/player.gd#_update_pose
 - [bloqueado] F4-02 Passo por material e cápsulas persistentes — sem arquivo de som de passo no repo (regra: som só de arquivo) | evidência: godot/scripts/player/player.gd#_passo_por_material
+- [done] ARTE-01 Bíblia de estilo + normalização de todos os sprites (paleta, contorno, saturação) | evidência: docs/ESTILO.md
+- [bloqueado] ARTE-02 Pisos/paredes novos sob a bíblia — normalizados na ARTE-01; pintura nova depende de direção de arte (dono), não de código | evidência: godot/tools/normalize_art.py
 
 ## A3 Chefes e objetivos
 
