@@ -27,6 +27,9 @@ const COR_PERIGO := Color(0.69, 0.439, 0.314)
 const PORTRAITS := {
 	"Luiz": "res://assets/sprites/player/soldier1_hold.png",
 	"Vale": "res://assets/sprites/player/womanGreen_hold.png",
+	"Nivaldo": "res://assets/sprites/characters/nivaldo_hold.png",
+	"Célia": "res://assets/sprites/characters/celia_hold.png",
+	"Zuleica": "res://assets/sprites/characters/zuleica_hold.png",
 }
 
 var _fonte_bold: SystemFont
@@ -98,6 +101,11 @@ var _dialogue_full: String = ""
 var _dialogue_shown: int = 0
 var _radio_label: Label = null ## legenda de rádio em combate (topo, sem caixa grande)
 var _radio_left: float = 0.0 ## segundos até a legenda sumir
+var _prompt_label: Label = null ## prompt de interação sobre a caixa de diálogo
+var _prompt_texto: String = ""
+var _fala_falante: String = "" ## dono da conversa com NPC em andamento
+var _fala_fila: Array = [] ## linhas restantes da conversa; [0] é a atual
+var _fala_interna: bool = false ## set_dialogue da própria fila não a cancela
 var _hp_frac: float = 1.0
 var _pause_buttons: Dictionary = {}
 
@@ -657,6 +665,14 @@ func _montar_layout() -> void:
 	_radio_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_colocar(_radio_label, 0.5, 0, 0.5, 0, -330, 152, 330, 178)
 	_radio_label.visible = false
+	# Prompt de interação com NPC: faixa centrada logo acima da caixa
+	# de diálogo (topo dela em -120), visível só quando o nível chama.
+	_prompt_label = _rotulo("", 13, COR_TITULO, true)
+	$Root.add_child(_prompt_label)
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_colocar(_prompt_label, 0.5, 1, 0.5, 1, -330, -150, 330, -126)
+	_prompt_label.visible = false
 	_criar_ficha_tab()
 	_boss_name = _rotulo("", 12, COR_PERIGO, true)
 	$Root.add_child(_boss_name)
@@ -1061,6 +1077,16 @@ func _unhandled_input(event: InputEvent) -> void:
 					shop_left.emit()
 					_marcar_input()
 		return
+	# Conversa com NPC: clique/ENTER completa a linha ou avança a fila.
+	# Depois da loja (modalidade dela intacta) e só com a fila ativa —
+	# fila vazia (intro/eventos) mantém o comportamento atual.
+	if esta_falando() and not get_tree().paused:
+		if event.is_action_pressed("advance") \
+				or (event is InputEventMouseButton and event.is_pressed() \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+			_avancar_fala()
+			_marcar_input()
+			return
 	# Legenda de rádio em combate: clique/ENTER dispensa na hora.
 	if _radio_label != null and _radio_label.visible and not get_tree().paused:
 		if event.is_action_pressed("advance") \
@@ -1077,6 +1103,9 @@ func toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_panel.visible = get_tree().paused
 	dialogue_panel.visible = not get_tree().paused and _dialogue_full != ""
+	# Pausa esconde a caixa e o prompt juntos; ao despausar, a fila com
+	# NPC continua onde estava (_fala_fila/_dialogue_full intactos).
+	_atualizar_prompt()
 	if _pause_dim != null:
 		_pause_dim.visible = get_tree().paused
 	if _hint_label != null:
@@ -1243,6 +1272,11 @@ func toast(text: String) -> void:
 ## Caixa grande de diálogo: só intro/eventos (avanço manual do nível).
 ## Fala de combate vai pra legenda de rádio (radio_line).
 func set_dialogue(text: String) -> void:
+	# Diálogo externo (intro/evento do nível, ou "" de teardown) assume
+	# a caixa e cancela a conversa com NPC; a fila chama com _fala_interna.
+	if not _fala_interna:
+		_fala_fila.clear()
+		_fala_falante = ""
 	dialogue_panel.visible = text != "" and not shop_panel.visible
 	for no in _weapon_nodes:
 		(no as CanvasItem).visible = text == ""
@@ -1282,6 +1316,80 @@ func is_typing() -> bool:
 func complete_typing() -> void:
 	_dialogue_shown = _dialogue_full.length()
 	dialogue_label.text = _dialogue_full
+
+
+## Prompt de interação ("E falar com Nivaldo") sobre a caixa de diálogo.
+## O nível chama ao aproximar do NPC e esconde ao afastar (ou ao falar).
+func mostrar_prompt(texto: String) -> void:
+	_prompt_texto = texto
+	if _prompt_label == null:
+		return
+	_prompt_label.text = texto
+	_atualizar_prompt()
+
+
+func esconder_prompt() -> void:
+	_prompt_texto = ""
+	if _prompt_label != null:
+		_prompt_label.text = ""
+		_prompt_label.visible = false
+
+
+## Prompt some com a caixa na pausa/loja e volta com elas fechadas.
+func _atualizar_prompt() -> void:
+	if _prompt_label == null:
+		return
+	_prompt_label.visible = _prompt_texto != "" and not shop_panel.visible \
+		and not get_tree().paused
+
+
+## Conversa com NPC na caixa grande: chip/retrato do falante (PORTRAITS,
+## tolerando sprite ainda inexistente) e typewriter da primeira linha.
+## Nova chamada substitui a conversa; lista vazia não abre nada.
+func falar_como(falante: String, linhas: Array) -> void:
+	var limpas: Array = []
+	for linha in linhas:
+		var texto := str(linha)
+		if texto != "":
+			limpas.append(texto)
+	if limpas.is_empty():
+		return
+	_fala_falante = falante
+	_fala_fila = limpas
+	esconder_prompt()
+	_mostrar_linha_fala()
+
+
+func _mostrar_linha_fala() -> void:
+	if _fala_fila.is_empty():
+		return
+	var linha := str(_fala_fila[0])
+	_fala_interna = true
+	set_dialogue(linha if _fala_falante == "" else _fala_falante + ": " + linha)
+	_fala_interna = false
+
+
+## True enquanto houver conversa com NPC (linha atual ou próximas na
+## fila) — inclusive com a caixa escondida pela pausa, que a fila
+## sobrevive. Intro/eventos via set_dialogue direto não contam.
+func esta_falando() -> bool:
+	return not _fala_fila.is_empty()
+
+
+## Clique/ENTER com a fila ativa: completa a linha; completa, avança
+## para a próxima ou fecha a caixa (set_dialogue("") libera a ficha).
+func _avancar_fala() -> void:
+	if _fala_fila.is_empty():
+		return
+	if is_typing():
+		complete_typing()
+		return
+	_fala_fila.pop_front()
+	if _fala_fila.is_empty():
+		_fala_falante = ""
+		set_dialogue("")
+	else:
+		_mostrar_linha_fala()
 
 
 ## Legenda de rádio em combate: "Falante: corpo" vira uma linha só no
