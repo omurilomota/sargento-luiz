@@ -54,10 +54,13 @@ def desenhar_contorno(img: Image.Image) -> Image.Image:
         for x in range(w):
             if alfa[y][x] == 0:
                 continue
+            # Borda da imagem NÃO é vizinha transparente: tile é retângulo
+            # cheio e moldurá-lo cria a costura medida pelo semIntacto.
             vizinho_transparente = (
-                x == 0 or y == 0 or x == w - 1 or y == h - 1
-                or alfa[y - 1][x] == 0 or alfa[y + 1][x] == 0
-                or alfa[y][x - 1] == 0 or alfa[y][x + 1] == 0
+                (y > 0 and alfa[y - 1][x] == 0)
+                or (y < h - 1 and alfa[y + 1][x] == 0)
+                or (x > 0 and alfa[y][x - 1] == 0)
+                or (x < w - 1 and alfa[y][x + 1] == 0)
             )
             if vizinho_transparente:
                 a = alfa[y][x]
@@ -68,7 +71,9 @@ def desenhar_contorno(img: Image.Image) -> Image.Image:
 def normalizar(caminho: Path) -> bool:
     original = Image.open(caminho).convert("RGBA")
     img = limitar_saturacao(original)
-    img = desenhar_contorno(img)
+    # Tile é retângulo cheio: contorno de silhueta não se aplica (virou moldura).
+    if "tiles" not in caminho.parts:
+        img = desenhar_contorno(img)
     antes = original.tobytes()
     depois = img.tobytes()
     if antes == depois and original.size == img.size:
@@ -83,7 +88,9 @@ def main() -> int:
     mudaram = 0
     for arq in arquivos:
         img = Image.open(arq).convert("RGBA")
-        tmp = desenhar_contorno(limitar_saturacao(img))
+        tmp = limitar_saturacao(img)
+        if "tiles" not in arq.parts:
+            tmp = desenhar_contorno(tmp)
         mudou = tmp.tobytes() != img.tobytes()
         if mudou:
             mudaram += 1

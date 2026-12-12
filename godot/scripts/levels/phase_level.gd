@@ -81,6 +81,9 @@ func _sync_run_index() -> void:
 
 func _ready() -> void:
 	add_to_group("level")
+	var save_moch_p := get_node_or_null("/root/SaveSystem")
+	if save_moch_p != null:
+		save_moch_p.call("backpack_clear") ## entre fases você reempacota a mochila
 	_sync_run_index()
 	_montar_casa_floresta()
 	_build_flow()
