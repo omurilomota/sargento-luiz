@@ -310,6 +310,15 @@ func usar_medkit() -> bool:
 	return true
 
 
+## Remorso (V3): saque de corpo conhecido ferve a fúria — até +25%.
+func _fator_remorso() -> float:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return 1.0
+	var remorso := clampi(int(save.call("get_counter", "remorso")), 0, 5)
+	return 1.0 + float(remorso) * 0.05
+
+
 func unlock_fury() -> void:
 	fury_unlocked = true
 	_emit_skills()
@@ -433,7 +442,7 @@ func _update_skills(delta: float) -> void:
 		_sfx("fury")
 		_fury_active_left = 6.0
 		_fury_cd_left = 14.0
-		controller.damage_mult = 2.0
+		controller.damage_mult = 2.0 * _fator_remorso()
 	_emit_skills()
 
 

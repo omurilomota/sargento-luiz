@@ -72,6 +72,12 @@ var _fila_spawn: Array = [] ## caminhos de EnemyData aguardando o gotejamento
 var _spawn_timer: float = 0.0
 var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
 var _protegido: Node2D = null ## mensageiro da Travessia (perda permanente)
+var _bala: Node2D = null
+var _bala_morto: bool = false
+var _barricadas: Dictionary = {} ## indice da casa -> prop da barricada
+var _portao_decor: Node2D = null
+var _news_left: float = 20.0
+var _news_idx: int = 0
 
 @onready var walls: TileMapLayer = $Walls
 @onready var player: Player = $Player
@@ -247,6 +253,21 @@ const CASAS: Array = [
 		"loot": "medkit",
 		"beat": "Vale: Tem um rádio aqui dentro. Morto. Como todos os outros.",
 		"flag": "dia_casa_radio", "diario": "Um rádio morto na casa do fim da rua."},
+	{"x1": 10, "y1": 2, "x2": 13, "y2": 4, "porta": Vector2i(11, 4),
+		"movel": Vector2i(12, 3), "movel_kind": "", "loot_pos": Vector2i(11, 3),
+		"loot": "zuleica_radio",
+		"beat": "Zuleica: Terceiro andar é meu, o resto é do silêncio. Senta que eu conto o mundo.",
+		"flag": "dia_zuleica", "diario": "A Zuleica escuta o mundo de um quarto sem luz."},
+	{"x1": 3, "y1": 8, "x2": 6, "y2": 11, "porta": Vector2i(5, 11),
+		"movel": Vector2i(4, 9), "movel_kind": "barrel", "loot_pos": Vector2i(5, 10),
+		"loot": "shotgun_recusa",
+		"beat": "Vale: Carta na mesa. Compareça ao turno 3. O número raspado do braço.",
+		"flag": "dia_recusa", "diario": "A casa da recusa. O número raspado do braço."},
+	{"x1": 10, "y1": 8, "x2": 12, "y2": 12, "porta": Vector2i(11, 12),
+		"movel": Vector2i(11, 10), "movel_kind": "crate", "loot_pos": Vector2i(11, 11),
+		"loot": "celia_curativo",
+		"beat": "Célia: Se tá vivo, deita. Se tá morto, deita também — mais fácil de carregar.",
+		"flag": "dia_celia", "diario": "A clínica da Célia. Curativo por sucata."},
 ]
 const PARQUE_RECT := Rect2i(1, 1, 9, 7)
 const PARQUE_ARVORES: Array = [Vector2i(1, 5), Vector2i(8, 5), Vector2i(2, 7), Vector2i(8, 1)]
@@ -301,10 +322,180 @@ func _montar_casas_e_parque() -> void:
 			for x in range(int(casa["x1"]) + 1, int(casa["x2"])):
 				walls.set_cell(Vector2i(x, y), 0, Vector2i.ZERO)
 		walls.set_cell(casa["porta"], 0, Vector2i.ZERO)
-		_spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
+		if str(casa["movel_kind"]) != "":
+			_spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
 		_spawn_loot_cidade(str(casa["loot"]), casa["loot_pos"])
+	# Barricada inicial: porta com móvel encostado (persistente por contador).
+	for i in range(CASAS.size()):
+		var save_b := get_node_or_null("/root/SaveSystem")
+		var porta_b: Vector2i = CASAS[i]["porta"]
+		if save_b != null and int(save_b.call("get_counter", "barricada_%d" % i)) > 0:
+			_barricadas[i] = _spawn_prop_cidade("crate", porta_b)
+		_spawn_loot_cidade("barricada_%d" % i, porta_b, Vector2(0, -18))
 	_spawn_corpo_tiago()
 	_spawn_nivaldo()
+	_spawn_npc_cidade("Célia", "womanGreen_stand", Vector2i(11, 9))
+	_spawn_npc_cidade("Zuleica", "hitman1_stand", Vector2i(12, 3))
+	_spawn_loot_cidade("troca_nivaldo", Vector2i(18, 10))
+	_spawn_loot_cidade("troca_celia", Vector2i(11, 12), Vector2(0, -18))
+	_spawn_bala()
+	_spawn_helicoptero()
+	_montar_portao_norte()
+
+
+## NPC parado da Cidade (nome na cabeça, sem seguir ninguém).
+func _spawn_npc_cidade(nome: String, sprite_base: String, celula: Vector2i) -> void:
+	var npc := CharacterBody2D.new()
+	npc.name = nome
+	npc.set_script(load("res://scripts/objects/npc.gd"))
+	npc.collision_layer = 2
+	npc.collision_mask = 1
+	var spr := Sprite2D.new()
+	spr.name = "Body"
+	spr.texture = load("res://assets/sprites/player/%s.png" % sprite_base)
+	spr.scale = Vector2(0.9, 0.9)
+	npc.add_child(spr)
+	var forma := CollisionShape2D.new()
+	forma.name = "CollisionShape2D"
+	var circ := CircleShape2D.new()
+	circ.radius = 16.0
+	forma.shape = circ
+	npc.add_child(forma)
+	var rot := Label.new()
+	rot.text = nome
+	rot.position = Vector2(-40, -36)
+	rot.add_theme_font_size_override("font_size", 11)
+	rot.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	npc.add_child(rot)
+	add_child(npc)
+	npc.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
+
+
+func _spawn_bala() -> void:
+	var cao: Node2D = load("res://scripts/objects/dog.gd").new()
+	cao.name = "Bala"
+	add_child(cao)
+	cao.global_position = Vector2(8.5 * 64.0, 5.5 * 64.0)
+	cao.set("ancora", player)
+	cao.latido.connect(func() -> void: hud.toast("Bala latiu — zumbi por perto"))
+	cao.morreu.connect(_ao_bala_morreu)
+	_bala = cao
+	_spawn_loot_cidade("bala_tratar", Vector2i(8, 5), Vector2(38, 0))
+
+
+func _ao_bala_morreu(_cao: Node2D) -> void:
+	_bala_morto = true
+	_beat_historia("Vale: O Bala.", "dia_bala_morte",
+		"O Bala morreu. A coleira ficou comigo.")
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null:
+		var possui: Array = save.call("lembrancas_owned")
+		if not possui.has("coleira_bala"):
+			possui.append("coleira_bala")
+			save.call("set_lembrancas_owned", possui)
+		var equip: Array = save.call("lembrancas_equipped")
+		if not equip.has("coleira_bala") and equip.size() < 3:
+			equip.append("coleira_bala")
+			save.call("set_lembrancas_equipped", equip)
+
+
+func _spawn_helicoptero() -> void:
+	var corpo := Node2D.new()
+	corpo.name = "Helicoptero"
+	corpo.global_position = Vector2(7.5 * 64.0, 3.5 * 64.0)
+	var spr := Sprite2D.new()
+	spr.texture = load("res://assets/sprites/props/foguete.png")
+	spr.modulate = Color(0.4, 0.38, 0.35)
+	spr.rotation = 1.25
+	spr.scale = Vector2(0.5, 0.5)
+	corpo.add_child(spr)
+	add_child(corpo)
+	_spawn_loot_cidade("helicoptero", Vector2i(7, 3), Vector2(30, 12))
+
+
+## Portão norte (saída pra Rodovia): decorado e trancado até crachá+bateria.
+func _montar_portao_norte() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null and bool(save.call("has_flag", "portao_aberto")):
+		walls.set_cell(Vector2i(15, 0), 0, Vector2i.ZERO)
+		walls.set_cell(Vector2i(16, 0), 0, Vector2i.ZERO)
+		return
+	var decor := Node2D.new()
+	decor.name = "PortaoNorte"
+	for cx in [15, 16]:
+		var post := Sprite2D.new()
+		post.texture = load("res://assets/sprites/tiles/tile_181.png")
+		post.position = Vector2((float(cx) + 0.5) * 64.0, 32.0)
+		post.scale = Vector2(0.8, 0.8)
+		decor.add_child(post)
+	var rot := Label.new()
+	rot.text = "PORTÃO NORTE"
+	rot.position = Vector2(15.0 * 64.0, 6.0)
+	rot.add_theme_font_size_override("font_size", 12)
+	rot.add_theme_color_override("font_color", Color(0.784, 0.722, 0.565))
+	decor.add_child(rot)
+	add_child(decor)
+	_portao_decor = decor
+
+
+func _tentar_abrir_portao() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null or bool(save.call("has_flag", "portao_aberto")):
+		return
+	if bool(save.call("has_flag", "cracha_vigia")) and bool(save.call("has_flag", "item_bateria")):
+		_abrir_portao_norte()
+
+
+func _abrir_portao_norte() -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save != null:
+		save.call("add_flag", "portao_aberto")
+	walls.set_cell(Vector2i(15, 0), 0, Vector2i.ZERO)
+	walls.set_cell(Vector2i(16, 0), 0, Vector2i.ZERO)
+	if _portao_decor != null and is_instance_valid(_portao_decor):
+		_portao_decor.queue_free()
+	_portao_decor = null
+	var regs := 0
+	var recs := 0
+	if save != null:
+		regs = int(save.call("get_counter", "registrados"))
+		recs = int(save.call("get_counter", "recusados"))
+	hud.set_objective("Registrados: %d · Recusas: %d — o portão abriu" % [regs, recs])
+	hud.toast("Portão norte aberto")
+
+
+func _sair_pelo_portao() -> void:
+	if state == "done":
+		return
+	state = "done"
+	hud.set_end("A cancela abriu. A estrada espera.")
+	var run := get_node_or_null("/root/RunState")
+	if run != null and get_tree().current_scene == self:
+		run.set("coins", coins)
+		run.call("advance_after_phase")
+
+
+## Barricada: móvel encostado por dentro da porta (toggle persistente por
+## contador). Ninguém abre de fora — quem está dentro destrava.
+func _alternar_barricada(kind: String) -> void:
+	var idx := int(kind.get_slice("_", 1))
+	var chave := "barricada_%d" % idx
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	var porta: Vector2i = CASAS[idx]["porta"]
+	if int(save.call("get_counter", chave)) == 0:
+		_barricadas[idx] = _spawn_prop_cidade("crate", porta)
+		save.call("add_counter", chave, 1)
+		hud.toast("Barricada na porta")
+	else:
+		var prop := _barricadas.get(idx) as Node
+		if prop != null and is_instance_valid(prop):
+			prop.queue_free()
+		_barricadas.erase(idx)
+		save.call("add_counter", chave, -1)
+		hud.toast("Barricada retirada")
+	_spawn_loot_cidade(kind, porta, Vector2(0, -18))
 
 
 ## O mais novo do esquadrão, caído na rua do começo: corpo visível sempre,
@@ -354,35 +545,52 @@ func _spawn_nivaldo() -> void:
 	npc.global_position = Vector2(20.5 * 64.0, 9.5 * 64.0)
 
 
-func _spawn_prop_cidade(kind: String, celula: Vector2i) -> void:
+func _spawn_prop_cidade(kind: String, celula: Vector2i) -> Node2D:
 	var prop: Node2D = PROP_SCENE.instantiate()
 	prop.name = "Prop_%s_%d_%d" % [kind, celula.x, celula.y]
 	prop.set("kind", kind)
 	prop.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
 	get_node("Props").add_child(prop)
+	return prop
+
+
+func _kind_persistente(kind: String) -> bool:
+	return not kind.begins_with("barricada_") \
+		and kind not in ["bala_tratar", "troca_nivaldo", "troca_celia"]
 
 
 func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) -> void:
 	# Vasculhado fica vasculhado: o save guarda a flag por id e o cache
 	# não renasce na próxima visita (persistência da V3, round-trip provado).
+	# Trocas e barricada são repetíveis: não persistem como consumidos.
 	var idp := "vasculhado_%s_%dx%d" % [kind, celula.x, celula.y]
 	var save := get_node_or_null("/root/SaveSystem")
-	if save != null and bool(save.call("has_flag", idp)):
+	if _kind_persistente(kind) and save != null and bool(save.call("has_flag", idp)):
 		return
 	var p: Node2D = load(LOOT_SCRIPT).new()
 	p.set("id_persistente", idp)
-	match kind:
-		"medkit":
-			p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
-			p.set("tinta", Color(1.1, 0.85, 0.75))
-		"energia":
-			p.set("tinta", Color(0.55, 0.7, 0.9))
-		"tiago_enterro":
-			p.set("tex_path", "res://assets/sprites/tiles/tile_181.png")
-			p.set("tinta", Color(0.55, 0.45, 0.35))
-			p.set("tempo_busca", 3.0)
-		_:
-			p.set("tinta", Color(1.0, 0.9, 0.7))
+	p.set("celula_origem", celula)
+	p.set("desloc_origem", desloc)
+	if kind.begins_with("barricada_"):
+		p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
+		p.set("tinta", Color(0.85, 0.7, 0.55))
+		p.set("tempo_busca", 1.5)
+	elif kind in ["troca_nivaldo", "troca_celia"]:
+		p.set("tex_path", "res://assets/sprites/ui/coinGold.png")
+		p.set("tempo_busca", 1.0)
+	else:
+		match kind:
+			"medkit", "celia_curativo", "bala_tratar":
+				p.set("tex_path", "res://assets/sprites/tiles/tile_129.png")
+				p.set("tinta", Color(1.1, 0.85, 0.75))
+			"energia":
+				p.set("tinta", Color(0.55, 0.7, 0.9))
+			"tiago_enterro":
+				p.set("tex_path", "res://assets/sprites/tiles/tile_181.png")
+				p.set("tinta", Color(0.55, 0.45, 0.35))
+				p.set("tempo_busca", 3.0)
+			_:
+				p.set("tinta", Color(1.0, 0.9, 0.7))
 	p.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0) + desloc
 	add_child(p)
 	p.coletado.connect(_ao_coletar_loot.bind(kind))
@@ -390,6 +598,9 @@ func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) 
 
 func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
 	var save := get_node_or_null("/root/SaveSystem")
+	if kind.begins_with("barricada_"):
+		_alternar_barricada(kind)
+		return
 	# Escolha é uma só: saqueado ou enterrado, o outro caminho fecha.
 	if kind.begins_with("tiago_") and save != null:
 		var ja_saque := bool(save.call("has_flag", "dia_tiago_saque"))
@@ -398,7 +609,7 @@ func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
 			hud.toast("O Tiago já teve o que você escolheu pra ele")
 			return
 	var idp := str(pickup.get("id_persistente"))
-	if save != null and idp != "":
+	if save != null and idp != "" and _kind_persistente(kind):
 		save.call("add_flag", idp)
 	_ruido = minf(1.0, _ruido + 0.15) ## vasculhar faz barulho baixo
 	_audio("play_sfx", "powerup")
@@ -409,12 +620,68 @@ func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
 		"energia":
 			player.controller.add_reserve("energia", 18)
 			hud.toast("Munição de energia +18")
-		"medkit":
+		"medkit", "celia_curativo":
 			var run := get_node_or_null("/root/RunState")
 			if run != null:
 				run.set("medkits", int(run.get("medkits")) + 1)
 				hud.set_medkits(int(run.get("medkits")))
 			hud.toast("Medkit +1 — tecla H usa")
+		"sucata":
+			if save != null:
+				save.call("add_counter", "sucata", 5)
+			hud.toast("Sucata +5")
+		"shotgun_recusa":
+			var save_w := get_node_or_null("/root/SaveSystem")
+			if save_w != null:
+				var possui_w: Array = save_w.call("owned_weapons")
+				for wi in range(Player.SLICE_WEAPONS.size()):
+					var wd: WeaponData = load(Player.SLICE_WEAPONS[wi])
+					if wd.weapon_name == "Shotgun" and not possui_w.has(wi):
+						possui_w.append(wi)
+						possui_w.sort()
+						save_w.call("set_owned_weapons", possui_w)
+						player.apply_owned_weapons(wi)
+			player.controller.add_reserve("grossa", 2)
+			hud.toast("Shotgun da recusa — fica com ela")
+		"zuleica_radio":
+			_beat_historia("Zuleica: Pronto. O mundo volta a falar — chiado junto.",
+				"dia_radio_ligada", "A Zuleica ligou o rádio do mundo.")
+		"helicoptero":
+			if save != null:
+				save.call("add_flag", "item_bateria")
+			_beat_historia("Vale: Bateria e peça de rádio, no meio do helicóptero. O Nivaldo guarda o resto do portão.",
+				"dia_helicoptero", "Bateria e peça de rádio no helicóptero do parque.")
+			_tentar_abrir_portao()
+		"bala_tratar":
+			var run_b := get_node_or_null("/root/RunState")
+			if run_b != null and int(run_b.get("medkits")) >= 1:
+				run_b.set("medkits", int(run_b.get("medkits")) - 1)
+				hud.set_medkits(int(run_b.get("medkits")))
+				if _bala != null and is_instance_valid(_bala):
+					_bala.set("curado", true)
+				_beat_historia("Vale: Ele mancou até você. Agora segue.",
+					"dia_bala", "O Bala mancava no parque. Tratei a pata e ele ficou.")
+			else:
+				hud.toast("Tratar o Bala custa 1 medkit")
+				_spawn_loot_cidade(kind, pickup.get("celula_origem"), pickup.get("desloc_origem"))
+		"troca_nivaldo":
+			if save != null and int(save.call("get_counter", "sucata")) >= 3:
+				save.call("add_counter", "sucata", -3)
+				player.controller.add_reserve("grossa", 12)
+				hud.toast("Nivaldo trocou 3 de sucata por calibre grosso")
+			else:
+				hud.toast("Nivaldo: 3 de sucata por 12 de calibre grosso. Traz sucata.")
+			_spawn_loot_cidade(kind, pickup.get("celula_origem"), pickup.get("desloc_origem"))
+		"troca_celia":
+			var run_c := get_node_or_null("/root/RunState")
+			if save != null and int(save.call("get_counter", "sucata")) >= 2 and run_c != null:
+				save.call("add_counter", "sucata", -2)
+				run_c.set("medkits", int(run_c.get("medkits")) + 1)
+				hud.set_medkits(int(run_c.get("medkits")))
+				hud.toast("Célia trocou 2 de sucata por um curativo")
+			else:
+				hud.toast("Célia: 2 de sucata por um curativo. Sem sucata, sem curativo.")
+			_spawn_loot_cidade(kind, pickup.get("celula_origem"), pickup.get("desloc_origem"))
 		"tiago_saque":
 			player.controller.add_reserve("leve", 10)
 			if save != null:
@@ -441,6 +708,8 @@ func _missoes_cidade() -> Array:
 		atual = 1
 	elif not cancela:
 		atual = 2
+	if save != null and bool(save.call("has_flag", "portao_aberto")):
+		atual = 4
 	var nomes := ["Reagrupar", "O mais novo", "A cancela", "Turno 3"]
 	var itens: Array = []
 	for i in range(nomes.size()):
@@ -453,10 +722,69 @@ func _atualizar_missoes() -> void:
 	hud.set_missoes(_missoes_cidade())
 
 
+const NEWS_LINES: Array[String] = [
+	"Zuleica: Campo do porto respondeu. Falam em comboio — eu digo que é mentira, por enquanto.",
+	"Zuleica: O sinal da clínica sumiu por dois dias. Voltou chiado. Gente viva chiando junto.",
+	"Zuleica: Se alguém ouve: o Turno 3 continua escalando. Registrado andando sozinho não é registrado — é aviso.",
+	"Zuleica: Anotei mais um nome na lista. Se você sabe soletrar, vem ver.",
+]
+
+
+var _coleira_left: float = 6.0
+
+
+## Coleira do Bala equipada (sem o cão): o estalido vira direção de zumbi.
+func _tick_coleira(delta: float) -> void:
+	if not _bala_morto:
+		return
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null or not (save.call("lembrancas_equipped") as Array).has("coleira_bala"):
+		return
+	_coleira_left -= delta
+	if _coleira_left > 0.0:
+		return
+	_coleira_left = 6.0
+	var melhor: Node2D = null
+	var melhor_d := 320.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Node2D
+		if en != null and is_instance_valid(en) and not bool((en as Node).get("dead")):
+			var d := player.global_position.distance_to(en.global_position)
+			if d < melhor_d:
+				melhor_d = d
+				melhor = en
+	if melhor != null:
+		var setores := ["ao norte", "a nordeste", "a leste", "a sudeste",
+			"ao sul", "a sudoeste", "a oeste", "a noroeste"]
+		var ang := (melhor.global_position - player.global_position).angle()
+		var idx := int(floor(ang / PI * 4.0 + 4.5)) % 8
+		hud.toast("A coleira estala — zumbi %s" % setores[idx])
+
+
+## Notícias do rádio depois da Zuleica: fragmento a cada ~45s no ouvido.
+func _tick_radio_noticias(delta: float) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null or not bool(save.call("has_flag", "dia_radio_ligada")):
+		return
+	_news_left -= delta
+	if _news_left <= 0.0:
+		hud.radio_line(NEWS_LINES[_news_idx % NEWS_LINES.size()])
+		_news_idx += 1
+		_news_left = 45.0
+
+
 ## Primeira entrada num lugar dispara o beat dele (uma vez por save).
 func _checar_zonas_historia(celula: Vector2i) -> void:
 	var save := get_node_or_null("/root/SaveSystem")
 	if save == null:
+		return
+	# Portão norte: trancado avisa uma vez; aberto, sair avança a travessia.
+	if celula.y == 0 and celula.x in [15, 16]:
+		if bool(save.call("has_flag", "portao_aberto")):
+			_sair_pelo_portao()
+		elif not bool(save.call("has_flag", "dia_portao_hint")):
+			_beat_historia("Vale: Portão norte trancado. O crachá do Turno 3 abre — e a bateria dele tá no helicóptero do parque.",
+				"dia_portao_hint", "")
 		return
 	for casa in CASAS:
 		var ret := Rect2i(int(casa["x1"]), int(casa["y1"]),
@@ -505,6 +833,8 @@ func _process(delta: float) -> void:
 		return
 	_manter_bots(delta)
 	_ruido = maxf(0.0, _ruido - delta * 0.12)
+	_tick_radio_noticias(delta)
+	_tick_coleira(delta)
 	if state == "wave":
 		_tick_spawn_travessia(delta)
 	_atualizar_hud(delta)
@@ -887,6 +1217,13 @@ func _on_enemy_died(enemy: Node) -> void:
 	_somar_score(10)
 	# Agente registrado morto derruba o crachá: recolher = disfarce.
 	var dados_morto := enemy.get("data") as EnemyData if enemy != null else null
+	if dados_morto != null:
+		# O seu lado do número (V3): a MegaCorp conta 4.112; o jogo conta você.
+		var save_k := get_node_or_null("/root/SaveSystem")
+		if save_k != null:
+			save_k.call("add_counter", "registrados" if dados_morto.registrado else "recusados", 1)
+			if randf() < 0.25:
+				save_k.call("add_counter", "sucata", 1)
 	if dados_morto != null and dados_morto.registrado:
 		_spawn_cracha((enemy as Node2D).global_position)
 	# Munição do calibre do morto, direto pra reserva (sem item no chão).
@@ -923,26 +1260,26 @@ func _win_slice() -> void:
 		e.queue_free()
 	_enemies_alive = 0
 	hud.set_boss("")
+	var save_w := get_node_or_null("/root/SaveSystem")
+	if save_w != null:
+		save_w.call("add_flag", "cracha_vigia")
 	if not _eh_hardcore():
 		# Beat pós-Vigia na legenda de rádio antes da loja abrir (sem pausar
 		# a árvore: timer com callback guardado sobrevive à troca de cena).
 		hud.radio_line("Vale: O Vigia caiu. Abre com o ferragista — ele cobra em moeda do mundo novo.")
 		get_tree().create_timer(2.6).timeout.connect(_abrir_loja_apos_beat)
 		return
-	if _eh_hardcore():
-		# HARDCORE: sem loja — a campanha avanca direto apos o chefe.
-		state = "done"
-		hud.set_objective("VIGIA abatido — sem loja no HARDCORE")
-		var run_hc := get_node_or_null("/root/RunState")
-		if run_hc != null and get_tree().current_scene == self:
-			run_hc.set("coins", coins)
-			run_hc.call("advance_after_phase")
-		return
+	# HARDCORE: sem loja — o portão norte é a saída, com ou sem bateria.
+	state = "wave"
+	hud.set_objective("VIGIA abatido — o portão norte é a saída")
+	_tentar_abrir_portao()
+	return
 
 
 func _abrir_loja_apos_beat() -> void:
 	if not is_inside_tree():
 		return
+	_tentar_abrir_portao()
 	hud.set_objective("VIGIA abatido — a loja abre")
 	_audio("play_music", "shop")
 	hud.show_shop(true)

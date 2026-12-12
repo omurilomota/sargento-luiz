@@ -9,6 +9,8 @@ var tex_path: String = "res://assets/sprites/ui/large_bullet.png"
 var tinta: Color = Color.WHITE
 var id_persistente: String = "" ## "vasculhado_<kind>_<celula>" — round-trip no save
 var tempo_busca: float = 2.5 ## segundos parado vasculhando
+var celula_origem: Vector2i = Vector2i.ZERO ## pra re-spawnar intercambiáveis (troca/barricada)
+var desloc_origem: Vector2 = Vector2.ZERO
 
 var _t: float = 0.0
 var _progresso: float = 0.0
