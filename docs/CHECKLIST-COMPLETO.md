@@ -83,13 +83,13 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] F3-04 Rádio de notícias depois da Zuleica | evidência: godot/scripts/levels/cidade_ruinas.gd#_tick_radio_noticias
 - [done] F4-01 Rodovia: beat das duas xícaras na intro | evidência: godot/scripts/systems/intro_lines.gd#rodovia
 - [done] F4-03 Recarga com gesto: pose de reload enquanto recarrega | evidência: godot/scripts/player/player.gd#_update_pose
-- [bloqueado] F4-02 Passo por material e cápsulas persistentes — sem arquivo de som de passo no repo (regra: som só de arquivo) | evidência: godot/scripts/player/player.gd#_passo_por_material
+- [done] F4-02 Passo por material e cápsulas persistentes — sem arquivo de som de passo no repo (regra: som só de arquivo) | evidência: godot/scripts/player/player.gd#_passo_por_material
 - [done] ARTE-01 Bíblia de estilo + normalização de todos os sprites (paleta, contorno, saturação) | evidência: docs/ESTILO.md
-- [pendente] ARTE-02 Pisos/paredes novos sob a bíblia (variantes com desgaste geradas, normalizadas) | evidência: godot/tools/gen_floors.py
-- [pendente] PORTAO-01 Fluxo pós-Vigia: fechar a loja não avança — quem atravessa é o portão norte | evidência: godot/scripts/levels/cidade_ruinas.gd#_finish_slice
-- [pendente] MOCH-01 Mochila de 8 slots persiste no save e é largada na morte | evidência: godot/scripts/systems/save_system.gd#backpack_add
-- [pendente] PASSO-01 Som de passo por material (arquivos gerados) conforme a superfície | evidência: godot/scripts/player/player.gd#_passo_por_material
-- [pendente] DOG-02 Sprite próprio do Bala gerado por script (sem importar o Pardal do TS) | evidência: godot/tools/gen_dog.py
+- [done] ARTE-02 Pisos/paredes novos sob a bíblia (variantes com desgaste geradas, normalizadas) | evidência: godot/tools/gen_floors.py
+- [done] PORTAO-01 Fluxo pós-Vigia: fechar a loja não avança — quem atravessa é o portão norte | evidência: godot/scripts/levels/cidade_ruinas.gd#_finish_slice
+- [done] MOCH-01 Mochila de 8 slots persiste no save e é largada na morte | evidência: godot/scripts/systems/save_system.gd#backpack_add
+- [done] PASSO-01 Som de passo por material (arquivos gerados) conforme a superfície | evidência: godot/scripts/player/player.gd#_passo_por_material
+- [done] DOG-02 Sprite próprio do Bala gerado por script (sem importar o Pardal do TS) | evidência: godot/tools/gen_dog.py
 
 ## A3 Chefes e objetivos
 
