@@ -20,6 +20,12 @@ var speed_scale: float = 1.0 ## dificuldade dinâmica do nível (velocidade)
 var _shoot_left: float = 0.0
 var _contact_left: float = 0.0
 var _flash_left: float = 0.0
+var _lado: float = 1.0 ## lado do strafe do atirador (inverte ao bater)
+var _virar_left: float = 0.0 ## cooldown da inversão de lado
+var _preso_left: float = 0.0 ## tempo querendo andar sem sair do lugar
+var _desvio_left: float = 0.0 ## segundos do passo lateral anti-travamento
+var _desvio_dir: Vector2 = Vector2.ZERO
+var _pos_anterior: Vector2 = Vector2.ZERO
 var _tint_real: Color = Color.WHITE ## tint do dado levantada pro branco (o sprite nao pode ficar escuro)
 
 @onready var body: Sprite2D = $Body
@@ -57,6 +63,8 @@ func _ready() -> void:
 	forma.radius = data.radius
 	shape_node.shape = forma
 	_shoot_left = randf_range(0.4, data.shoot_rate) if data.can_shoot else 0.0
+	_lado = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	_pos_anterior = global_position
 
 
 func _target_node() -> Node2D:
@@ -91,6 +99,7 @@ func _physics_process(delta: float) -> void:
 			and not data.hunts_objective:
 		velocity = Vector2.ZERO
 		move_and_slide()
+		_pos_anterior = global_position
 		anim.update_anim(delta, Vector2.ZERO, yaw)
 		return
 
@@ -99,17 +108,21 @@ func _physics_process(delta: float) -> void:
 		if dist > maxf(data.preferred_range_max, 1.0):
 			pass # avanca pelo flow
 		elif dist < data.preferred_range_min:
-			move_dir = -to_player.normalized()
+			move_dir = (-to_player.normalized() * 0.7 + move_dir * 0.3).normalized()
 		else:
-			var lado := 1.0 if get_instance_id() % 2 == 0 else -1.0
-			move_dir = to_player.normalized().orthogonal() * lado * 0.45
+			# Strafe sem cegar pro mapa: flow manda na base, o lado só
+			# decora — antes o de-lado fixo raspava parede e travava.
+			move_dir = (move_dir * 0.65 \
+				+ to_player.normalized().orthogonal() * _lado * 0.5).normalized()
 		_shoot_left -= delta
 		if _shoot_left <= 0.0 and dist <= 460.0:
 			_shoot_left = data.shoot_rate
 			_fire_at(player.global_position)
 
 	velocity = move_dir * data.speed * speed_scale + _separation()
+	_anti_travamento(delta)
 	move_and_slide()
+	_inverter_lado_ao_bater(delta)
 	anim.update_anim(delta, velocity, yaw)
 
 	if dist <= data.radius + 18.0 and _contact_left <= 0.0:
@@ -124,6 +137,33 @@ func _physics_process(delta: float) -> void:
 		_contact_left = 0.8
 		if prot.has_method("take_damage") and not bool(prot.get("dead")):
 			prot.call("take_damage", data.damage * dmg_scale, 2)
+
+
+## Bateu em algo querendo andar de lado: troca o lado do strafe.
+func _inverter_lado_ao_bater(delta: float) -> void:
+	_virar_left = maxf(0.0, _virar_left - delta)
+	if get_slide_collision_count() > 0 and _virar_left <= 0.0 and data.can_shoot:
+		_lado = -_lado
+		_virar_left = 0.5
+
+
+## Quer andar e não saiu do lugar (porta, canto, pilha de corpos): passo
+## lateral temporário pra escapar, em vez de empurrar a parede pra sempre.
+func _anti_travamento(delta: float) -> void:
+	if _desvio_left > 0.0:
+		_desvio_left -= delta
+		velocity = _desvio_dir * data.speed * speed_scale + _separation()
+		return
+	if velocity.length() > 20.0:
+		if global_position.distance_to(_pos_anterior) < 1.5:
+			_preso_left += delta
+		else:
+			_preso_left = 0.0
+		if _preso_left >= 0.8:
+			_preso_left = 0.0
+			_desvio_left = 0.6
+			_desvio_dir = velocity.normalized().orthogonal() * _lado
+	_pos_anterior = global_position
 
 
 func _direction_to(target: Vector2) -> Vector2:

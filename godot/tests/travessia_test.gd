@@ -221,6 +221,32 @@ func _run() -> void:
 	var fam_spit := str(ctrl.call("familia_do_inimigo", load("res://data/enemies/spitter.tres")))
 	_check(fam_grunt == "leve" and fam_spit == "energia",
 		"família do drop segue o tipo do inimigo (melee leve, atirador energia)")
+	# Estoque da visita: até 3 armas, determinístico na mesma posse.
+	var estoque: Array = nivel.call("_itens_loja_armas")
+	var estoque2: Array = nivel.call("_itens_loja_armas")
+	_check(not estoque.is_empty() and estoque.size() <= 3
+		and str(estoque[0]["index"]) == str(estoque2[0]["index"]),
+		"prateleira de armas tem no máximo 3 e é determinística")
+	# Carro: HP finito vira sucata e continua na cena.
+	var carro: Node = null
+	for p in get_tree().get_nodes_in_group("props"):
+		if str(p.get("kind")) == "car":
+			carro = p
+			break
+	_check(carro != null, "há carro na Cidade")
+	if carro != null:
+		carro.call("take_damage", 9999.0, 1)
+		await get_tree().process_frame
+		_check(bool(carro.get("_sucata")) and is_instance_valid(carro),
+			"carro baleado demais vira sucata e fica na cena")
+	# Inimigo anda: grunt posto a 300px se aproxima em 1s de física.
+	var andante := nivel.call("_spawn_enemy", load("res://data/enemies/grunt.tres")) as Node2D
+	andante.global_position = player.global_position + Vector2(300, 0)
+	var pos_ini := andante.global_position
+	for i in range(60):
+		await get_tree().physics_frame
+	_check(andante.is_inside_tree() and andante.global_position.distance_to(pos_ini) > 30.0,
+		"inimigo caminha de verdade (não fica parado no spawn)")
 	await _liberar(nivel)
 
 	# Perda permanente: protegido existe, morre, flag grava, retry não traz de volta.

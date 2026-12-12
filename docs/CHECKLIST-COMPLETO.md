@@ -58,6 +58,9 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] MEC-02 Fala de combate vira legenda de rádio no topo (sem caixa grande) | evidência: godot/scripts/ui/slice_hud.gd#radio_line
 - [done] MEC-03 Munição por calibre: reserva finita por família, drop por tipo de inimigo, loja por calibre | evidência: godot/scripts/weapons/weapon_controller.gd#add_reserve
 - [done] HIST-01 História viva na Cidade: intro menor, beats de rádio no cenário/ondas e diário por evento | evidência: godot/scripts/levels/cidade_ruinas.gd#_beat_historia
+- [done] LOJA-02 Estoque rotativo de 3 armas por visita com ícone da arma do pack; skins fora da prateleira | evidência: godot/scripts/ui/slice_hud.gd#set_shop_weapons
+- [done] CARRO-01 Carro com HP finito: baleado demais vira sucata escura que fica na cena | evidência: godot/scripts/objects/prop.gd#_virar_sucata
+- [done] INIM-01 Movimento inimigo: strafe com flow e inversão ao bater, anti-travamento com passo lateral | evidência: godot/scripts/enemies/enemy.gd#_anti_travamento
 
 ## A3 Chefes e objetivos
 
