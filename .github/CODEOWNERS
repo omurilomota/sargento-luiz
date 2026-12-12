@@ -1,2 +1,13 @@
-# Todo o repositório tem o Murilo como responsável pela revisão.
-* @omurilomota
+# Conteudo e' decisao do dono (docs/ANTI-IA.md, camada 2).
+# Review obrigatorio nestes caminhos — merge sem o dono nao passa.
+src/systems/story.ts @omurilomota
+src/systems/diary.ts @omurilomota
+src/maps.ts @omurilomota
+src/config.ts @omurilomota
+godot/scripts/systems/intro_lines.gd @omurilomota
+godot/scripts/systems/run_state.gd @omurilomota
+godot/data/bosses/ @omurilomota
+godot/data/enemies/ @omurilomota
+docs/DIREÇÃO-V3.md @omurilomota
+docs/ANTI-IA.md @omurilomota
+docs/AGENT-OPS.md @omurilomota

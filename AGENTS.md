@@ -236,6 +236,32 @@ Regras que valem para toda IA neste projeto:
    exige `npm run visual` com os PNGs abertos; HP/onda mudado exige
    `npm run sessao`.
 
+**PADRÃO ANTI-IA:** `docs/ANTI-IA.md` vale integralmente; a direção do
+produto é `docs/DIREÇÃO-V3.md`. Antes de qualquer tarefa de conteúdo, leia
+os dois. Conteúdo novo (nome/lugar/beat/corte/custo fora da V3) é decisão
+do dono: proponha no formato PROPOSTA/SUBSTITUIÇÃO/CUSTO/CORTE/PROVA e
+aguarde aprovação. CODEOWNERS exige review do dono em `story.ts`,
+`diary.ts`, `maps.ts`, nomes do `config.ts` e os equivalentes do Godot
+(`intro_lines.gd`, dados de chefes/fases). Portões novos nascem com mordida
+provada e em modo auditoria; bloqueio só após conserto aprovado. Nenhum
+milestone fecha sem transcrição de playtest humano no registro da entrega.
+Rodada sem delta jogável é proibida. Teto de 12 portões; portão que nunca
+morde em 3 rodadas é auditado.
+
+**OPERAÇÃO AUTÔNOMA:** `docs/AGENT-OPS.md` vale. Loop por tarefa: contexto
+pequeno → implementar → portões (tsc/testes/build/harness) → olho se render
+(PNG+checklist) → mordida se teste novo → evidência → faixa → merge/PR/
+escala → log → próxima. Faixas: 🟢 auto-merge no verde (bug/teste/refactor/
+asset/conteúdo da V3/doc); 🟡 auto+veto assíncrono 24h (balance/economia/
+sistema/schema); 🔴 humano (irreversível, direção nova, corte, playtest).
+Máx 3 tentativas; vermelho persistente escala com evidência, nunca pula.
+Régua congelada: não editar teste/harness no mesmo PR da implementação;
+mordida obrigatória; calibrar instrumento. Honestidade: campo "o que NÃO
+verifiquei" obrigatório; claim sem prova reprova. Permissão: sem prod,
+dry-run+backup em destrutivo, teto de arquivos, feature branch,
+revert-on-red. Conteúdo da V3 executa sem perguntar; desvio/criação nova
+escala. Single-writer por arquivo; trace na checklist auditada.
+
 ---
 
 ## Erros de IA que Viraram Regra
