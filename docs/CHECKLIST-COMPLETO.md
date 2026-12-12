@@ -61,6 +61,10 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] LOJA-02 Estoque rotativo de 3 armas por visita com ícone da arma do pack; skins fora da prateleira | evidência: godot/scripts/ui/slice_hud.gd#set_shop_weapons
 - [done] CARRO-01 Carro com HP finito: baleado demais vira sucata escura que fica na cena | evidência: godot/scripts/objects/prop.gd#_virar_sucata
 - [done] INIM-01 Movimento inimigo: strafe com flow e inversão ao bater, anti-travamento com passo lateral | evidência: godot/scripts/enemies/enemy.gd#_anti_travamento
+- [done] RUA-01 Avenidas de asfalto na Cidade em Ruínas (camada de ruas sobre o chão de terra) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_ruas_cidade
+- [done] CARRO-02 Carro HP 80 com fuligem progressiva conforme apanha | evidência: godot/scripts/objects/prop.gd#_cor_do_carro
+- [done] INIM-02 Inimigo persegue sem travar no prop: desvio por percepção medido em playtest | evidência: godot/scripts/enemies/enemy.gd#_desvio_por_percepcao
+- [done] HIST-02 Intro da Cidade restaurada (8 falas) + contexto do crachá na 1ª coleta + beat pós-Vigia | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_cracha
 
 ## A3 Chefes e objetivos
 

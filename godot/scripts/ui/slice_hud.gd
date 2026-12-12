@@ -265,7 +265,7 @@ func _criar_placa_esquerda() -> void:
 
 func _criar_ficha_arma() -> void:
 	var root := $Root as Control
-	var placa := _placa(root, 1, 1, 1, 1, -256, -104, -12, -12)
+	var placa := _placa(root, 1, 1, 1, 1, -346, -104, -12, -12)
 	_weapon_nodes = [placa]
 	_weapon_icon = TextureRect.new()
 	_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -275,9 +275,9 @@ func _criar_ficha_arma() -> void:
 	root.add_child(_weapon_icon)
 	_weapon_nodes.append(_weapon_icon)
 	_colocar(_weapon_icon, 1, 1, 1, 1, -248, -96, -204, -52)
-	_colocar(ammo_label, 1, 1, 1, 1, -196, -92, -20, -68)
+	_colocar(ammo_label, 1, 1, 1, 1, -330, -92, -20, -68)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_estilo(ammo_label, 16, Color(0.91, 0.86, 0.75), true)
+	_estilo(ammo_label, 13, Color(0.91, 0.86, 0.75), true)
 	_reload_bar = _barra(176, 6, COR_TEXTO)
 	_reload_bar.visible = false
 	root.add_child(_reload_bar)
@@ -654,7 +654,7 @@ func _montar_layout() -> void:
 	_radio_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_radio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_radio_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_colocar(_radio_label, 0.5, 0, 0.5, 0, -330, 124, 330, 150)
+	_colocar(_radio_label, 0.5, 0, 0.5, 0, -330, 152, 330, 178)
 	_radio_label.visible = false
 	_criar_ficha_tab()
 	_boss_name = _rotulo("", 12, COR_PERIGO, true)

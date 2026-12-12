@@ -90,7 +90,7 @@ func _ready() -> void:
 			max_health = 20.0
 			prop_radius = 20.0
 		"car":
-			max_health = 150.0
+			max_health = 80.0
 			prop_radius = 34.0
 		"nest":
 			max_health = 60.0
@@ -117,7 +117,20 @@ func _process(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
-			body.modulate = Color(0.32, 0.30, 0.28) if _sucata else Color.WHITE
+			body.modulate = _cor_do_carro() if kind == "car" else Color.WHITE
+
+
+## Fuligem progressiva do carro: escurece em terços conforme apanha —
+## a vida dele aparece antes de virar sucata (não parece mais infinito).
+func _cor_do_carro() -> Color:
+	if _sucata:
+		return Color(0.32, 0.30, 0.28)
+	var frac := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+	if frac >= 0.67:
+		return Color.WHITE
+	var tom := lerpf(0.62, 1.0, (frac - 0.34) / 0.33) if frac >= 0.34 \
+		else lerpf(0.35, 0.62, frac / 0.34)
+	return Color(tom, tom * 0.97, tom * 0.92)
 
 
 func take_damage(amount: float, from_faction: int = 0) -> void:

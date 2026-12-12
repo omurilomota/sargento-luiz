@@ -38,6 +38,7 @@ const WAVES: Array = [
 const INTRO_LINES: Array[String] = [
 	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
 	"Sete caras do esquadrão no pátio. Nenhum se mexe.",
+	"Rádio: [ TRANSMISSÃO INTERCEPTADA — 12/03/2087 ]",
 	"Vale: Alpha-1, aqui é Vale. Se você tá me ouvindo, você é o que sobrou.",
 	"Luiz: Ouvi, comandante. Sete no meu pátio. Todos meus.",
 	"Vale: O batalhão do norte ainda marca ponto no mapa. Atravessa o país, Luiz. É a única ordem que me resta.",
@@ -87,6 +88,7 @@ func _sync_run_index() -> void:
 
 func _ready() -> void:
 	add_to_group("level")
+	_montar_ruas_cidade()
 	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
@@ -192,12 +194,43 @@ func _montar_desgaste_cidade() -> void:
 		i += 1
 
 
+## Avenidas de asfalto sobre o chão de terra: a Cidade tinha rua no nome
+## e terra em tudo. Camada própria logo acima do piso (z -1; paredes em
+## -2), cruzando nas linhas/colunas do miolo e pulando célula de parede.
+func _montar_ruas_cidade() -> void:
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = load("res://assets/sprites/tiles/piso_asfalto_00.png")
+	atlas.texture_region_size = Vector2i(64, 64)
+	atlas.create_tile(Vector2i.ZERO)
+	var conjunto := TileSet.new()
+	conjunto.tile_size = Vector2i(64, 64)
+	conjunto.add_source(atlas, 0)
+	var ruas := TileMapLayer.new()
+	ruas.name = "Ruas"
+	ruas.tile_set = conjunto
+	ruas.z_index = -1
+	walls.z_index = -2
+	add_child(ruas)
+	ruas.position = walls.position
+	for y in range(20):
+		for x in range(30):
+			var celula := Vector2i(x, y)
+			if walls.get_cell_source_id(celula) == 1:
+				continue
+			if y in [9, 10] or x in [15, 16]:
+				ruas.set_cell(celula, 0, Vector2i.ZERO)
+
+
 func _build_flow() -> void:
 	_flow = FlowField.new()
 	_flow.setup(30, 20, 64.0)
 	for cell in walls.get_used_cells():
 		if walls.get_cell_source_id(cell) == 1:
 			_flow.set_blocked(cell, true)
+	# Prop também bloqueia no campo: sem isso o flow manda o inimigo
+	# através do caixote/carro e ele fica empurrando o prop pra sempre.
+	for p in get_tree().get_nodes_in_group("props"):
+		_flow.set_blocked(_flow.cell_of((p as Node2D).global_position), true)
 	_flow.compute(_flow.cell_of(player.global_position))
 	_player_cell = _flow.cell_of(player.global_position)
 
@@ -514,7 +547,12 @@ func _ao_coletar_cracha(_pickup: Node2D) -> void:
 		"Peguei o crachá de um deles. Com ele no peito, os registrados baixam a arma.")
 	_audio("play_sfx", "piece")
 	hud.toast("Crachá roubado — registrados param por 25s")
-	hud.radio_line("Vale: Crachá na mão. Eles baixam a arma — aproveita.")
+	var save_c := get_node_or_null("/root/SaveSystem")
+	if save_c != null and not bool(save_c.call("has_flag", "dia_cracha_contexto")):
+		save_c.call("add_flag", "dia_cracha_contexto")
+		hud.radio_line("Vale: Crachá de agente. Quem aceitou o registro obedece quem carrega um. Os recusados nem ligam.")
+	else:
+		hud.radio_line("Vale: Crachá na mão. Eles baixam a arma — aproveita.")
 
 
 func _spawn_boss() -> void:
@@ -629,6 +667,12 @@ func _win_slice() -> void:
 		e.queue_free()
 	_enemies_alive = 0
 	hud.set_boss("")
+	if not _eh_hardcore():
+		# Beat pós-Vigia na legenda de rádio antes da loja abrir (sem pausar
+		# a árvore: timer com callback guardado sobrevive à troca de cena).
+		hud.radio_line("Vale: O Vigia caiu. Abre com o ferragista — ele cobra em moeda do mundo novo.")
+		get_tree().create_timer(2.6).timeout.connect(_abrir_loja_apos_beat)
+		return
 	if _eh_hardcore():
 		# HARDCORE: sem loja — a campanha avanca direto apos o chefe.
 		state = "done"
@@ -637,6 +681,11 @@ func _win_slice() -> void:
 		if run_hc != null and get_tree().current_scene == self:
 			run_hc.set("coins", coins)
 			run_hc.call("advance_after_phase")
+		return
+
+
+func _abrir_loja_apos_beat() -> void:
+	if not is_inside_tree():
 		return
 	hud.set_objective("VIGIA abatido — a loja abre")
 	_audio("play_music", "shop")
