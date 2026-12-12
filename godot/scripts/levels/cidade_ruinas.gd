@@ -107,6 +107,7 @@ func _ready() -> void:
 		save_moch.call("backpack_clear") ## entre fases você reempacota a mochila
 	_montar_ruas_cidade()
 	_montar_casas_e_parque()
+	_montar_cerca_borda()
 	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
@@ -173,6 +174,44 @@ func _ready() -> void:
 	_spawn_p2()
 	_atualizar_hud(0.3)
 	_show_line()
+
+
+## Cerca na borda (CERCA-01): o anel externo era fachada de prédio
+## dos quatro lados — a cidade parecia cercada por outros prédios.
+## Camada de cerca gerada (gen_fence.py) desenhada sobre o anel de
+## parede no lugar da fachada; a colisão segue sendo a da parede
+## embaixo. As células do portão norte ficam de fora (decor delas).
+func _montar_cerca_borda() -> void:
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = load("res://assets/sprites/tiles/cerca_00.png")
+	atlas.texture_region_size = Vector2i(64, 64)
+	atlas.create_tile(Vector2i(0, 0))
+	atlas.create_tile(Vector2i(1, 0))
+	atlas.create_tile(Vector2i(2, 0))
+	var conjunto := TileSet.new()
+	conjunto.tile_size = Vector2i(64, 64)
+	conjunto.add_source(atlas, 0)
+	var cerca := TileMapLayer.new()
+	cerca.name = "Cerca"
+	cerca.tile_set = conjunto
+	cerca.z_index = -1
+	add_child(cerca)
+	cerca.position = walls.position
+	var portao := [Vector2i(15, 0), Vector2i(16, 0)]
+	for y in range(20):
+		for x in range(30):
+			var celula := Vector2i(x, y)
+			if celula in portao:
+				continue
+			var no_anel := x == 0 or y == 0 or x == 29 or y == 19
+			if not no_anel or walls.get_cell_source_id(celula) != 1:
+				continue
+			var ladrilho := Vector2i(0, 0)
+			if x == 0 or x == 29:
+				ladrilho = Vector2i(1, 0)
+			if (x == 0 or x == 29) and (y == 0 or y == 19):
+				ladrilho = Vector2i(2, 0)
+			cerca.set_cell(celula, 0, ladrilho)
 
 
 ## Desgaste colocado à mão (especificação do ladrilho do hospital):
