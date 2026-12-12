@@ -59,6 +59,20 @@ func _ready() -> void:
 				if completo:
 					anim.walk_frames = frames
 				break
+	# Tipos desenhados do zero (gen2): ciclo de caminhada próprio
+	# _walk0-3.png ao lado da base _00 (pernas de passo alternando).
+	if "/gen2/" in data.sprite.resource_path:
+		var base_gen2 := data.sprite.resource_path.trim_suffix("_00.png")
+		var frames_gen2: Array = []
+		var completo_gen2 := true
+		for i in range(4):
+			var wp2 := "%s_walk%d.png" % [base_gen2, i]
+			if ResourceLoader.exists(wp2):
+				frames_gen2.append(load(wp2))
+			else:
+				completo_gen2 = false
+		if completo_gen2:
+			anim.walk_frames = frames_gen2
 	var forma := CircleShape2D.new()
 	forma.radius = data.radius
 	shape_node.shape = forma

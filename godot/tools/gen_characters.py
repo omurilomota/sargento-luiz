@@ -111,7 +111,7 @@ def cabelo_oeste(d, bbox, cor):
     forma_elipse(d, [bbox[0], bbox[1] + 1, bbox[2] - r_x / 2.0 - 3, bbox[3] - 1], cor)
 
 
-def mao(d, centro, pele, r=4):
+def mao(d, centro, pele, r=3):
     forma_elipse(d, [centro[0] - r, centro[1] - r, centro[0] + r, centro[1] + r], pele)
 
 
@@ -157,6 +157,27 @@ def pernas(d, cfg):
         segmento(d, (22, 44), (32, 50), calca, 7)
         segmento(d, (32, 50), (38, 54), calca, 6)
         forma_elipse(d, [35, 51, 42, 57], sapato)
+        return
+    if tipo in ("passo_a", "passo_b", "passo_n"):
+        # Passo top-down (inimigos gen2): sapatos espreitando N/S do
+        # torso, um adiantado (leste) e outro atrasado (oeste) no
+        # passo A, trocados no B, os dois juntos no neutro. A leitura
+        # é "pé no chão a cada frame", não cunha de quadril girando
+        # junto com o corpo.
+        def _pe(cx, cy):
+            segmento(d, (21, cy - (4 if cy < 32 else -4)), (cx, cy), calca, 6)
+            forma_elipse(d, [cx - 7, cy - 4, cx + 7, cy + 4], sapato)
+        yn = 32 - hw - 5
+        ys = 32 + hw + 5
+        if tipo == "passo_a":
+            _pe(35, yn)
+            _pe(4, ys)
+        elif tipo == "passo_b":
+            _pe(4, yn)
+            _pe(35, ys)
+        else:
+            _pe(19, yn)
+            _pe(19, ys)
         return
     yn = max(4, 32 - hw - 9)
     ys = 64 - yn
@@ -664,10 +685,26 @@ def gerar():
     for cfg in INIMIGOS + INIMIGOS2:
         pose = {"runner": "swing", "tank": "tank", "mutante": "mutante",
                 "archer": "bow", "knight": "hold", "mage": "hold"}.get(cfg["nome"], "stand")
-        img = desenhar(cfg, pose)
+        # Proporção nova dos bípedes: cabeça menor, ombros mais largos
+        # (o desenho antigo era cabeça-elipse sobre trapézio = boneco
+        # de neve). Flutuantes/amebas mantêm a silhueta própria.
+        bipede = cfg.get("pernas", "normal") != "nenhuma"
+        cfg_base = dict(cfg)
+        if bipede:
+            cfg_base["cab_r"] = max(8, int(cfg_base.get("cab_r", 12)) - 3)
+            cfg_base["hw"] = int(cfg_base.get("hw", 17)) + 2
+            cfg_base["larg_braco"] = min(int(cfg_base.get("larg_braco", 8)), 7)
+            cfg_base["pernas"] = "passo_n"
+        img = desenhar(cfg_base, pose)
         img.save(SAIDA_EN / f"{cfg['nome']}_00.png")
         itens.append((f"{cfg['nome']}_00", img))
         print(f"OK: enemies/gen2/{cfg['nome']}_00.png")
+        if bipede:
+            # Ciclo de caminhada do BodyAnim: passo A, neutro, B, neutro.
+            for i, tipo_passo in enumerate(["passo_a", "passo_n", "passo_b", "passo_n"]):
+                img_w = desenhar(dict(cfg_base, pernas=tipo_passo), pose)
+                img_w.save(SAIDA_EN / f"{cfg['nome']}_walk{i}.png")
+            print(f"OK: enemies/gen2/{cfg['nome']}_walk0-3.png")
         ligar_tres(cfg["nome"])
     folha_contato(itens)
 

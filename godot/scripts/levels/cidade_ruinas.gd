@@ -24,6 +24,9 @@ const BOT_PATHS: Array[String] = [
 	"res://data/bots/bot_hard.tres",
 ]
 const BOT_COINS := {"bot_easy": 8, "bot_medium": 15, "bot_hard": 25}
+const PREDIO_CENA := "res://scenes/levels/predio_terreo.tscn"
+const PORTA_PREDIO := Vector2i(18, 6) ## porta na fachada sul do bloco NE (x17-20, y2-6)
+const FORA_PREDIO := Vector2i(18, 7) ## rua onde se encosta pra entrar (PREDIO-01)
 const BOT_SCORE := {"bot_easy": 50, "bot_medium": 100, "bot_hard": 200} ## bots.ts
 const BREATH_SECONDS := 3.0
 
@@ -35,17 +38,26 @@ const WAVES: Array = [
 	{"grunt": 5, "spitter": 2, "runner": 0, "agente": 1},
 	{"grunt": 6, "spitter": 3, "runner": 3, "agente": 2},
 ]
-## Intro enxuta: o resto da história mora no mundo (beats de rádio por
-## onda/chefe e entradas de diário — ver _beat_historia).
+## Abertura com a história completa da fase (mesma versão de
+## intro_lines.gd#cidade): o jogador aprende quem é o Vale, o que
+## sobrou do esquadrão e por que atravessar o país antes do 1º tiro.
+## O resto mora no mundo (beats de rádio por lugar e diário).
 const INTRO_LINES: Array[String] = [
 	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
-	"Sete caras do esquadrão no pátio. Nenhum se mexe.",
+	"Sete caras do esquadrão no pátio. Nenhum se mexe. O cheiro vem antes da luz.",
 	"Rádio: [ TRANSMISSÃO INTERCEPTADA — 12/03/2087 ]",
 	"Vale: Alpha-1, aqui é Vale. Se você tá me ouvindo, você é o que sobrou.",
-	"Luiz: Ouvi, comandante. Sete no meu pátio. Todos meus.",
-	"Vale: O batalhão do norte ainda marca ponto no mapa. Atravessa o país, Luiz. É a única ordem que me resta.",
+	"Luiz: Ouvi, comandante. Sete no pátio. Todos meus.",
+	"Vale: ...Porra. Luiz, escuta. O batalhão do norte ainda marca ponto no mapa.",
+	"Luiz: O norte. Isso é atravessar o país inteiro.",
+	"Vale: Atravessa. É a única ordem que me resta. Chegue no outro batalhão, Luiz.",
 	"Luiz: E se não tiver ninguém lá?",
 	"Vale: Aí você para. Me conta. Mas você vai. Vai por eles.",
+	"Ele cobre o rosto do mais novo com a própria farda antes de sair. A farda fica pesada de terra.",
+	"Luiz: Nunca mais vai ser a mesma coisa. Cidade que sempre amei.",
+	"Luiz: Isso aqui parece uma série cara. Não é possível que eu tenho de passar por isso.",
+	"No horizonte, o céu fecha pesado do lado do mar. Um vento quente empurra a poeira contra as pernas dele.",
+	"Luiz: Esse vento não promete nada. Melhor andar logo.",
 ]
 
 var state: String = "intro" ## intro | wave | boss | shop | done | gameover
@@ -73,6 +85,7 @@ var _spawn_timer: float = 0.0
 var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
 var _surge_left: float = 0.0 ## cooldown entre chamadas de horda por ruído
 var _zona_atual: String = ""
+var _zonas_povoadas: Array = [] ## zona já povoada nesta visita: cruzar a borda não farma morador
 var _ambiente_left: float = 0.0
 var _interior_nodes: Array = [] ## loot/móveis/corpo visíveis só com o jogador dentro
 var _jogador_em_casa: bool = false
@@ -81,6 +94,8 @@ var _bala: Node2D = null
 var _bala_morto: bool = false
 var _barricadas: Dictionary = {} ## indice da casa -> prop da barricada
 var _portao_decor: Node2D = null
+var _retorno_pos: Vector2 = Vector2.ZERO ## volta do interior do prédio (PREDIO-01)
+var _retorno_vida: float = 0.0
 var _news_left: float = 20.0
 var _news_idx: int = 0
 
@@ -108,6 +123,7 @@ func _ready() -> void:
 	_montar_ruas_cidade()
 	_montar_casas_e_parque()
 	_montar_cerca_borda()
+	_montar_porta_predio()
 	_sync_run_index()
 	_build_flow()
 	var camera: Camera2D = player.get_node("Camera2D")
@@ -173,6 +189,13 @@ func _ready() -> void:
 	player.set_physics_process(false)
 	_spawn_p2()
 	_atualizar_hud(0.3)
+	if PredioInterior.retorno_pos != Vector2.ZERO:
+		# Voltando do interior do prédio: sem intro, na porta, com a vida guardada.
+		_retorno_pos = PredioInterior.retorno_pos
+		_retorno_vida = PredioInterior.retorno_vida
+		PredioInterior.retorno_pos = Vector2.ZERO
+		PredioInterior.retorno_vida = 0.0
+		_line_index = INTRO_LINES.size()
 	_show_line()
 
 
@@ -212,6 +235,49 @@ func _montar_cerca_borda() -> void:
 			if (x == 0 or x == 29) and (y == 0 or y == 19):
 				ladrilho = Vector2i(2, 0)
 			cerca.set_cell(celula, 0, ladrilho)
+
+
+## Porta do prédio visitável (PREDIO-01): por fora só a folha da
+## porta na fachada sul do bloco NE; entrar carrega a cena do
+## interior (térreo), a escada dela leva ao 2º andar.
+func _montar_porta_predio() -> void:
+	var decor := Node2D.new()
+	decor.name = "PortaPredio"
+	var folha := Sprite2D.new()
+	folha.texture = load("res://assets/sprites/tiles/tile_181.png")
+	folha.position = Vector2((float(PORTA_PREDIO.x) + 0.5) * 64.0,
+		(float(PORTA_PREDIO.y) + 0.5) * 64.0)
+	folha.scale = Vector2(0.55, 0.95)
+	folha.modulate = Color(0.35, 0.28, 0.2)
+	decor.add_child(folha)
+	var rot := Label.new()
+	rot.text = "PRÉDIO"
+	rot.position = Vector2(float(PORTA_PREDIO.x) * 64.0,
+		(float(PORTA_PREDIO.y) - 0.9) * 64.0)
+	rot.add_theme_font_size_override("font_size", 12)
+	rot.add_theme_color_override("font_color", Color(0.784, 0.722, 0.565))
+	decor.add_child(rot)
+	add_child(decor)
+
+
+func _porta_predio_perto() -> bool:
+	if state != "explore":
+		return false
+	var centro := Vector2((float(PORTA_PREDIO.x) + 0.5) * 64.0,
+		(float(PORTA_PREDIO.y) + 0.5) * 64.0)
+	return player.global_position.distance_to(centro) <= 80.0
+
+
+func _entrar_predio() -> bool:
+	if _boss_alive:
+		hud.toast("O Vigia tá na praça — agora não.")
+		return false
+	PredioInterior.registrar_retorno(
+		Vector2((float(FORA_PREDIO.x) + 0.5) * 64.0,
+			(float(FORA_PREDIO.y) + 0.5) * 64.0),
+		float(player.get("health")))
+	get_tree().change_scene_to_file(PREDIO_CENA)
+	return true
 
 
 ## Desgaste colocado à mão (especificação do ladrilho do hospital):
@@ -952,7 +1018,9 @@ func _process(delta: float) -> void:
 				_spawn_enemy(load(GRUNT_DATA))
 				hud.toast("O barulho chamou eles")
 		var npc_perto := _npc_mais_perto()
-		if npc_perto != null:
+		if _porta_predio_perto():
+			hud.mostrar_prompt("E — entrar no prédio")
+		elif npc_perto != null:
 			hud.mostrar_prompt("E — falar com " + npc_perto.name)
 		else:
 			hud.esconder_prompt()
@@ -976,9 +1044,12 @@ func _input(event: InputEvent) -> void:
 		if state in ["explore", "wave", "boss"] and event is InputEventKey \
 				and event.is_pressed() and not event.is_echo() \
 				and event.physical_keycode == KEY_E:
-			var npc_e := _npc_mais_perto()
-			if npc_e != null:
-				_interagir_npc(npc_e)
+			if _porta_predio_perto():
+				_entrar_predio()
+			else:
+				var npc_e := _npc_mais_perto()
+				if npc_e != null:
+					_interagir_npc(npc_e)
 		return
 	if event is InputEventMouseButton and event.is_pressed() \
 			and event.button_index == MOUSE_BUTTON_LEFT:
@@ -1097,6 +1168,12 @@ func _enter_combat() -> void:
 	var cel_ini := _celula_de(player.global_position)
 	_zona_atual = _zona_de(cel_ini)
 	_spawn_ambiente(cel_ini)
+	if _retorno_pos != Vector2.ZERO:
+		player.global_position = _retorno_pos
+		if _retorno_vida > 0.0:
+			player.set("health", _retorno_vida)
+		_retorno_pos = Vector2.ZERO
+		_retorno_vida = 0.0
 
 
 ## Zona da cidade explorável (V3): sul residencial, parque, posto norte.
@@ -1114,6 +1191,9 @@ func _zona_de(celula: Vector2i) -> String:
 ## 260px do jogador e sempre com fade-in: ninguém pipoca na sua frente.
 func _spawn_ambiente(celula: Vector2i) -> void:
 	var zona := _zona_de(celula)
+	if zona in _zonas_povoadas:
+		return ## a zona já acordou nesta visita; voltar nela não soma moradores
+	_zonas_povoadas.append(zona)
 	var tipos := {
 		"vila_sul": [GRUNT_DATA, GRUNT_DATA],
 		"parque": [RUNNER_DATA, SPITTER_DATA, GRUNT_DATA],
@@ -1157,6 +1237,25 @@ func _spawn_ambiente(celula: Vector2i) -> void:
 		e.modulate = Color(1, 1, 1, 0)
 		var tw := create_tween()
 		tw.tween_property(e, "modulate:a", 1.0, 0.45)
+		_beat_primeiro_encontro(str(caminho))
+
+
+## Primeiro encontro com o arquétipo: o Vale nomeia o bicho e o
+## jeito de lidar, uma vez por save (a versão da exploração dos
+## beats de onda da Travessia).
+func _beat_primeiro_encontro(caminho: String) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	if caminho == SPITTER_DATA and not bool(save.call("has_flag", "dia_cidade_cuspidor")):
+		_beat_historia("Vale: Cuspidor. A barriga dele é o tanque — fica atrás de qualquer coisa.",
+			"dia_cidade_cuspidor", "")
+	elif caminho == RUNNER_DATA and not bool(save.call("has_flag", "dia_cidade_rapidos")):
+		_beat_historia("Vale: Rápido vindo aí. Ele cansa — deixa ele errar o caminho.",
+			"dia_cidade_rapidos", "")
+	elif caminho == AGENTE_DATA and not bool(save.call("has_flag", "dia_cidade_agente")):
+		_beat_historia("Vale: Agente do registro. Com o crachá do Turno 3 no peito ele baixa a arma. Sem ele, atira.",
+			"dia_cidade_agente", "")
 
 
 ## Célula de residente: sem parede e longe do jogador (260px ≈ fora do

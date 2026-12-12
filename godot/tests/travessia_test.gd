@@ -525,6 +525,12 @@ func _run() -> void:
 	player_ex.set("health", 9999.0)
 	_check(String(nivel_ex.get("state")) == "explore",
 		"após skip_intro a Cidade entra em explore (não wave)")
+	var consts_ex: Dictionary = (nivel_ex.get_script() as GDScript).get_script_constant_map()
+	var intro_ex: Array = consts_ex.get("INTRO_LINES", [])
+	_check(intro_ex.size() >= 15,
+		"abertura da Cidade conta a história completa (%d falas, CUT-05)" % intro_ex.size())
+	_check(nivel_ex.has_method("_porta_predio_perto") and nivel_ex.has_method("_entrar_predio"),
+		"Cidade tem a porta do prédio visitável (PREDIO-01)")
 	_check(nivel_ex.has_method("_zona_de")
 			and str(nivel_ex.call("_zona_de", Vector2i(15, 14))) == "vila_sul",
 		"_zona_de(15,14) é a vila_sul")
@@ -544,6 +550,16 @@ func _run() -> void:
 		if is_instance_valid(e_ex2) and not bool((e_ex2 as Node).get("dead")):
 			vivos_antes_ex += 1
 	player_ex.set("health", 9999.0)
+	# ZONA-02: a vila já povoou na intro desta visita; chamar de novo
+	# não soma morador. Limpando a lista (visita nova simulada), povoa.
+	nivel_ex.call("_spawn_ambiente", Vector2i(15, 14))
+	var vivos_repop_ex := 0
+	for e_ex6 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex6) and not bool((e_ex6 as Node).get("dead")):
+			vivos_repop_ex += 1
+	_check(vivos_repop_ex == vivos_antes_ex,
+		"zona já povoada não repovoa na mesma visita (ZONA-02: %d vivos)" % vivos_repop_ex)
+	nivel_ex.set("_zonas_povoadas", [])
 	if nivel_ex.has_method("_spawn_ambiente"):
 		nivel_ex.call("_spawn_ambiente", Vector2i(15, 14))
 	# EXPLO-02: residente nasce longe do jogador e com fade-in (medido
@@ -592,6 +608,15 @@ func _run() -> void:
 		"camada Cerca cobre o anel externo (%d células)" % cel_cerca)
 	_check(cerca_ex != null and cerca_ex.get_cell_source_id(Vector2i(15, 0)) == -1,
 		"Cerca pula as células do portão norte")
+	# PERNA-01: inimigo comum tem ciclo de caminhada de 4 frames fiado.
+	var perna_ex: Node = null
+	for e_ex7 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex7) and not bool((e_ex7 as Node).get("dead")):
+			perna_ex = e_ex7
+			break
+	var anim_ex: Node = perna_ex.get_node_or_null("BodyAnim") if perna_ex != null else null
+	_check(anim_ex != null and (anim_ex.get("walk_frames") as Array).size() == 4,
+		"inimigo comum tem ciclo de caminhada de 4 frames (PERNA-01)")
 	nivel_ex.call("_checar_zonas_historia", Vector2i(15, 1))
 	_check(save_ex != null and bool(save_ex.call("has_flag", "dia_portao_hint")),
 		"portão trancado: checar (15,1) grava dia_portao_hint")
@@ -616,6 +641,29 @@ func _run() -> void:
 	_check(nivel_ex.get_node_or_null("Bala") != null,
 		"nó Bala existe na exploração (sprite é da frente de personagens)")
 	await _liberar(nivel_ex)
+
+	# PREDIO-01: as cenas de interior montam sozinhas (piso com
+	# física, jogador, HUD da slice) e têm porta/escada interagíveis.
+	for cena_predio in ["predio_terreo", "predio_andar1"]:
+		var cena_p: PackedScene = load("res://scenes/levels/%s.tscn" % cena_predio)
+		var predio_p: Node2D = cena_p.instantiate()
+		add_child(predio_p)
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		_check(predio_p.get_node_or_null("Player") != null
+				and predio_p.get_node_or_null("HUD") != null
+				and predio_p.get_node_or_null("Piso") != null,
+			"%s monta piso, jogador e HUD" % cena_predio)
+		_check(predio_p.has_method("_interagivel"),
+			"%s tem interações de porta e escada" % cena_predio)
+		var moradores_p := 0
+		for m_p in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(m_p) and (m_p as Node).get_parent() == predio_p:
+				moradores_p += 1
+		_check(moradores_p >= 2, "%s tem moradores próprios (%d)" % [cena_predio, moradores_p])
+		predio_p.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 	_limpar_estado_teste()
 	run.set("mode", "campaign")
