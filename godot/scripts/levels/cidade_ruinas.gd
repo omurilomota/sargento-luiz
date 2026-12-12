@@ -71,6 +71,10 @@ var _bot_next_in: float = 2.0
 var _fila_spawn: Array = [] ## caminhos de EnemyData aguardando o gotejamento
 var _spawn_timer: float = 0.0
 var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
+var _zona_atual: String = ""
+var _ambiente_left: float = 0.0
+var _interior_nodes: Array = [] ## loot/móveis/corpo visíveis só com o jogador dentro
+var _jogador_em_casa: bool = false
 var _protegido: Node2D = null ## mensageiro da Travessia (perda permanente)
 var _bala: Node2D = null
 var _bala_morto: bool = false
@@ -247,7 +251,7 @@ const CASAS: Array = [
 		"beat": "Vale: Essa era a casa do sargento Almeida. A porta dele nunca trancava.",
 		"flag": "dia_casa_almeida", "diario": "A casa do Almeida. A porta nunca trancava."},
 	{"x1": 17, "y1": 8, "x2": 21, "y2": 11, "porta": Vector2i(19, 11),
-		"movel": Vector2i(18, 9), "movel_kind": "barrel", "loot_pos": Vector2i(20, 10),
+		"movel": Vector2i(18, 9), "movel_kind": "crate", "loot_pos": Vector2i(20, 10),
 		"loot": "energia",
 		"beat": "Nivaldo: Portão elétrico, chefe. Sem bateria e sem o crachá do Turno 3, não abre nem com reza.",
 		"flag": "dia_nivaldo", "diario": "O Nivaldo cuida da garagem. O portão norte é elétrico."},
@@ -262,7 +266,7 @@ const CASAS: Array = [
 		"beat": "Zuleica: Terceiro andar é meu, o resto é do silêncio. Senta que eu conto o mundo.",
 		"flag": "dia_zuleica", "diario": "A Zuleica escuta o mundo de um quarto sem luz."},
 	{"x1": 3, "y1": 8, "x2": 6, "y2": 11, "porta": Vector2i(5, 11),
-		"movel": Vector2i(4, 9), "movel_kind": "barrel", "loot_pos": Vector2i(5, 10),
+		"movel": Vector2i(4, 9), "movel_kind": "crate", "loot_pos": Vector2i(5, 10),
 		"loot": "shotgun_recusa",
 		"beat": "Vale: Carta na mesa. Compareça ao turno 3. O número raspado do braço.",
 		"flag": "dia_recusa", "diario": "A casa da recusa. O número raspado do braço."},
@@ -326,7 +330,9 @@ func _montar_casas_e_parque() -> void:
 				walls.set_cell(Vector2i(x, y), 0, Vector2i.ZERO)
 		walls.set_cell(casa["porta"], 0, Vector2i.ZERO)
 		if str(casa["movel_kind"]) != "":
-			_spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
+			var movel_novo := _spawn_prop_cidade(str(casa["movel_kind"]), casa["movel"])
+			_interior_nodes.append(movel_novo)
+			movel_novo.visible = false
 		_spawn_loot_cidade(str(casa["loot"]), casa["loot_pos"])
 	# Barricada inicial: porta com móvel encostado (persistente por contador).
 	for i in range(CASAS.size()):
@@ -337,8 +343,8 @@ func _montar_casas_e_parque() -> void:
 		_spawn_loot_cidade("barricada_%d" % i, porta_b, Vector2(0, -18))
 	_spawn_corpo_tiago()
 	_spawn_nivaldo()
-	_spawn_npc_cidade("Célia", "npcs/celia_stand", Vector2i(11, 9))
-	_spawn_npc_cidade("Zuleica", "npcs/zuleica_stand", Vector2i(12, 3))
+	_spawn_npc_cidade("Célia", "characters/celia_stand", Vector2i(11, 9))
+	_spawn_npc_cidade("Zuleica", "characters/zuleica_stand", Vector2i(12, 3))
 	_spawn_loot_cidade("troca_nivaldo", Vector2i(18, 10))
 	_spawn_loot_cidade("troca_celia", Vector2i(11, 12), Vector2(0, -18))
 	_spawn_bala()
@@ -355,9 +361,9 @@ func _spawn_npc_cidade(nome: String, sprite_base: String, celula: Vector2i) -> v
 	npc.collision_mask = 1
 	var spr := Sprite2D.new()
 	spr.name = "Body"
-	# "npcs/..." = sprite do elenco gerado (gen_npcs.py); resto = pack.
+	# "characters/..." = sprite desenhado do zero (gen_characters.py); resto = pack.
 	var caminho_spr := ("res://assets/sprites/%s.png" % sprite_base) \
-		if sprite_base.begins_with("npcs/") \
+		if sprite_base.contains("/") \
 		else ("res://assets/sprites/player/%s.png" % sprite_base)
 	spr.texture = load(caminho_spr)
 	spr.scale = Vector2(0.9, 0.9)
@@ -413,10 +419,11 @@ func _spawn_helicoptero() -> void:
 	corpo.name = "Helicoptero"
 	corpo.global_position = Vector2(7.5 * 64.0, 3.5 * 64.0)
 	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/sprites/props/foguete.png")
-	spr.modulate = Color(0.4, 0.38, 0.35)
-	spr.rotation = 1.25
-	spr.scale = Vector2(0.5, 0.5)
+	# Carcaça de carro virada: sucata de veículo, não foguete no parque.
+	spr.texture = load("res://assets/sprites/props/carro_00.png")
+	spr.modulate = Color(0.35, 0.33, 0.3)
+	spr.rotation = 0.4
+	spr.scale = Vector2(0.8, 0.8)
 	corpo.add_child(spr)
 	add_child(corpo)
 	_spawn_loot_cidade("helicoptero", Vector2i(7, 3), Vector2(30, 12))
@@ -517,7 +524,7 @@ func _spawn_corpo_tiago() -> void:
 	corpo.name = "CorpoTiago"
 	corpo.global_position = Vector2(12.5 * 64.0, 14.5 * 64.0)
 	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/sprites/npcs/tiago_stand.png")
+	spr.texture = load("res://assets/sprites/characters/tiago_stand.png")
 	spr.modulate = Color(0.45, 0.42, 0.38)
 	spr.rotation = 1.45
 	spr.scale = Vector2(0.9, 0.9)
@@ -537,7 +544,7 @@ func _spawn_nivaldo() -> void:
 	npc.collision_mask = 1
 	var spr := Sprite2D.new()
 	spr.name = "Body"
-	spr.texture = load("res://assets/sprites/npcs/nivaldo_stand.png")
+	spr.texture = load("res://assets/sprites/characters/nivaldo_stand.png")
 	spr.scale = Vector2(0.9, 0.9)
 	npc.add_child(spr)
 	var forma := CollisionShape2D.new()
@@ -610,6 +617,13 @@ func _spawn_loot_cidade(kind: String, celula: Vector2i, desloc := Vector2.ZERO) 
 				p.set("tinta", Color(1.0, 0.9, 0.7))
 	p.global_position = Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0) + desloc
 	add_child(p)
+	for casa_l in CASAS:
+		var ret_l := Rect2i(int(casa_l["x1"]), int(casa_l["y1"]),
+			int(casa_l["x2"]) - int(casa_l["x1"]) + 1, int(casa_l["y2"]) - int(casa_l["y1"]) + 1)
+		if ret_l.has_point(celula):
+			_interior_nodes.append(p)
+			p.visible = _jogador_em_casa
+			break
 	p.coletado.connect(_ao_coletar_loot.bind(kind))
 
 
@@ -802,7 +816,7 @@ func _checar_zonas_historia(celula: Vector2i) -> void:
 	var save := get_node_or_null("/root/SaveSystem")
 	if save == null:
 		return
-	# Portão norte: trancado avisa uma vez; aberto, sair avança a travessia.
+	# Portão norte: trancado avisa ao encostar do lado de dentro; aberto, sair avança.
 	if celula.y == 0 and celula.x in [15, 16]:
 		if bool(save.call("has_flag", "portao_aberto")):
 			_sair_pelo_portao()
@@ -810,6 +824,34 @@ func _checar_zonas_historia(celula: Vector2i) -> void:
 			_beat_historia("Vale: Portão norte trancado. O crachá do Turno 3 abre — e a bateria dele tá no helicóptero do parque.",
 				"dia_portao_hint", "")
 		return
+	if celula.y == 1 and celula.x in [15, 16] \
+			and not bool(save.call("has_flag", "portao_aberto")) \
+			and not bool(save.call("has_flag", "dia_portao_hint")):
+		_beat_historia("Vale: Portão norte trancado. O crachá do Turno 3 abre — e a bateria dele tá no helicóptero do parque.",
+			"dia_portao_hint", "")
+	# Interior só se revela com o jogador dentro do retângulo da casa.
+	var dentro_casa := false
+	for casa in CASAS:
+		var ret_c := Rect2i(int(casa["x1"]), int(casa["y1"]),
+			int(casa["x2"]) - int(casa["x1"]) + 1, int(casa["y2"]) - int(casa["y1"]) + 1)
+		if ret_c.has_point(celula):
+			dentro_casa = true
+			break
+	_jogador_em_casa = dentro_casa
+	for n_interior in _interior_nodes:
+		if is_instance_valid(n_interior):
+			(n_interior as CanvasItem).visible = dentro_casa
+	# Zona nova: residentes do lugar acordam; posto norte com bateria chama o Vigia.
+	var zona_now := _zona_de(celula)
+	if zona_now != _zona_atual and zona_now != "":
+		_zona_atual = zona_now
+		_spawn_ambiente(celula)
+		if zona_now == "posto_norte" and not _boss_alive \
+				and bool(save.call("has_flag", "item_bateria")) \
+				and not bool(save.call("has_flag", "dia_vigia_desceu")):
+			save.call("add_flag", "dia_vigia_desceu")
+			hud.radio_line("Vale: A praça do Vigia. Ele desce quando ouve o crachá — atrás de cobertura.")
+			_spawn_boss()
 	for casa in CASAS:
 		var ret := Rect2i(int(casa["x1"]), int(casa["y1"]),
 			int(casa["x2"]) - int(casa["x1"]) + 1, int(casa["y2"]) - int(casa["y1"]) + 1)
@@ -859,6 +901,19 @@ func _process(delta: float) -> void:
 	_ruido = maxf(0.0, _ruido - delta * 0.12)
 	_tick_radio_noticias(delta)
 	_tick_coleira(delta)
+	if state == "explore":
+		_ambiente_left -= delta
+		if _ambiente_left <= 0.0:
+			_ambiente_left = 1.0
+			if _ruido > 0.8 and _enemies_alive < 10:
+				_ruido = 0.55
+				_spawn_enemy(load(GRUNT_DATA))
+				hud.toast("O barulho chamou eles")
+		var npc_perto := _npc_mais_perto()
+		if npc_perto != null:
+			hud.mostrar_prompt("E — falar com " + npc_perto.name)
+		else:
+			hud.esconder_prompt()
 	if state == "wave":
 		_tick_spawn_travessia(delta)
 	_atualizar_hud(delta)
@@ -875,6 +930,13 @@ func _process(delta: float) -> void:
 ## ser engolido por um Control e o boneco ficava estatico na intro.
 func _input(event: InputEvent) -> void:
 	if state != "intro":
+		# E perto de NPC: conversa na caixa grande (fila do slice_hud).
+		if state in ["explore", "wave", "boss"] and event is InputEventKey \
+				and event.is_pressed() and not event.is_echo() \
+				and event.physical_keycode == KEY_E:
+			var npc_e := _npc_mais_perto()
+			if npc_e != null:
+				_interagir_npc(npc_e)
 		return
 	if event is InputEventMouseButton and event.is_pressed() \
 			and event.button_index == MOUSE_BUTTON_LEFT:
@@ -980,14 +1042,89 @@ func _enter_combat() -> void:
 	_audio("play_music", "combat_ruinas")
 	_combat_time = 0.0
 	hud.set_hint("")
-	state = "wave"
+	# Exploração (V3): sem onda obrigatória — zumbi mora no lugar e acorda
+	# com ruído; a missão é a espinha, não o timer.
+	state = "explore"
+	hud.set_objective("Reagrupar — a cidade é o caminho até o portão norte")
 	player.set_physics_process(true)
 	if _player2 != null:
 		_player2.set_physics_process(true)
 	_spawn_protegido_travessia()
 	_beat_historia("Vale: O pátio tá cheio deles. Não para de andar.",
 		"dia_cidade_patio", "O pátio do quartel. Sete caras, nenhum se mexe.")
-	_start_wave(0)
+	var cel_ini := _celula_de(player.global_position)
+	_zona_atual = _zona_de(cel_ini)
+	_spawn_ambiente(cel_ini)
+
+
+## Zona da cidade explorável (V3): sul residencial, parque, posto norte.
+func _zona_de(celula: Vector2i) -> String:
+	if PARQUE_RECT.has_point(celula):
+		return "parque"
+	if celula.y <= 7 and celula.x >= 12:
+		return "posto_norte"
+	return "vila_sul"
+
+
+## Residentes do lugar: entram pela borda da zona quando você chega —
+## zumbi mora onde mora, não nasce em fila de onda.
+func _spawn_ambiente(celula: Vector2i) -> void:
+	var zona := _zona_de(celula)
+	var quantos := {"vila_sul": 3, "parque": 4, "posto_norte": 4}
+	var tipos := {
+		"vila_sul": [GRUNT_DATA, GRUNT_DATA, RUNNER_DATA],
+		"parque": [RUNNER_DATA, RUNNER_DATA, SPITTER_DATA, GRUNT_DATA],
+		"posto_norte": [AGENTE_DATA, AGENTE_DATA, GRUNT_DATA, SPITTER_DATA],
+	}
+	var ret := Rect2i(1, 1, 28, 18) if zona == "vila_sul" \
+		else PARQUE_RECT if zona == "parque" else Rect2i(12, 0, 18, 8)
+	for caminho in tipos.get(zona, []):
+		if _enemies_alive >= 10:
+			return
+		for _tentativa in range(12):
+			var alvo := Vector2i(randi_range(ret.position.x, ret.position.x + ret.size.x - 1),
+				randi_range(ret.position.y, ret.position.y + ret.size.y - 1))
+			if walls.get_cell_source_id(alvo) == 1:
+				continue
+			var e := _spawn_enemy(load(str(caminho)))
+			e.global_position = Vector2((float(alvo.x) + 0.5) * 64.0, (float(alvo.y) + 0.5) * 64.0)
+			break
+
+
+## Interação com NPC (tecla E perto): fala na caixa com retrato; a primeira
+## conversa do Nivaldo avança a missão da cancela no TAB.
+func _interagir_npc(npc: Node2D) -> bool:
+	if npc == null or not is_instance_valid(npc) \
+			or player.global_position.distance_to(npc.global_position) > 56.0:
+		return false
+	var linhas: Array = []
+	match npc.name:
+		"Nivaldo":
+			linhas = ["Portão elétrico, chefe. Bateria e o crachá do Turno 3 — sem os dois, nem reza abre.",
+				"Sucata eu troco por calibre grosso. Três por doze, sem choro."]
+		"Célia":
+			linhas = ["Se tá vivo, deita. Essa maca é minha desde antes do céu cair.",
+				"Curativo custa 2 de sucata. Não é preço — é material contado."]
+		"Zuleica":
+			linhas = ["Ouve. O mundo ainda fala, só fala baixo.",
+				"Quando eu ligar o que falta, você ouve os outros campos também."]
+		_:
+			return false
+	hud.falar_como(npc.name, linhas)
+	return true
+
+
+func _npc_mais_perto() -> Node2D:
+	var melhor: Node2D = null
+	var melhor_d := 56.0
+	for nome in ["Nivaldo", "Célia", "Zuleica"]:
+		var n := get_node_or_null(nome) as Node2D
+		if n != null and is_instance_valid(n):
+			var d := player.global_position.distance_to(n.global_position)
+			if d < melhor_d:
+				melhor_d = d
+				melhor = n
+	return melhor
 
 
 ## Beat de história no mundo: fala curta de rádio no lugar onde acontece
@@ -999,12 +1136,11 @@ func _beat_historia(texto: String, flag: String, diario: String) -> void:
 
 
 func _registrar_diario(flag: String, texto: String) -> void:
-	if texto == "":
-		return
 	var save := get_node_or_null("/root/SaveSystem")
 	if save != null and not bool(save.call("has_flag", flag)):
-		save.call("add_flag", flag)
-		save.call("add_diary", texto)
+		save.call("add_flag", flag) ## flag grava mesmo sem texto de diário
+		if texto != "":
+			save.call("add_diary", texto)
 
 
 ## Mensageiro do batalhão do norte (só Travessia): acompanha o jogador e

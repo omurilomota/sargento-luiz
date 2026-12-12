@@ -54,7 +54,7 @@ func _ready() -> void:
 		await _clicar_em(painel.get_global_rect().get_center())
 		if String(nivel.get("state")) == "wave":
 			break
-	_check(String(nivel.get("state")) == "wave", "cliques na dialogo abrem o combate")
+	_check(String(nivel.get("state")) == "explore", "cliques na dialogo abrem a exploração")
 	_check(player.is_physics_processing(), "fisica do player ligada apos a intro")
 
 	var antes := player.global_position

@@ -195,10 +195,10 @@ func _run() -> void:
 	player.global_position = Vector2(992, 928)
 	player.set("health", float(player.get("max_health")))
 
-	# Ritmo: fila da onda traz o agente (arquétipo novo da onda 1).
-	var fila: Array = nivel.get("_fila_spawn")
-	_check(fila.has("res://data/enemies/agente.tres") or _agente_vivo() != null,
-		"onda 1 traz agente registrado na fila ou em campo")
+	# Exploração: registrado mora no posto norte (não é mais onda 1).
+	nivel.call("_spawn_ambiente", Vector2i(15, 2))
+	_check(_agente_vivo() != null,
+		"posto norte tem agente registrado residente")
 	# Arquétipo novo da onda 3: a fila montada contém corredor.
 	nivel.call("_start_wave", 2)
 	var fila3: Array = nivel.get("_fila_spawn")
@@ -508,6 +508,75 @@ func _run() -> void:
 		and String(ponte.get("state")) == "shop",
 		"Ponte sem chefe: o pedido de chefe abre a loja direto")
 	await _liberar(ponte)
+
+	# Exploração: estado explore, zonas, residentes, portão trancado, NPC e Bala.
+	_limpar_estado_teste()
+	var save_ex := _save()
+	if save_ex != null:
+		var d_ex: Dictionary = save_ex.get("data")
+		var fl_ex: Array = d_ex.get("story_flags", [])
+		for f_ex in ["portao_aberto", "cracha_vigia", "item_bateria", "dia_portao_hint"]:
+			fl_ex.erase(f_ex)
+		d_ex["story_flags"] = fl_ex
+		save_ex.call("save_data")
+	var nivel_ex := await _instanciar_cidade()
+	var player_ex := nivel_ex.get_node("Player") as Node2D
+	player_ex.set("health", 9999.0)
+	_check(String(nivel_ex.get("state")) == "explore",
+		"após skip_intro a Cidade entra em explore (não wave)")
+	_check(nivel_ex.has_method("_zona_de")
+			and str(nivel_ex.call("_zona_de", Vector2i(15, 14))) == "vila_sul",
+		"_zona_de(15,14) é a vila_sul")
+	_check(nivel_ex.has_method("_zona_de")
+			and str(nivel_ex.call("_zona_de", Vector2i(5, 3))) == "parque",
+		"_zona_de(5,3) é o parque")
+	_check(nivel_ex.has_method("_zona_de")
+			and str(nivel_ex.call("_zona_de", Vector2i(15, 2))) == "posto_norte",
+		"_zona_de(15,2) é o posto_norte")
+	for e_ex in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex):
+			e_ex.call("take_damage", 99999.0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var vivos_antes_ex := 0
+	for e_ex2 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex2) and not bool((e_ex2 as Node).get("dead")):
+			vivos_antes_ex += 1
+	player_ex.set("health", 9999.0)
+	if nivel_ex.has_method("_spawn_ambiente"):
+		nivel_ex.call("_spawn_ambiente", Vector2i(15, 14))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var vivos_depois_ex := 0
+	for e_ex3 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex3) and not bool((e_ex3 as Node).get("dead")):
+			vivos_depois_ex += 1
+	_check(vivos_depois_ex - vivos_antes_ex >= 2,
+		"_spawn_ambiente na vila_sul traz ao menos 2 residentes")
+	nivel_ex.call("_checar_zonas_historia", Vector2i(15, 1))
+	_check(save_ex != null and bool(save_ex.call("has_flag", "dia_portao_hint")),
+		"portão trancado: checar (15,1) grava dia_portao_hint")
+	var nivaldo_ex := nivel_ex.get_node_or_null("Nivaldo") as Node2D
+	_check(nivaldo_ex != null, "NPC por nome: Nivaldo existe na cena")
+	var hud_ex := nivel_ex.get_node("HUD")
+	if nivaldo_ex != null:
+		player_ex.global_position = nivaldo_ex.global_position + Vector2(40, 0)
+	player_ex.set("health", 9999.0)
+	_check(nivel_ex.has_method("_interagir_npc")
+			and nivel_ex.call("_interagir_npc", nivaldo_ex) == true,
+		"_interagir_npc(Nivaldo) de perto responde true")
+	_check(hud_ex != null and hud_ex.has_method("esta_falando")
+			and bool(hud_ex.call("esta_falando")),
+		"HUD está falando depois de interagir com o Nivaldo")
+	var clique_ex := InputEventMouseButton.new()
+	clique_ex.button_index = MOUSE_BUTTON_LEFT
+	clique_ex.pressed = true
+	get_viewport().push_input(clique_ex)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(nivel_ex.get_node_or_null("Bala") != null,
+		"nó Bala existe na exploração (sprite é da frente de personagens)")
+	await _liberar(nivel_ex)
 
 	_limpar_estado_teste()
 	run.set("mode", "campaign")

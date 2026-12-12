@@ -35,8 +35,8 @@ func _ready() -> void:
 	_check(minimap != null, "minimapa montado no HUD")
 	_check(minimap != null and (minimap.get("walls") as Array).size() > 100,
 		"minimapa recebeu as paredes do TileMapLayer")
-	_check(minimap != null and (minimap.get("enemy_positions") as Array).size() >= 4,
-		"minimapa recebeu os inimigos da onda 1")
+	_check(minimap != null and (minimap.get("enemy_positions") as Array).size() >= 2,
+		"minimapa recebeu os residentes da vila sul (exploração)")
 
 	var shield_label := hud.get("_shield_label") as Label
 	_check(shield_label != null and shield_label.text.contains("●●●"),

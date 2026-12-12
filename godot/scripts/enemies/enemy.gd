@@ -265,14 +265,16 @@ func _gosma(qtd: int, decalque: bool = false) -> void:
 	while existentes.size() > 40:
 		(existentes[0] as Node).queue_free()
 		existentes.remove_at(0)
-	for i in range(qtd):
+	var cor_base := data.goo_color.lerp(Color8(106, 122, 90), 0.45) ## #6A7A5A: dessatura a gosma
+	var spray_qtd := mini(qtd, 2) if not decalque else qtd ## hit contido em 2; morte mantem o contador
+	for i in range(spray_qtd):
 		var s := Sprite2D.new()
 		s.texture = GOSMA_TEX
-		var cor := data.goo_color
-		cor.a = 0.85
+		var cor := cor_base
+		cor.a = 0.55
 		s.modulate = cor
 		s.rotation = randf() * TAU
-		s.scale = Vector2(0.4, 0.4) * randf_range(0.7, 1.3)
+		s.scale = Vector2.ONE * randf_range(0.28, 0.4)
 		host.add_child(s)
 		s.add_to_group("goo")
 		s.global_position = global_position + Vector2(randf_range(-12.0, 12.0), randf_range(-12.0, 12.0))
@@ -285,10 +287,10 @@ func _gosma(qtd: int, decalque: bool = false) -> void:
 	if decalque:
 		var d := Sprite2D.new()
 		d.texture = GOSMA_TEX
-		var cor2 := data.goo_color
-		cor2 = Color(cor2.r * 0.7, cor2.g * 0.7, cor2.b * 0.7, 0.5)
+		var cor2 := cor_base
+		cor2.a = 0.30
 		d.modulate = cor2
-		d.scale = Vector2(1.7, 0.6)
+		d.scale = Vector2(0.9, 0.55)
 		d.rotation = randf() * TAU
 		host.add_child(d)
 		d.add_to_group("goo")

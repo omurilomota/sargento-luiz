@@ -26,7 +26,7 @@ def desgastar(caminho: Path) -> None:
     camada = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(camada)
     # Manchas de uso: elipses suaves claras/escuras.
-    for _ in range(rng.randint(8, 14)):
+    for _ in range(rng.randint(4, 7)):
         cx, cy = rng.uniform(0, w), rng.uniform(0, h)
         rx, ry = rng.uniform(8, 26), rng.uniform(6, 18)
         escura = rng.random() < 0.6
@@ -40,11 +40,11 @@ def desgastar(caminho: Path) -> None:
     for _ in range(rng.randint(2, 4)):
         x, y = rng.uniform(4, w - 4), rng.uniform(4, h - 4)
         ang = rng.uniform(0, 6.28)
-        for _passo in range(rng.randint(8, 20)):
+        for _passo in range(rng.randint(4, 10)):
             ang += rng.uniform(-0.6, 0.6)
             nx = min(max(x + 3 * math.cos(ang), 1), w - 1)
             ny = min(max(y + 3 * math.sin(ang), 1), h - 1)
-            d.line([x, y, nx, ny], fill=(28, 22, 15, 200), width=1)
+            d.line([x, y, nx, ny], fill=(28, 22, 15, 100), width=1)
             x, y = nx, ny
     # Borda levemente mais escura (assenta o tile no conjunto).
     px = img.load()
