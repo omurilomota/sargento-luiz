@@ -35,17 +35,26 @@ const WAVES: Array = [
 	{"grunt": 5, "spitter": 2, "runner": 0, "agente": 1},
 	{"grunt": 6, "spitter": 3, "runner": 3, "agente": 2},
 ]
-## Intro enxuta: o resto da história mora no mundo (beats de rádio por
-## onda/chefe e entradas de diário — ver _beat_historia).
+## Abertura com a história completa da fase (mesma versão de
+## intro_lines.gd#cidade): o jogador aprende quem é o Vale, o que
+## sobrou do esquadrão e por que atravessar o país antes do 1º tiro.
+## O resto mora no mundo (beats de rádio por lugar e diário).
 const INTRO_LINES: Array[String] = [
 	"O quartel caiu de madrugada. Luiz acorda debaixo de uma viga, com o rádio chiando no bolso.",
-	"Sete caras do esquadrão no pátio. Nenhum se mexe.",
+	"Sete caras do esquadrão no pátio. Nenhum se mexe. O cheiro vem antes da luz.",
 	"Rádio: [ TRANSMISSÃO INTERCEPTADA — 12/03/2087 ]",
 	"Vale: Alpha-1, aqui é Vale. Se você tá me ouvindo, você é o que sobrou.",
-	"Luiz: Ouvi, comandante. Sete no meu pátio. Todos meus.",
-	"Vale: O batalhão do norte ainda marca ponto no mapa. Atravessa o país, Luiz. É a única ordem que me resta.",
+	"Luiz: Ouvi, comandante. Sete no pátio. Todos meus.",
+	"Vale: ...Porra. Luiz, escuta. O batalhão do norte ainda marca ponto no mapa.",
+	"Luiz: O norte. Isso é atravessar o país inteiro.",
+	"Vale: Atravessa. É a única ordem que me resta. Chegue no outro batalhão, Luiz.",
 	"Luiz: E se não tiver ninguém lá?",
 	"Vale: Aí você para. Me conta. Mas você vai. Vai por eles.",
+	"Ele cobre o rosto do mais novo com a própria farda antes de sair. A farda fica pesada de terra.",
+	"Luiz: Nunca mais vai ser a mesma coisa. Cidade que sempre amei.",
+	"Luiz: Isso aqui parece uma série cara. Não é possível que eu tenho de passar por isso.",
+	"No horizonte, o céu fecha pesado do lado do mar. Um vento quente empurra a poeira contra as pernas dele.",
+	"Luiz: Esse vento não promete nada. Melhor andar logo.",
 ]
 
 var state: String = "intro" ## intro | wave | boss | shop | done | gameover
@@ -1161,6 +1170,25 @@ func _spawn_ambiente(celula: Vector2i) -> void:
 		e.modulate = Color(1, 1, 1, 0)
 		var tw := create_tween()
 		tw.tween_property(e, "modulate:a", 1.0, 0.45)
+		_beat_primeiro_encontro(str(caminho))
+
+
+## Primeiro encontro com o arquétipo: o Vale nomeia o bicho e o
+## jeito de lidar, uma vez por save (a versão da exploração dos
+## beats de onda da Travessia).
+func _beat_primeiro_encontro(caminho: String) -> void:
+	var save := get_node_or_null("/root/SaveSystem")
+	if save == null:
+		return
+	if caminho == SPITTER_DATA and not bool(save.call("has_flag", "dia_cidade_cuspidor")):
+		_beat_historia("Vale: Cuspidor. A barriga dele é o tanque — fica atrás de qualquer coisa.",
+			"dia_cidade_cuspidor", "")
+	elif caminho == RUNNER_DATA and not bool(save.call("has_flag", "dia_cidade_rapidos")):
+		_beat_historia("Vale: Rápido vindo aí. Ele cansa — deixa ele errar o caminho.",
+			"dia_cidade_rapidos", "")
+	elif caminho == AGENTE_DATA and not bool(save.call("has_flag", "dia_cidade_agente")):
+		_beat_historia("Vale: Agente do registro. Com o crachá do Turno 3 no peito ele baixa a arma. Sem ele, atira.",
+			"dia_cidade_agente", "")
 
 
 ## Célula de residente: sem parede e longe do jogador (260px ≈ fora do
