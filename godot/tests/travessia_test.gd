@@ -32,7 +32,8 @@ func _limpar_estado_teste() -> void:
 		flags.erase(f)
 	var limpas: Array = []
 	for f in flags:
-		if not str(f).begins_with("vasculhado_"):
+		var fs := str(f)
+		if not fs.begins_with("vasculhado_") and not fs.begins_with("dia_"):
 			limpas.append(f)
 	flags = limpas
 	var contadores: Dictionary = d.get("counters", {})
@@ -545,6 +546,20 @@ func _run() -> void:
 	player_ex.set("health", 9999.0)
 	if nivel_ex.has_method("_spawn_ambiente"):
 		nivel_ex.call("_spawn_ambiente", Vector2i(15, 14))
+	# EXPLO-02: residente nasce longe do jogador e com fade-in (medido
+	# no mesmo frame em que nasce, antes de andar qualquer passo).
+	var dist_min_ex := 1e9
+	var fade_ex := false
+	for e_ex4 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex4) and not bool((e_ex4 as Node).get("dead")):
+			var ne_ex := e_ex4 as Node2D
+			dist_min_ex = minf(dist_min_ex,
+				ne_ex.global_position.distance_to(player_ex.global_position))
+			if (ne_ex as CanvasItem).modulate.a < 0.99:
+				fade_ex = true
+	_check(dist_min_ex >= 240.0,
+		"residente nasce a 260px+ do jogador (mínimo medido %.0f)" % dist_min_ex)
+	_check(fade_ex, "residente nasce com fade-in (alfa < 1 no nascimento)")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var vivos_depois_ex := 0
@@ -553,6 +568,30 @@ func _run() -> void:
 			vivos_depois_ex += 1
 	_check(vivos_depois_ex - vivos_antes_ex >= 2,
 		"_spawn_ambiente na vila_sul traz ao menos 2 residentes")
+	# SPARK-01: cor do impacto pelo material (corpo oliva, parede poeira).
+	var proj_ex: Node = (load("res://scenes/projectiles/projectile.tscn") as PackedScene).instantiate()
+	add_child(proj_ex)
+	var inimigo_ex: Node = null
+	for e_ex5 in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_ex5) and not bool((e_ex5 as Node).get("dead")):
+			inimigo_ex = e_ex5
+			break
+	var mat_corpo: Array = proj_ex.call("_cor_do_material", inimigo_ex)
+	var mat_parede: Array = proj_ex.call("_cor_do_material", null)
+	_check(inimigo_ex != null and (mat_corpo[0] as Color) == Color(0.42, 0.48, 0.30),
+		"tiro em corpo usa gosma oliva no impacto")
+	_check((mat_parede[0] as Color) == Color(0.58, 0.55, 0.48) and int(mat_parede[1]) == 4,
+		"tiro em parede usa poeira cinza em 4 partículas")
+	proj_ex.queue_free()
+	# CERCA-01: camada de cerca cobre o anel externo e pula o portão.
+	var cerca_ex := nivel_ex.get_node_or_null("Cerca") as TileMapLayer
+	var cel_cerca := 0
+	if cerca_ex != null:
+		cel_cerca = cerca_ex.get_used_cells().size()
+	_check(cerca_ex != null and cel_cerca >= 80,
+		"camada Cerca cobre o anel externo (%d células)" % cel_cerca)
+	_check(cerca_ex != null and cerca_ex.get_cell_source_id(Vector2i(15, 0)) == -1,
+		"Cerca pula as células do portão norte")
 	nivel_ex.call("_checar_zonas_historia", Vector2i(15, 1))
 	_check(save_ex != null and bool(save_ex.call("has_flag", "dia_portao_hint")),
 		"portão trancado: checar (15,1) grava dia_portao_hint")

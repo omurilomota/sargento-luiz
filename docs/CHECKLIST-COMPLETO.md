@@ -90,6 +90,10 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] NPC-01 Interação com NPC: prompt E, diálogo na caixa com avanço, troca por sucata no ato | evidência: godot/scripts/ui/slice_hud.gd#falar_como
 - [done] CASA-03 Interiores se revelam só ao entrar; cadeiras sem explosão no lugar de barris-móveis | evidência: godot/scripts/levels/cidade_ruinas.gd#_checar_zonas_historia
 - [done] GODOT47-01 Remover o Godot 4.7 do PC (sobra só a 4.8) | evidência: docs/REGRAS-DO-PRODUTO.md#Travessia
+- [done] EXPLO-02 Densidade e nascimento com sentido: menos residentes, longe do jogador, fade-in | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_ambiente
+- [done] SPARK-01 Impacto com cor por material (laranja no carro, gosma no corpo, poeira na parede) | evidência: godot/scripts/projectiles/projectile.gd#_spawn_spark
+- [done] CERCA-01 Borda da Cidade vira cerca gerada, não fachada de prédio | evidência: godot/tools/gen_fence.py
+- [done] CHAR-03 Resto dos tipos de inimigo e poses do Rios desenhados do zero | evidência: godot/tools/gen_characters.py
 - [done] ARTE-01 Bíblia de estilo + normalização de todos os sprites (paleta, contorno, saturação) | evidência: docs/ESTILO.md
 - [done] ARTE-02 Pisos/paredes novos sob a bíblia (variantes com desgaste geradas, normalizadas) | evidência: godot/tools/gen_floors.py
 - [done] PORTAO-01 Fluxo pós-Vigia: fechar a loja não avança — quem atravessa é o portão norte | evidência: godot/scripts/levels/cidade_ruinas.gd#_finish_slice

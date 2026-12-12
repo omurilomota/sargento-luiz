@@ -70,6 +70,11 @@ func _run() -> void:
 	# Com a bateria, entrar no posto norte desce o VIGIA na praça dele.
 	var save_bat := get_node_or_null("/root/SaveSystem")
 	if save_bat != null:
+		var d_bat: Dictionary = save_bat.get("data")
+		var flags_bat: Array = d_bat.get("story_flags", [])
+		flags_bat.erase("dia_vigia_desceu")
+		d_bat["story_flags"] = flags_bat
+		save_bat.call("save_data")
 		save_bat.call("add_flag", "item_bateria")
 	var player_ini := nivel.get_node("Player") as Node2D
 	player_ini.global_position = Vector2(15.5 * 64.0, 2.5 * 64.0)

@@ -89,16 +89,17 @@ func _resolve_hit(hit: Dictionary) -> void:
 		_explode_at(pos)
 		return
 	var collider: Object = hit["collider"]
+	var material := _cor_do_material(collider)
 	if collider != null and collider.has_method("take_damage"):
 		collider.call("take_damage", damage, faction)
 		# Pierce: atravessa ate 2 inimigos (nunca parede/prop).
 		if pierce and _hits_done < 2 and (collider as Node).is_in_group("enemies"):
 			_hits_done += 1
 			_last_rid = (collider as CollisionObject2D).get_rid()
-			_spawn_spark(pos, false)
+			_spawn_spark(pos, false, material[0], int(material[1]), float(material[2]))
 			global_position = pos + direction * 6.0
 			return
-	_spawn_spark(pos, false)
+	_spawn_spark(pos, false, material[0], int(material[1]), float(material[2]))
 	queue_free()
 
 
@@ -119,8 +120,32 @@ func _explode_at(pos: Vector2) -> void:
 	queue_free()
 
 
-func _spawn_spark(pos: Vector2, big: bool) -> void:
+## Cor e peso do impacto pelo material atingido: corpo ganha gosma
+## escura e pouca, carro faísca laranja (metal), parede só poeira
+## cinza em 4 partículas. O branco padrão era o spark sem cor — lia
+## como "negócio branco" batendo em qualquer coisa.
+func _cor_do_material(colisor: Object) -> Array:
+	if colisor != null and (colisor as Node).is_in_group("enemies"):
+		return [Color(0.42, 0.48, 0.30), 6, 0.8]
+	if colisor != null and (colisor as Node).is_in_group("player"):
+		return [Color(0.55, 0.35, 0.28), 6, 0.8]
+	if colisor != null and (colisor as Node).is_in_group("props"):
+		var tipo_prop := ""
+		if "kind" in colisor:
+			tipo_prop = str((colisor as Object).get("kind"))
+		if tipo_prop == "car":
+			return [Color(1.0, 0.60, 0.24), 12, 1.3]
+		return [Color(0.85, 0.62, 0.32), 8, 1.0]
+	return [Color(0.58, 0.55, 0.48), 4, 0.7]
+
+
+func _spawn_spark(pos: Vector2, big: bool, cor: Color = Color.WHITE,
+		quantidade: int = 10, escala: float = 1.0) -> void:
 	var spark: Node2D = SPARK_SCENE.instantiate()
+	# amount/color antes do add_child: o _ready do spark já emite.
+	if spark is CPUParticles2D:
+		(spark as CPUParticles2D).amount = quantidade
+		(spark as CPUParticles2D).color = cor
 	var host := get_tree().current_scene
 	if host == null:
 		host = get_tree().root
@@ -128,3 +153,5 @@ func _spawn_spark(pos: Vector2, big: bool) -> void:
 	spark.global_position = pos
 	if big:
 		spark.scale = Vector2(3.0, 3.0)
+	elif escala != 1.0:
+		spark.scale = Vector2.ONE * escala
