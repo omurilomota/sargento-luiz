@@ -1015,7 +1015,11 @@ func set_powerup(texto: String) -> void:
 
 
 func set_medkits(n: int) -> void:
-	_medkits_label.text = "Medkit: %d [H]" % n
+	var save := get_node_or_null("/root/SaveSystem")
+	var mochila := ""
+	if save != null and save.has_method("backpack_stacks"):
+		mochila = " · Mochila %d/8" % int(save.call("backpack_stacks"))
+	_medkits_label.text = "Medkit: %d [H]%s" % [n, mochila]
 
 
 ## Combo de abates: sobe a cada kill e decai em 4s sem matar.

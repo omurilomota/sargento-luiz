@@ -63,6 +63,7 @@ func _padrao() -> Dictionary:
 		"pieces_owned": [],
 		"lembrancas_owned": [],
 		"lembrancas_equipped": [],
+		"backpack": {},
 		"story_flags": [],
 		"skin_idx": 0,
 	}
@@ -315,6 +316,34 @@ func lembrancas_equipped() -> Array:
 
 func set_lembrancas_equipped(lista: Array) -> void:
 	data["lembrancas_equipped"] = lista
+	save_data()
+
+
+const BACKPACK_MAX := 8
+
+
+func backpack_stacks() -> int:
+	var b: Dictionary = data.get("backpack", {})
+	var total := 0
+	for k in b.keys():
+		total += int(b[k])
+	return total
+
+
+## Ocupa 1 slot da mochila (V3: 8 pilhas). False se cheia — o cache fica.
+func backpack_add(kind: String) -> bool:
+	if backpack_stacks() >= BACKPACK_MAX:
+		return false
+	var b: Dictionary = data.get("backpack", {})
+	b[kind] = int(b.get(kind, 0)) + 1
+	data["backpack"] = b
+	save_data()
+	return true
+
+
+## Morrer larga a mochila onde caiu: pilhas se perdem, o mundo fica com o resto.
+func backpack_clear() -> void:
+	data["backpack"] = {}
 	save_data()
 
 

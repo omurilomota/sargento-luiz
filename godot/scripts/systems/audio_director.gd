@@ -88,6 +88,8 @@ func play_sfx(nome: String) -> void:
 		return
 	var caminho := SFX_DIR + nome + ".ogg"
 	if not ResourceLoader.exists(caminho):
+		caminho = SFX_DIR + nome + ".wav" ## passos gerados (gen_steps.py)
+	if not ResourceLoader.exists(caminho):
 		return
 	var p := _pool[_pool_idx]
 	_pool_idx = (_pool_idx + 1) % _pool.size()

@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_to_group("companheiros")
 	_spr = Sprite2D.new()
 	_spr.name = "Body"
-	_spr.texture = load("res://assets/sprites/enemies/pardal.png")
+	_spr.texture = load("res://assets/sprites/enemies/bala_00.png")
 	_spr.scale = Vector2(0.55, 0.55)
 	_spr.rotation = 0.25 ## mancando até ser tratado
 	add_child(_spr)

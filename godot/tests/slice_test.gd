@@ -97,6 +97,15 @@ func _run() -> void:
 	player.call("usar_medkit")
 	_check(float(player.get("health")) == 70.0, "usar medkit (H) cura 30")
 
+	# Isola do save compartilhado: com o portão já aberto de outra rodada,
+	# fechar a loja devolve o campo (PORTAO-01) em vez de fechar a slice.
+	var save_iso := get_node_or_null("/root/SaveSystem")
+	if save_iso != null:
+		var d_iso: Dictionary = save_iso.get("data")
+		var flags_iso: Array = d_iso.get("story_flags", [])
+		flags_iso.erase("portao_aberto")
+		d_iso["story_flags"] = flags_iso
+		save_iso.call("save_data")
 	nivel.call("_finish_slice")
 	_check(String(nivel.get("state")) == "done", "sair da loja fecha a slice")
 	_concluiu = true

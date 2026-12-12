@@ -608,6 +608,12 @@ func _ao_coletar_loot(pickup: Node2D, kind: String) -> void:
 		if (kind == "tiago_saque" and ja_enterro) or (kind == "tiago_enterro" and ja_saque):
 			hud.toast("O Tiago já teve o que você escolheu pra ele")
 			return
+	# Mochila de 8 pilhas: consumível sem espaço não entra nem marca no save.
+	if kind in ["leve", "energia", "medkit", "celia_curativo", "shotgun_recusa", "tiago_saque"] \
+			and save != null and not bool(save.call("backpack_add", kind)):
+		hud.toast("Mochila cheia (8) — não coube")
+		_spawn_loot_cidade(kind, pickup.get("celula_origem"), pickup.get("desloc_origem"))
+		return
 	var idp := str(pickup.get("id_persistente"))
 	if save != null and idp != "" and _kind_persistente(kind):
 		save.call("add_flag", idp)
@@ -1678,8 +1684,15 @@ func buy_refill() -> void:
 func _finish_slice() -> void:
 	if state != "shop":
 		return
-	state = "done"
 	hud.show_shop(false)
+	# Com o portão norte aberto, fechar a loja devolve o campo: quem
+	# atravessa pra Rodovia é o portão, não o botão sair (V3).
+	var save_f := get_node_or_null("/root/SaveSystem")
+	if save_f != null and bool(save_f.call("has_flag", "portao_aberto")):
+		state = "wave"
+		hud.set_objective("O portão norte abriu — atravessa quando quiser")
+		return
+	state = "done"
 	hud.set_end("Cidade em Ruinas fechada.")
 	# Campanha: sair da loja encadeia a proxima fase (ou o menu, no fim).
 	var run := get_node_or_null("/root/RunState")
@@ -1688,10 +1701,28 @@ func _finish_slice() -> void:
 		run.call("advance_after_phase")
 
 
+## Superfície sob os pés (som de passo por material, V3).
+func superficie_em(pos: Vector2) -> String:
+	var cel := _celula_de(pos)
+	if PARQUE_RECT.has_point(cel):
+		return "grama"
+	for casa in CASAS:
+		var ret := Rect2i(int(casa["x1"]), int(casa["y1"]),
+			int(casa["x2"]) - int(casa["x1"]) + 1, int(casa["y2"]) - int(casa["y1"]) + 1)
+		if ret.has_point(cel):
+			return "madeira"
+	if cel.y in [9, 10] or cel.x in [15, 16]:
+		return "asfalto"
+	return "azulejo"
+
+
 func _on_player_died() -> void:
 	if state == "gameover":
 		return
 	state = "gameover"
+	var save_m := get_node_or_null("/root/SaveSystem")
+	if save_m != null:
+		save_m.call("backpack_clear") ## a mochila fica onde caiu
 	_audio("play_sfx", "gameOver")
 	if _modo_run() == "local":
 		hud.set_end("P2 VENCE — ENTER volta ao menu.")

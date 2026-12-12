@@ -262,6 +262,11 @@ func _build_flow() -> void:
 	_target_flow.hazard = _flow.hazard.duplicate()
 
 
+## Superfície sob os pés (som de passo por material, V3).
+func superficie_em(_pos: Vector2) -> String:
+	return "grama" if phase != null and phase.map_key == "floresta" else "azulejo"
+
+
 func flow_direction(from_world: Vector2, _target_world: Vector2) -> Vector2:
 	return _flow.direction_at(from_world)
 
