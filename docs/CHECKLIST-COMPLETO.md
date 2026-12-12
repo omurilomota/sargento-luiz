@@ -67,6 +67,13 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] HIST-02 Intro da Cidade restaurada (8 falas) + contexto do crachá na 1ª coleta + beat pós-Vigia | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_cracha
 - [done] CASA-01 Três casas escavadas na Cidade (interior, porta, loot e beat de rádio por casa) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_casas_e_parque
 - [done] CASA-02 Parque no noroeste da Cidade (grama, árvores, beat de rádio) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_casas_e_parque
+- [done] F0-01 Documentos da V3 no repo (DIREÇÃO-V3, ANTI-IA, AGENT-OPS) + patches no AGENTS.md + CODEOWNERS | evidência: docs/DIREÇÃO-V3.md
+- [done] F0-02 Auditoria anti-IA em modo auditoria (semEpico/semContador/semChecklist/semReset) com relatório | evidência: tools/anti_ia_audit.mjs
+- [pendente] F1-01 TAB Missões na ficha (cadeia da Cidade por flags) | evidência: godot/scripts/ui/slice_hud.gd#set_missoes
+- [pendente] F1-02 Vasculha com tempo e persistência (loot/cache/corpos, save round-trip) | evidência: godot/scripts/objects/loot_pickup.gd#tempo_busca
+- [pendente] F1-03 Ruído de tiro acelera a pressão de horda na Cidade | evidência: godot/scripts/weapons/weapon_controller.gd#shot_fired
+- [pendente] F1-04 Corpo do Tiago: saquear × enterrar com remorso no save | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_loot
+- [pendente] F1-05 Nivaldo na garagem: primeira fala + missão da cancela no TAB | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_nivaldo
 
 ## A3 Chefes e objetivos
 
