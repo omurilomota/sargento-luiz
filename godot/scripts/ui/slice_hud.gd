@@ -1298,6 +1298,9 @@ func radio_line(texto: String) -> void:
 	_radio_label.text = (falante.to_upper() + " · " + corpo) if falante != "" else corpo
 	_radio_label.visible = true
 	_radio_left = minf(4.0, 2.0 + float(corpo.length()) * 0.02)
+	var audio := get_node_or_null("/root/AudioDirector")
+	if audio != null:
+		audio.call("play_sfx", "radio_estatica")
 
 
 func _avancar_radio() -> void:
