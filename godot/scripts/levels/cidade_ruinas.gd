@@ -71,6 +71,7 @@ var _bot_next_in: float = 2.0
 var _fila_spawn: Array = [] ## caminhos de EnemyData aguardando o gotejamento
 var _spawn_timer: float = 0.0
 var _ruido: float = 0.0 ## 0..1: tiro alto e vasculha chamam a horda (V3)
+var _surge_left: float = 0.0 ## cooldown entre chamadas de horda por ruído
 var _zona_atual: String = ""
 var _ambiente_left: float = 0.0
 var _interior_nodes: Array = [] ## loot/móveis/corpo visíveis só com o jogador dentro
@@ -898,15 +899,17 @@ func _process(delta: float) -> void:
 	if state == "done":
 		return
 	_manter_bots(delta)
-	_ruido = maxf(0.0, _ruido - delta * 0.12)
+	_ruido = maxf(0.0, _ruido - delta * 0.22)
+	_surge_left = maxf(0.0, _surge_left - delta)
 	_tick_radio_noticias(delta)
 	_tick_coleira(delta)
 	if state == "explore":
 		_ambiente_left -= delta
 		if _ambiente_left <= 0.0:
 			_ambiente_left = 1.0
-			if _ruido > 0.8 and _enemies_alive < 10:
+			if _ruido > 0.8 and _enemies_alive < 10 and _surge_left <= 0.0:
 				_ruido = 0.55
+				_surge_left = 4.0
 				_spawn_enemy(load(GRUNT_DATA))
 				hud.toast("O barulho chamou eles")
 		var npc_perto := _npc_mais_perto()
@@ -1067,28 +1070,65 @@ func _zona_de(celula: Vector2i) -> String:
 
 
 ## Residentes do lugar: entram pela borda da zona quando você chega —
-## zumbi mora onde mora, não nasce em fila de onda.
+## zumbi mora onde mora, não nasce em fila de onda. Poucos por lugar
+## (vila sul calma pra andar e conversar primeiro), nunca a menos de
+## 260px do jogador e sempre com fade-in: ninguém pipoca na sua frente.
 func _spawn_ambiente(celula: Vector2i) -> void:
 	var zona := _zona_de(celula)
-	var quantos := {"vila_sul": 3, "parque": 4, "posto_norte": 4}
 	var tipos := {
-		"vila_sul": [GRUNT_DATA, GRUNT_DATA, RUNNER_DATA],
-		"parque": [RUNNER_DATA, RUNNER_DATA, SPITTER_DATA, GRUNT_DATA],
-		"posto_norte": [AGENTE_DATA, AGENTE_DATA, GRUNT_DATA, SPITTER_DATA],
+		"vila_sul": [GRUNT_DATA, GRUNT_DATA],
+		"parque": [RUNNER_DATA, SPITTER_DATA, GRUNT_DATA],
+		"posto_norte": [AGENTE_DATA, GRUNT_DATA, SPITTER_DATA],
 	}
 	var ret := Rect2i(1, 1, 28, 18) if zona == "vila_sul" \
 		else PARQUE_RECT if zona == "parque" else Rect2i(12, 0, 18, 8)
+	# Perímetro da zona primeiro (entra pela borda, como quem vem da rua
+	# ou da porta); miolo só se o perímetro inteiro falhar.
+	var perimetro: Array = []
+	for x in range(ret.position.x, ret.position.x + ret.size.x):
+		perimetro.append(Vector2i(x, ret.position.y))
+		perimetro.append(Vector2i(x, ret.position.y + ret.size.y - 1))
+	for y in range(ret.position.y + 1, ret.position.y + ret.size.y - 1):
+		perimetro.append(Vector2i(ret.position.x, y))
+		perimetro.append(Vector2i(ret.position.x + ret.size.x - 1, y))
+	perimetro.shuffle()
 	for caminho in tipos.get(zona, []):
 		if _enemies_alive >= 10:
 			return
-		for _tentativa in range(12):
-			var alvo := Vector2i(randi_range(ret.position.x, ret.position.x + ret.size.x - 1),
-				randi_range(ret.position.y, ret.position.y + ret.size.y - 1))
-			if walls.get_cell_source_id(alvo) == 1:
-				continue
-			var e := _spawn_enemy(load(str(caminho)))
-			e.global_position = Vector2((float(alvo.x) + 0.5) * 64.0, (float(alvo.y) + 0.5) * 64.0)
-			break
+		var alvo := Vector2i(-1, -1)
+		var achou := false
+		for candidata in perimetro:
+			var c := candidata as Vector2i
+			if _celula_livre_para_residente(c):
+				alvo = c
+				achou = true
+				break
+		if not achou:
+			for _tentativa in range(10):
+				var c2 := Vector2i(randi_range(ret.position.x, ret.position.x + ret.size.x - 1),
+					randi_range(ret.position.y, ret.position.y + ret.size.y - 1))
+				if _celula_livre_para_residente(c2):
+					alvo = c2
+					achou = true
+					break
+		if not achou:
+			continue ## sem célula longe na zona: esse morador não vem
+		var e := _spawn_enemy(load(str(caminho)))
+		e.global_position = Vector2((float(alvo.x) + 0.5) * 64.0, (float(alvo.y) + 0.5) * 64.0)
+		e.modulate = Color(1, 1, 1, 0)
+		var tw := create_tween()
+		tw.tween_property(e, "modulate:a", 1.0, 0.45)
+
+
+## Célula de residente: sem parede e longe do jogador (260px ≈ fora do
+## susto imediato; com o fade-in ele já nasce entrando, não surgindo).
+func _celula_livre_para_residente(celula: Vector2i) -> bool:
+	if celula.x < 0 or celula.y < 0 or celula.x >= 30 or celula.y >= 20:
+		return false
+	if walls.get_cell_source_id(celula) == 1:
+		return false
+	var centro := Vector2((float(celula.x) + 0.5) * 64.0, (float(celula.y) + 0.5) * 64.0)
+	return centro.distance_to(player.global_position) >= 260.0
 
 
 ## Interação com NPC (tecla E perto): fala na caixa com retrato; a primeira
@@ -1261,8 +1301,10 @@ func _tick_spawn_travessia(delta: float) -> void:
 	# Ruído manda no ritmo: quieto espaça, barulho chama (surge imediato).
 	_spawn_timer = lerpf(1.35, 0.35, _ruido)
 	_spawn_da_fila(str(_fila_spawn.pop_front()))
-	if _ruido >= 0.99 and not _fila_spawn.is_empty() and _enemies_alive < 12:
+	if _ruido >= 0.99 and not _fila_spawn.is_empty() and _enemies_alive < 12 \
+			and _surge_left <= 0.0:
 		_ruido = 0.55
+		_surge_left = 4.0
 		_spawn_da_fila(str(_fila_spawn.pop_front()))
 		hud.toast("O barulho chamou eles")
 
