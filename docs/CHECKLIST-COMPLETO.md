@@ -84,6 +84,12 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] F4-01 Rodovia: beat das duas xícaras na intro | evidência: godot/scripts/systems/intro_lines.gd#rodovia
 - [done] F4-03 Recarga com gesto: pose de reload enquanto recarrega | evidência: godot/scripts/player/player.gd#_update_pose
 - [done] F4-02 Passo por material e cápsulas persistentes — sem arquivo de som de passo no repo (regra: som só de arquivo) | evidência: godot/scripts/player/player.gd#_passo_por_material
+- [pendente] EXPLO-01 Cidade explorável sem ondas: zonas por missão, residentes por lugar, pressão por ruído | evidência: godot/scripts/levels/cidade_ruinas.gd#_spawn_ambiente
+- [pendente] CHAR-01 Elenco nomeado desenhado do zero (Nivaldo, Célia, Zuleica, Tiago) com silhueta própria | evidência: godot/tools/gen_characters.py
+- [pendente] CHAR-02 Inimigos comuns redesenhados do zero (grunt, runner, cuspidor, tanque, mutante, arqueiro) | evidência: godot/tools/gen_characters.py
+- [pendente] NPC-01 Interação com NPC: prompt E, diálogo na caixa com avanço, troca por sucata no ato | evidência: godot/scripts/ui/slice_hud.gd#falar_como
+- [pendente] CASA-03 Interiores se revelam só ao entrar; cadeiras sem explosão no lugar de barris-móveis | evidência: godot/scripts/levels/cidade_ruinas.gd#_checar_zonas_historia
+- [pendente] GODOT47-01 Remover o Godot 4.7 do PC (sobra só a 4.8) | evidência: docs/REGRAS-DO-PRODUTO.md#Godot
 - [done] ARTE-01 Bíblia de estilo + normalização de todos os sprites (paleta, contorno, saturação) | evidência: docs/ESTILO.md
 - [done] ARTE-02 Pisos/paredes novos sob a bíblia (variantes com desgaste geradas, normalizadas) | evidência: godot/tools/gen_floors.py
 - [done] PORTAO-01 Fluxo pós-Vigia: fechar a loja não avança — quem atravessa é o portão norte | evidência: godot/scripts/levels/cidade_ruinas.gd#_finish_slice

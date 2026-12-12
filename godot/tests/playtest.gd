@@ -54,7 +54,7 @@ func _ready() -> void:
 	while String(cid.get("state")) == "intro" and cliques < 30:
 		await _clicar(painel.get_global_rect().get_center())
 		cliques += 1
-	_check(String(cid.get("state")) == "wave", "Cidade: intro avança até a onda 1")
+	_check(String(cid.get("state")) == "explore", "Cidade: intro entra em exploração (sem onda)")
 	var player := cid.get_node("Player") as Node2D
 	var pos0 := player.global_position
 	await _andar("move_right", 40)

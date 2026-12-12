@@ -55,8 +55,10 @@ func _run() -> void:
 
 	nivel.call("skip_intro")
 	await get_tree().physics_frame
-	_check(int(nivel.get("wave_index")) == 0, "intro pulada entra na onda 1")
-	_check(int(nivel.call("active_enemy_count")) == 4, "onda 1 nasce com 4 grunts")
+	_check(String(nivel.get("state")) == "explore",
+		"intro pulada entra em exploração (sem onda obrigatória)")
+	_check(int(nivel.call("active_enemy_count")) >= 2,
+		"vila sul tem residentes em campo")
 
 	# Pausa congela: alterna duas vezes e confere o estado.
 	var hud: Node = nivel.get_node("HUD")
@@ -65,20 +67,16 @@ func _run() -> void:
 	hud.call("toggle_pause")
 	_check(not get_tree().paused, "pausa volta a rodar")
 
-	# Limpa as 3 ondas: spawn por orçamento (gotejamento) — matar em
-	# lotes ate a fila da onda esvaziar e a próxima nascer.
-	for onda in range(3):
-		var guarda := 0
-		while int(nivel.get("wave_index")) < onda + 1 and guarda < 80 \
-				and String(nivel.get("state")) == "wave":
-			_matar_todos()
-			await get_tree().create_timer(0.35).timeout
-			guarda += 1
-		if onda < 2:
-			_check(int(nivel.get("wave_index")) == onda + 1,
-				"onda %d limpa avanca para a %d" % [onda + 1, onda + 2])
+	# Com a bateria, entrar no posto norte desce o VIGIA na praça dele.
+	var save_bat := get_node_or_null("/root/SaveSystem")
+	if save_bat != null:
+		save_bat.call("add_flag", "item_bateria")
+	var player_ini := nivel.get_node("Player") as Node2D
+	player_ini.global_position = Vector2(15.5 * 64.0, 2.5 * 64.0)
+	nivel.call("_checar_zonas_historia", Vector2i(15, 2))
+	await get_tree().physics_frame
 	_check(int(nivel.get("_boss_alive")) == 1 or get_tree().get_nodes_in_group("boss").size() == 1,
-		"VIGIA spawna apos a ultima onda")
+		"VIGIA desce na praça do posto norte")
 
 	_matar_todos()
 	await get_tree().create_timer(0.4).timeout
