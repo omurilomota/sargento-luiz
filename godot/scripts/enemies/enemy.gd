@@ -8,7 +8,7 @@ extends CharacterBody2D
 signal died(enemy: Enemy)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
-const FLARE_TEX: Texture2D = preload("res://assets/sprites/particles/flare_01.png")
+const GOSMA_TEX: Texture2D = preload("res://assets/sprites/particles/gosma_00.png")
 
 @export var data: EnemyData
 
@@ -267,7 +267,7 @@ func _gosma(qtd: int, decalque: bool = false) -> void:
 		existentes.remove_at(0)
 	for i in range(qtd):
 		var s := Sprite2D.new()
-		s.texture = FLARE_TEX
+		s.texture = GOSMA_TEX
 		var cor := data.goo_color
 		cor.a = 0.85
 		s.modulate = cor
@@ -284,7 +284,7 @@ func _gosma(qtd: int, decalque: bool = false) -> void:
 		tw.chain().tween_callback(s.queue_free)
 	if decalque:
 		var d := Sprite2D.new()
-		d.texture = FLARE_TEX
+		d.texture = GOSMA_TEX
 		var cor2 := data.goo_color
 		cor2 = Color(cor2.r * 0.7, cor2.g * 0.7, cor2.b * 0.7, 0.5)
 		d.modulate = cor2

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/effects/spark.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/particles/flare_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/particles/faisca_00.png" id="2"]
 
 [node name="Spark" type="CPUParticles2D"]
 amount = 10
