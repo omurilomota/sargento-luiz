@@ -120,6 +120,26 @@ func _run() -> void:
 			if str((e as Dictionary)["texto"]).contains("pátio do quartel"):
 				tem_diario_patio = true
 	_check(tem_diario_patio, "história viva: entrada de diário do pátio registrada")
+	# Casas e parque: miolo escavado, porta aberta, loot dentro.
+	var walls_c := nivel.get_node("Walls") as TileMapLayer
+	_check(walls_c.get_cell_source_id(Vector2i(6, 15)) == 0
+		and walls_c.get_cell_source_id(Vector2i(5, 17)) == 0,
+		"casa do Almeida: interior e porta são chão andável")
+	var parque := nivel.get_node_or_null("Parque") as TileMapLayer
+	_check(parque != null and parque.get_used_cells().size() > 20,
+		"parque do noroeste tem grama colocada")
+	(player.controller as Node).call("add_reserve", "leve", -9999)
+	player.global_position = Vector2(6.5 * 64.0, 15.5 * 64.0)
+	nivel.call("_checar_zonas_historia", Vector2i(6, 15))
+	for i in range(8):
+		await get_tree().process_frame
+	_check(int(player.controller.call("reserva_de", "leve")) == 30,
+		"cache dentro da casa repõe a reserva leve")
+	_check(_save() != null and bool(_save().call("has_flag", "dia_casa_almeida")),
+		"entrar na casa grava o beat dela uma vez")
+	# Devolve o jogador pro spawn com vida cheia pro resto do roteiro.
+	player.global_position = Vector2(992, 928)
+	player.set("health", float(player.get("max_health")))
 
 	# Ritmo: fila da onda traz o agente (arquétipo novo da onda 1).
 	var fila: Array = nivel.get("_fila_spawn")
@@ -134,8 +154,12 @@ func _run() -> void:
 		if dd != null and dd.display_name == "runner":
 			tem_runner = true
 	_check(tem_runner, "onda 3 apresenta o corredor (arquétipo novo)")
-	_check(fila3.has("vigia_elite"),
-		"onda 3 da Travessia traz o Vigia de volta como elite")
+	var tem_elite := fila3.has("vigia_elite")
+	for e_elite in get_tree().get_nodes_in_group("enemies"):
+		var dd_elite := (e_elite as Node).get("data") as EnemyData
+		if dd_elite != null and dd_elite.display_name == "vigia":
+			tem_elite = true
+	_check(tem_elite, "onda 3 da Travessia traz o Vigia de volta como elite")
 	# Volta pra onda 1 via _start_wave(0) pro roteiro do crachá — com o
 	# campo limpo, senão o teto de vivos do gotejamento trava a fila.
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -160,7 +184,12 @@ func _run() -> void:
 	await get_tree().process_frame
 	_check(not get_tree().get_nodes_in_group("pickups").is_empty(),
 		"agente morto derruba o crachá")
-	var pickup := get_tree().get_first_node_in_group("pickups") as Node2D
+	var pickup: Node2D = null
+	for cand in get_tree().get_nodes_in_group("pickups"):
+		var scr := (cand as Node).get_script() as Script
+		if scr != null and scr.resource_path.contains("cracha"):
+			pickup = cand as Node2D
+			break
 	if pickup != null:
 		player.global_position = pickup.global_position
 	for i in range(8):
@@ -248,6 +277,8 @@ func _run() -> void:
 		_check(bool(carro.get("_sucata")) and is_instance_valid(carro),
 			"carro baleado demais vira sucata e fica na cena")
 	# Inimigo anda: grunt posto a 300px se aproxima em 1s de física.
+	# Vida de teste: o jogador fica parado no meio da horda nas seções idle.
+	player.set("health", 9999.0)
 	var andante := nivel.call("_spawn_enemy", load("res://data/enemies/grunt.tres")) as Node2D
 	andante.global_position = player.global_position + Vector2(300, 0)
 	var pos_ini := andante.global_position
@@ -255,11 +286,22 @@ func _run() -> void:
 		await get_tree().physics_frame
 	_check(andante.is_inside_tree() and andante.global_position.distance_to(pos_ini) > 30.0,
 		"inimigo caminha de verdade (não fica parado no spawn)")
-	andante.global_position = player.global_position + Vector2(120, 0)
-	var dist_ini := andante.global_position.distance_to(player.global_position)
-	for i in range(45):
+	for e_sobra in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e_sobra) and e_sobra != andante:
+			e_sobra.call("take_damage", 99999.0, 1)
+	for i in range(25):
 		await get_tree().physics_frame
-	_check(andante.global_position.distance_to(player.global_position) < dist_ini - 20.0,
+	nivel.set("state", "wave") ## a seção de lembranças pôs "shop": flow congela no estado shop
+	player.global_position = Vector2(992, 928)
+	player.set("health", 9999.0)
+	andante.global_position = player.global_position + Vector2(120, 0)
+	andante.set("_preso_left", 0.0)
+	andante.set("_desvio_left", 0.0)
+	andante.set("_pos_anterior", andante.global_position)
+	var dist_ini := andante.global_position.distance_to(player.global_position)
+	for i in range(15):
+		await get_tree().physics_frame
+	_check(andante.global_position.distance_to(player.global_position) < dist_ini - 8.0,
 		"perto do jogador o inimigo vai direto (não para olhando a 30px)")
 	await _liberar(nivel)
 

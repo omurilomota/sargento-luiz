@@ -65,6 +65,8 @@ aqui ANTES de executar. Nunca afirmar "falta X" fora desta lista.
 - [done] CARRO-02 Carro HP 80 com fuligem progressiva conforme apanha | evidência: godot/scripts/objects/prop.gd#_cor_do_carro
 - [done] INIM-02 Inimigo persegue sem travar no prop: desvio por percepção medido em playtest | evidência: godot/scripts/enemies/enemy.gd#_desvio_por_percepcao
 - [done] HIST-02 Intro da Cidade restaurada (8 falas) + contexto do crachá na 1ª coleta + beat pós-Vigia | evidência: godot/scripts/levels/cidade_ruinas.gd#_ao_coletar_cracha
+- [done] CASA-01 Três casas escavadas na Cidade (interior, porta, loot e beat de rádio por casa) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_casas_e_parque
+- [done] CASA-02 Parque no noroeste da Cidade (grama, árvores, beat de rádio) | evidência: godot/scripts/levels/cidade_ruinas.gd#_montar_casas_e_parque
 
 ## A3 Chefes e objetivos
 
